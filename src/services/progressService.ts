@@ -1,5 +1,6 @@
 import { getSupabaseClient, isSupabaseConfigured } from "../lib/supabase";
 import { PROBLEMS } from "../data/problems";
+import { normalizePlatform } from "../data/importer";
 import type { Problem, ProblemStatus, UserProblemState } from "../types/tracker";
 
 export type DbProblemStatus = "not_started" | "in_progress" | "completed";
@@ -171,11 +172,13 @@ export async function getCatalogProblems(forceRefresh = false): Promise<DbProble
         titleToDbId.set(normalizeTitle(p.title), p.id);
         dbIdToProblem.set(p.id, p);
 
-        // Find corresponding problem in frontend PROBLEMS
+        // Find corresponding problem in frontend PROBLEMS by URL or (title + platform)
+        const dbPlatform = normalizePlatform(p.platform ?? "Unknown");
         const appProb = PROBLEMS.find(
           (ap) =>
             ap.url.trim().toLowerCase() === p.url.trim().toLowerCase() ||
-            normalizeTitle(ap.title) === normalizeTitle(p.title)
+            (normalizeTitle(ap.title) === normalizeTitle(p.title) &&
+              normalizePlatform(ap.platform) === dbPlatform)
         );
         if (appProb) {
           dbIdToAppProblem.set(p.id, appProb);

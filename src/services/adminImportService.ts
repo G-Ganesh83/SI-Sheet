@@ -20,6 +20,8 @@ export interface AdminImportResponse {
   details?: string;
   added?: number;
   updated?: number;
+  skipped?: number;
+  labAssociationsCreated?: number;
   processed?: number;
 }
 
@@ -50,10 +52,10 @@ export async function adminImportToCatalog(
       url: c.url,
       platform: c.platform,
       topics: c.topics,
-      labDates: c.labDates,
+      labDates: c.labDates.map((d) => d.trim()).filter(Boolean),
       action: c.action,
       existingProblemId: c.existingProblemId,
-      existingProblemUrl: c.action === "add-lab-date" ? c.url : undefined,
+      existingProblemUrl: c.existingProblemUrl ?? (c.action === "add-lab-date" ? c.url : undefined),
     }));
 
   if (actionable.length === 0) {

@@ -106,17 +106,21 @@ export const ProblemRow: React.FC<ProblemRowProps> = ({ problem }) => {
         {/* Lab Dates */}
         <td className="cell-labs">
           <div className="tags-container">
-            {problem.labDates.map((date) => (
-              <button
-                key={date}
-                type="button"
-                className="lab-date-tag"
-                onClick={() => selectLabFilter(date)}
-                title={`Filter by lab date: ${date}`}
-              >
-                {date}
-              </button>
-            ))}
+            {problem.labDates.length > 0 ? (
+              problem.labDates.map((date) => (
+                <button
+                  key={date}
+                  type="button"
+                  className="lab-date-tag"
+                  onClick={() => selectLabFilter(date)}
+                  title={`Filter by lab date: ${date}`}
+                >
+                  {date}
+                </button>
+              ))
+            ) : (
+              <span style={{ fontSize: "11px", color: "var(--text-muted)", opacity: 0.65 }}>—</span>
+            )}
           </div>
         </td>
 

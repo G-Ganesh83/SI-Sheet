@@ -192,20 +192,26 @@ export const ProblemDrawer: React.FC = () => {
               <span>Assigned Lab Sessions</span>
             </div>
             <div className="drawer-tags-wrap">
-              {problem.labDates.map((date) => (
-                <button
-                  key={date}
-                  type="button"
-                  className="lab-date-tag"
-                  onClick={() => {
-                    setSelectedProblemId(null);
-                    selectLabFilter(date);
-                  }}
-                  title={`Filter by lab: ${date}`}
-                >
-                  {date}
-                </button>
-              ))}
+              {problem.labDates.length > 0 ? (
+                problem.labDates.map((date) => (
+                  <button
+                    key={date}
+                    type="button"
+                    className="lab-date-tag"
+                    onClick={() => {
+                      setSelectedProblemId(null);
+                      selectLabFilter(date);
+                    }}
+                    title={`Filter by lab: ${date}`}
+                  >
+                    {date}
+                  </button>
+                ))
+              ) : (
+                <span className="drawer-subnote" style={{ marginTop: 0 }}>
+                  Catalog problem (no lab session assigned)
+                </span>
+              )}
             </div>
             {problem.labDates.length > 1 && (
               <p className="drawer-subnote">

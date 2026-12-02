@@ -13,7 +13,7 @@ import type {
 import { PROBLEMS } from "../data/problems";
 import { runDevDatasetValidation } from "../data/validator";
 import { TrackerContext } from "./TrackerContextBase";
-import { DATASET_SCHEMA_VERSION, normalizeTitle } from "../data/importer";
+import { DATASET_SCHEMA_VERSION, normalizePlatform, normalizeTitle } from "../data/importer";
 import { useAuth } from "./useAuth";
 import {
   loadUserProgress,
@@ -63,6 +63,7 @@ export interface TrackerContextValue {
   importData: (jsonData: string) => boolean;
   exportDataset: () => void;
   importHistory: ImportHistoryEntry[];
+  recordImportHistory: (entry: Omit<ImportHistoryEntry, "id" | "timestamp">) => void;
   showToast: (message: string, type?: "error" | "success" | "info") => void;
   /**
    * Refresh the session-local problem list from the Supabase catalog.
@@ -120,7 +121,7 @@ function normalizeProblem(value: unknown): Problem | null {
     new Set(item.labDates.filter((date): date is string => typeof date === "string" && date.trim() !== ""))
   );
 
-  if (!item.id.trim() || !item.title.trim() || !item.url.trim() || !item.platform.trim() || topics.length === 0 || labDates.length === 0) {
+  if (!item.id.trim() || !item.title.trim() || !item.url.trim() || !item.platform.trim() || topics.length === 0) {
     return null;
   }
 
@@ -629,11 +630,13 @@ export const TrackerProvider: React.FC<{ children: React.ReactNode }> = ({ child
     const nextImported: Problem[] = [];
     for (const dbProblem of catalogProblems) {
       const urlKey = dbProblem.url.trim().toLowerCase();
-      // Match against base problems by URL or title
+      // Match against base problems by URL or normalized (title + platform)
+      const dbPlatform = normalizePlatform(dbProblem.platform ?? "Unknown");
       const baseProb = PROBLEMS.find(
         (p) =>
           p.url.trim().toLowerCase() === urlKey ||
-          normalizeTitle(p.title) === normalizeTitle(dbProblem.title)
+          (normalizeTitle(p.title) === normalizeTitle(dbProblem.title) &&
+            normalizePlatform(p.platform) === dbPlatform)
       );
 
       if (baseProb) {
@@ -678,6 +681,18 @@ export const TrackerProvider: React.FC<{ children: React.ReactNode }> = ({ child
     });
 
     return nextImported.length;
+  }, []);
+
+  const recordImportHistory = useCallback((entry: Omit<ImportHistoryEntry, "id" | "timestamp">) => {
+    const newEntry: ImportHistoryEntry = {
+      ...entry,
+      id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+      timestamp: new Date().toISOString(),
+    };
+    setDatasetStore((prev) => ({
+      ...prev,
+      history: [newEntry, ...prev.history].slice(0, IMPORT_HISTORY_LIMIT),
+    }));
   }, []);
 
   // Load any newly added shared catalog problems from Supabase on mount
@@ -852,6 +867,7 @@ export const TrackerProvider: React.FC<{ children: React.ReactNode }> = ({ child
     importData,
     exportDataset,
     importHistory: datasetStore.history,
+    recordImportHistory,
     showToast,
     refreshImportedProblems,
     totalProblems,

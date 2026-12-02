@@ -61,6 +61,8 @@ export interface ImportHistoryEntry {
   added: number;
   updated: number;
   skipped: number;
+  labAssociationsCreated?: number;
+  invalid?: number;
 }
 
 export interface DatasetUndoState {
@@ -87,6 +89,8 @@ export interface DatasetImportCandidate {
   action: "new" | "add-lab-date" | "already-exists" | "possible-duplicate" | "invalid";
   confidence: "high" | "medium" | "low" | "needs-review";
   existingProblemId?: string;
+  existingProblemUrl?: string;
+  forceNew?: boolean;
   messages: string[];
 }
 

@@ -67,7 +67,8 @@ export const ProblemsView: React.FC = () => {
           case "date-desc": {
             const dateAIdx = allLabDates.indexOf(a.labDates[0] || "");
             const dateBIdx = allLabDates.indexOf(b.labDates[0] || "");
-            return dateBIdx - dateAIdx;
+            if (dateAIdx !== dateBIdx) return dateBIdx - dateAIdx;
+            return a.title.localeCompare(b.title);
           }
           case "status": {
             const statusOrder = { completed: 0, "in-progress": 1, "not-started": 2 };
@@ -81,8 +82,10 @@ export const ProblemsView: React.FC = () => {
             return a.platform.localeCompare(b.platform);
           case "date-asc":
           default: {
-            const dateAIdx = allLabDates.indexOf(a.labDates[0] || "");
-            const dateBIdx = allLabDates.indexOf(b.labDates[0] || "");
+            const rawA = allLabDates.indexOf(a.labDates[0] || "");
+            const rawB = allLabDates.indexOf(b.labDates[0] || "");
+            const dateAIdx = rawA === -1 ? Number.MAX_SAFE_INTEGER : rawA;
+            const dateBIdx = rawB === -1 ? Number.MAX_SAFE_INTEGER : rawB;
             if (dateAIdx !== dateBIdx) return dateAIdx - dateBIdx;
             return a.title.localeCompare(b.title);
           }

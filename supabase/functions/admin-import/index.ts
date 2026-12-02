@@ -26,6 +26,8 @@ interface RpcImportResult {
   ok: boolean;
   added: number;
   updated: number;
+  skipped?: number;
+  lab_associations_created?: number;
   processed: number;
 }
 
@@ -175,6 +177,8 @@ serve(async (req: Request) => {
         message: "Import completed successfully.",
         added: result?.added ?? 0,
         updated: result?.updated ?? 0,
+        skipped: result?.skipped ?? 0,
+        labAssociationsCreated: result?.lab_associations_created ?? 0,
         processed: result?.processed ?? actionable.length,
       }),
       { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }

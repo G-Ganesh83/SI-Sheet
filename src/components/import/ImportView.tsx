@@ -4,13 +4,25 @@ import { useTracker } from "../../context/useTracker";
 import type { DatasetImportCandidate, Problem } from "../../types/tracker";
 import { adminImportToCatalog } from "../../services/adminImportService";
 import {
-  buildImportCandidate,
-  extractUrls,
+  buildImportCandidates,
+  extractUrlLines,
   normalizeLabDate,
-  parseProblemText,
+  parseBulkProblemText,
+  recomputeImportCandidates,
+  titleFromUrl,
 } from "../../data/importer";
 
 type ImportMode = "url" | "paste" | "manual";
+
+interface ImportSummaryState {
+  totalProcessed: number;
+  newAdded: number;
+  skippedDuplicates: number;
+  labAssociationsCreated: number;
+  invalidOrFailed: number;
+  invalidDetails: string[];
+  failedTransaction?: boolean;
+}
 
 const emptyManual = {
   title: "",
@@ -36,26 +48,39 @@ function actionLabel(action: DatasetImportCandidate["action"]): string {
   }
 }
 
-function candidateToProblem(candidate: DatasetImportCandidate): Partial<Problem> {
-  return {
-    id: candidate.id,
-    title: candidate.title,
-    url: candidate.url,
-    platform: candidate.platform,
-    topics: candidate.topics,
-    labDates: candidate.labDates,
-  };
-}
-
 async function fetchPageTitle(url: string): Promise<string> {
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 1500);
   try {
-    const response = await fetch(url);
+    const response = await fetch(url, { signal: controller.signal });
     if (!response.ok) return "";
     const text = await response.text();
     return text.match(/<title[^>]*>(.*?)<\/title>/i)?.[1]?.replace(/\s+/g, " ").trim() ?? "";
   } catch {
     return "";
+  } finally {
+    clearTimeout(timeoutId);
   }
+}
+
+async function mapWithConcurrency<T, R>(
+  items: T[],
+  limit: number,
+  worker: (item: T, index: number) => Promise<R>
+): Promise<R[]> {
+  const results = new Array<R>(items.length);
+  let nextIndex = 0;
+
+  const runWorker = async () => {
+    while (nextIndex < items.length) {
+      const idx = nextIndex++;
+      results[idx] = await worker(items[idx], idx);
+    }
+  };
+
+  const workers = Array.from({ length: Math.min(limit, items.length) }, () => runWorker());
+  await Promise.all(workers);
+  return results;
 }
 
 export const ImportView: React.FC = () => {
@@ -64,6 +89,7 @@ export const ImportView: React.FC = () => {
     allTopics,
     importHistory,
     refreshImportedProblems,
+    recordImportHistory,
     exportDataset,
   } = useTracker();
 
@@ -76,14 +102,43 @@ export const ImportView: React.FC = () => {
   const [isExtracting, setIsExtracting] = useState(false);
   const [isImporting, setIsImporting] = useState(false);
   const [message, setMessage] = useState("");
-  const [summary, setSummary] = useState<string>("");
+  const [summary, setSummary] = useState<ImportSummaryState | null>(null);
   const [existingSearch, setExistingSearch] = useState("");
 
-  const selectedImportable = candidates.filter(
-    (candidate) =>
-      candidate.selected &&
-      (candidate.action === "new" || candidate.action === "add-lab-date")
+  const selectedImportable = useMemo(
+    () =>
+      candidates.filter(
+        (candidate) =>
+          candidate.selected &&
+          (candidate.action === "new" || candidate.action === "add-lab-date")
+      ),
+    [candidates]
   );
+
+  const previewCounts = useMemo(() => {
+    let newCount = 0;
+    let addLabCount = 0;
+    let duplicateCount = 0;
+    let possibleDupCount = 0;
+    let invalidCount = 0;
+
+    for (const c of candidates) {
+      if (c.action === "new") newCount++;
+      else if (c.action === "add-lab-date") addLabCount++;
+      else if (c.action === "already-exists") duplicateCount++;
+      else if (c.action === "possible-duplicate") possibleDupCount++;
+      else invalidCount++;
+    }
+
+    return {
+      total: candidates.length,
+      newCount,
+      addLabCount,
+      duplicateCount,
+      possibleDupCount,
+      invalidCount,
+    };
+  }, [candidates]);
 
   const existingMatches = useMemo(() => {
     const query = existingSearch.trim().toLowerCase();
@@ -98,117 +153,218 @@ export const ImportView: React.FC = () => {
       .slice(0, 5);
   }, [existingSearch, problems]);
 
-  const rebuildCandidate = (candidate: DatasetImportCandidate): DatasetImportCandidate => {
-    const rebuilt = buildImportCandidate(candidateToProblem(candidate), candidate.labDates[0] ?? "", problems, allTopics);
-    return {
-      ...rebuilt,
-      selected: candidate.selected && rebuilt.action !== "invalid" && rebuilt.action !== "already-exists",
-    };
-  };
-
   const updateCandidate = (id: string, updates: Partial<DatasetImportCandidate>) => {
     setCandidates((prev) =>
-      prev.map((candidate) => {
-        if (candidate.id !== id) return candidate;
-        return rebuildCandidate({ ...candidate, ...updates });
-      })
+      recomputeImportCandidates(
+        prev.map((candidate) => (candidate.id === id ? { ...candidate, ...updates } : candidate)),
+        problems,
+        allTopics
+      )
     );
+  };
+
+  const approveAllPossibleDuplicates = () => {
+    setCandidates((prev) =>
+      recomputeImportCandidates(
+        prev.map((candidate) =>
+          candidate.action === "possible-duplicate"
+            ? { ...candidate, forceNew: true, selected: true }
+            : candidate
+        ),
+        problems,
+        allTopics
+      )
+    );
+  };
+
+  const validateOptionalSharedLabDate = (): { ok: boolean; normalized: string } => {
+    const trimmed = sharedLabDate.trim();
+    if (!trimmed) return { ok: true, normalized: "" };
+    const normalized = normalizeLabDate(trimmed);
+    if (!normalized) {
+      setMessage("Invalid lab date format. Use DD Mon YYYY (e.g. 21 Sep 2026), or leave empty.");
+      return { ok: false, normalized: "" };
+    }
+    return { ok: true, normalized };
   };
 
   const extractFromUrls = async () => {
     setMessage("");
-    setSummary("");
-    const urls = extractUrls(urlInput);
-    const labDate = normalizeLabDate(sharedLabDate);
-    if (urls.length === 0) {
+    setSummary(null);
+
+    const urlLines = extractUrlLines(urlInput);
+    if (urlLines.length === 0) {
       setMessage("Please enter at least one URL.");
       return;
     }
-    if (!labDate) {
-      setMessage("Lab date is required. Use the format 21 Sep 2026.");
-      return;
-    }
+
+    const labCheck = validateOptionalSharedLabDate();
+    if (!labCheck.ok) return;
 
     setIsExtracting(true);
-    const next: DatasetImportCandidate[] = [];
-    for (const url of urls) {
-      const pageTitle = await fetchPageTitle(url);
-      const candidate = buildImportCandidate(
-        {
-          title: pageTitle,
-          url,
-          labDates: [labDate],
-        },
-        labDate,
-        problems,
-        allTopics
-      );
-      if (!pageTitle) {
-        candidate.messages.push("Automatic page extraction failed; title was derived from the URL when possible.");
-      }
-      next.push(candidate);
+    try {
+      const isBulk = urlLines.length > 15;
+      const inputs: Partial<Problem>[] = await mapWithConcurrency(urlLines, 8, async (entry) => {
+        if (!entry.url) {
+          return {
+            title: entry.rawLine,
+            url: "",
+            labDates: labCheck.normalized ? [labCheck.normalized] : [],
+          };
+        }
+
+        const derivedTitle = titleFromUrl(entry.url);
+        const shouldFetchTitle = !isBulk || !derivedTitle;
+        const pageTitle = shouldFetchTitle ? await fetchPageTitle(entry.url) : "";
+
+        return {
+          title: pageTitle || derivedTitle,
+          url: entry.url,
+          labDates: labCheck.normalized ? [labCheck.normalized] : [],
+        };
+      });
+
+      const built = buildImportCandidates(inputs, labCheck.normalized, problems, allTopics);
+      setCandidates(built);
+    } finally {
+      setIsExtracting(false);
     }
-    setCandidates(next);
-    setIsExtracting(false);
   };
 
   const extractFromPaste = () => {
     setMessage("");
-    setSummary("");
+    setSummary(null);
     if (!pasteText.trim()) {
-      setMessage("Please paste problem text or metadata first.");
+      setMessage("Please paste problem text, URLs, CSV/TSV, or JSON first.");
       return;
     }
-    const parsed = parseProblemText(pasteText);
-    const candidate = buildImportCandidate(parsed, sharedLabDate, problems, allTopics);
-    setCandidates([candidate]);
+
+    const labCheck = validateOptionalSharedLabDate();
+    if (!labCheck.ok) return;
+
+    const parsedItems = parseBulkProblemText(pasteText);
+    if (parsedItems.length === 0) {
+      setMessage("No problem entries could be parsed from the pasted text.");
+      return;
+    }
+
+    const built = buildImportCandidates(parsedItems, labCheck.normalized, problems, allTopics);
+    setCandidates(built);
   };
 
   const addManualCandidate = () => {
     setMessage("");
-    setSummary("");
-    const candidate = buildImportCandidate(
-      {
-        title: manual.title,
-        url: manual.url,
-        platform: manual.platform,
-        topics: manual.topics.split(",").map((topic) => topic.trim()).filter(Boolean),
-        labDates: [manual.labDate],
-      },
-      manual.labDate,
+    setSummary(null);
+    const trimmedLab = manual.labDate.trim();
+    if (trimmedLab && !normalizeLabDate(trimmedLab)) {
+      setMessage("Invalid lab date format. Use DD Mon YYYY (e.g. 21 Sep 2026), or leave empty.");
+      return;
+    }
+
+    const built = buildImportCandidates(
+      [
+        {
+          title: manual.title,
+          url: manual.url,
+          platform: manual.platform,
+          topics: manual.topics.split(",").map((topic) => topic.trim()).filter(Boolean),
+          labDates: trimmedLab ? [trimmedLab] : [],
+        },
+      ],
+      "",
       problems,
       allTopics
     );
-    setCandidates([candidate]);
+    setCandidates(built);
   };
 
   const confirmImport = async () => {
     setMessage("");
-    setSummary("");
-    if (selectedImportable.length === 0) {
-      setMessage("Select at least one valid NEW or ADD LAB DATE row before confirming.");
+    setSummary(null);
+
+    if (candidates.length === 0) {
+      setMessage("Extract or preview at least one row before confirming.");
       return;
     }
 
+    const hasOnlyUnreviewedPossibleDups =
+      selectedImportable.length === 0 &&
+      previewCounts.duplicateCount === 0 &&
+      previewCounts.invalidCount === 0 &&
+      previewCounts.possibleDupCount > 0;
+
+    if (hasOnlyUnreviewedPossibleDups) {
+      setMessage("Review possible duplicates (click 'Import as New' or 'Approve Possible Duplicates') before confirming.");
+      return;
+    }
+
+    const preSkippedDuplicates = candidates.filter(
+      (c) =>
+        c.action === "already-exists" ||
+        (c.action === "possible-duplicate" && !c.selected) ||
+        (!c.selected && (c.action === "new" || c.action === "add-lab-date"))
+    ).length;
+
+    const invalidRows = candidates.filter((c) => c.action === "invalid");
+    const invalidDetails = invalidRows.map((row, idx) => {
+      const label = row.title || row.url || `Row #${idx + 1}`;
+      const reason = row.messages[0] || "Invalid row";
+      return `${label}: ${reason}`;
+    });
+
     setIsImporting(true);
     try {
-      const response = await adminImportToCatalog(candidates);
-      if (!response.ok) {
-        const failureMsg = response.error || "Import failed. No changes were made to the shared catalog.";
-        setMessage(response.details ? `${failureMsg} (${response.details})` : failureMsg);
-        return;
+      let addedCount = 0;
+      let updatedCount = 0;
+      let dbSkippedCount = 0;
+      let labAssociationsCreated = 0;
+
+      if (selectedImportable.length > 0) {
+        const response = await adminImportToCatalog(candidates);
+        if (!response.ok) {
+          const failureMsg = response.error || "Import failed. No changes were made to the shared catalog.";
+          setMessage(response.details ? `${failureMsg} (${response.details})` : failureMsg);
+          setSummary({
+            totalProcessed: candidates.length,
+            newAdded: 0,
+            skippedDuplicates: preSkippedDuplicates,
+            labAssociationsCreated: 0,
+            invalidOrFailed: invalidRows.length + selectedImportable.length,
+            invalidDetails,
+            failedTransaction: true,
+          });
+          return;
+        }
+
+        addedCount = response.added ?? 0;
+        updatedCount = response.updated ?? 0;
+        dbSkippedCount = response.skipped ?? 0;
+        labAssociationsCreated = response.labAssociationsCreated ?? 0;
+
+        // Refresh catalog and merge in TrackerContext
+        await refreshImportedProblems();
       }
 
-      // Refresh catalog and merge in TrackerContext
-      await refreshImportedProblems();
+      const totalSkipped = preSkippedDuplicates + dbSkippedCount;
+      const summaryData: ImportSummaryState = {
+        totalProcessed: candidates.length,
+        newAdded: addedCount,
+        skippedDuplicates: totalSkipped,
+        labAssociationsCreated,
+        invalidOrFailed: invalidRows.length,
+        invalidDetails,
+      };
 
-      const addedCount = response.added ?? 0;
-      const updatedCount = response.updated ?? 0;
-      let summaryText = "Import completed successfully.";
-      if (addedCount > 0 || updatedCount > 0) {
-        summaryText += ` (${addedCount} added, ${updatedCount} updated)`;
-      }
-      setSummary(summaryText);
+      recordImportHistory({
+        processed: summaryData.totalProcessed,
+        added: summaryData.newAdded,
+        updated: updatedCount,
+        skipped: summaryData.skippedDuplicates,
+        labAssociationsCreated: summaryData.labAssociationsCreated,
+        invalid: summaryData.invalidOrFailed,
+      });
+
+      setSummary(summaryData);
       setCandidates([]);
     } catch (err: unknown) {
       const errMsg = err instanceof Error ? err.message : String(err);
@@ -217,6 +373,15 @@ export const ImportView: React.FC = () => {
           ? errMsg
           : `Import failed. No changes were made to the shared catalog. (${errMsg})`
       );
+      setSummary({
+        totalProcessed: candidates.length,
+        newAdded: 0,
+        skippedDuplicates: preSkippedDuplicates,
+        labAssociationsCreated: 0,
+        invalidOrFailed: invalidRows.length + selectedImportable.length,
+        invalidDetails,
+        failedTransaction: true,
+      });
     } finally {
       setIsImporting(false);
     }
@@ -235,7 +400,7 @@ export const ImportView: React.FC = () => {
           </div>
         </div>
         <p className="view-subtitle">
-          Admin tool: Import problems directly into the shared Supabase catalog with validation, duplicate detection, and live synchronization.
+          Admin tool: Import single or bulk problems into the shared catalog. Lab Task / Lab Date is optional — leave it empty to add directly to the main catalog without creating lab entries.
         </p>
       </div>
 
@@ -256,29 +421,29 @@ export const ImportView: React.FC = () => {
         {mode === "url" && (
           <div className="import-form-grid">
             <label className="import-field import-field-wide">
-              <span>Problem URLs</span>
+              <span>Problem URLs (one or more)</span>
               <textarea
                 className="import-textarea"
                 value={urlInput}
                 onChange={(e) => setUrlInput(e.target.value)}
-                placeholder="https://leetcode.com/problems/daily-temperatures/"
+                placeholder={"https://leetcode.com/problems/two-sum/\nhttps://leetcode.com/problems/daily-temperatures/"}
                 aria-label="Problem URLs"
               />
             </label>
             <label className="import-field">
-              <span>Lab Date</span>
+              <span>Lab Task / Lab Date (Optional)</span>
               <input
                 className="import-input"
                 value={sharedLabDate}
                 onChange={(e) => setSharedLabDate(e.target.value)}
-                placeholder="21 Sep 2026"
-                aria-label="Lab date"
+                placeholder="21 Sep 2026 (optional)"
+                aria-label="Lab date (optional)"
               />
             </label>
             <div className="import-actions">
               <button type="button" className="btn-primary" onClick={extractFromUrls} disabled={isExtracting}>
                 <Upload size={13} />
-                <span>{isExtracting ? "Extracting..." : "Extract Problem"}</span>
+                <span>{isExtracting ? "Extracting..." : "Extract Problems"}</span>
               </button>
             </div>
           </div>
@@ -287,23 +452,23 @@ export const ImportView: React.FC = () => {
         {mode === "paste" && (
           <div className="import-form-grid">
             <label className="import-field import-field-wide">
-              <span>Problem Text</span>
+              <span>Problem Text (Single or Bulk)</span>
               <textarea
                 className="import-textarea"
                 value={pasteText}
                 onChange={(e) => setPasteText(e.target.value)}
-                placeholder="Title: Maximum XOR&#10;URL: https://...&#10;Topics: Bit Manipulation, Trie"
+                placeholder={"Paste 1 or 100+ problems:\n• URLs or Title - URL lines\n• CSV / TSV / Title | URL | Platform | Topics\n• JSON array or Title:/URL:/Topics: blocks"}
                 aria-label="Pasted problem text"
               />
             </label>
             <label className="import-field">
-              <span>Lab Date</span>
+              <span>Lab Task / Lab Date (Optional)</span>
               <input
                 className="import-input"
                 value={sharedLabDate}
                 onChange={(e) => setSharedLabDate(e.target.value)}
-                placeholder="21 Sep 2026"
-                aria-label="Lab date for pasted problem"
+                placeholder="21 Sep 2026 (optional)"
+                aria-label="Lab date for pasted problems (optional)"
               />
             </label>
             <div className="import-actions">
@@ -334,8 +499,8 @@ export const ImportView: React.FC = () => {
               <input className="import-input" value={manual.topics} onChange={(e) => setManual((prev) => ({ ...prev, topics: e.target.value }))} placeholder="Bit Manipulation, Trie" />
             </label>
             <label className="import-field">
-              <span>Lab Date</span>
-              <input className="import-input" value={manual.labDate} onChange={(e) => setManual((prev) => ({ ...prev, labDate: e.target.value }))} placeholder="21 Sep 2026" />
+              <span>Lab Task / Lab Date (Optional)</span>
+              <input className="import-input" value={manual.labDate} onChange={(e) => setManual((prev) => ({ ...prev, labDate: e.target.value }))} placeholder="21 Sep 2026 (optional)" />
             </label>
             <div className="import-actions">
               <button type="button" className="btn-primary" onClick={addManualCandidate}>
@@ -347,17 +512,73 @@ export const ImportView: React.FC = () => {
         )}
 
         {message && <div className="import-alert">{message}</div>}
-        {summary && <div className="import-success">{summary}</div>}
+
+        {summary && (
+          <div className={summary.failedTransaction ? "import-alert" : "import-success"}>
+            <div className="import-summary-header">
+              <strong>
+                {summary.failedTransaction
+                  ? "Import failed — transaction rolled back"
+                  : "Import completed"}
+              </strong>
+            </div>
+            <div className="import-summary-grid">
+              <div className="import-summary-stat">
+                <span className="import-summary-label">Total rows processed</span>
+                <span className="import-summary-value">{summary.totalProcessed}</span>
+              </div>
+              <div className="import-summary-stat">
+                <span className="import-summary-label">New problems added</span>
+                <span className="import-summary-value">{summary.newAdded}</span>
+              </div>
+              <div className="import-summary-stat">
+                <span className="import-summary-label">Existing problems skipped (duplicates)</span>
+                <span className="import-summary-value">{summary.skippedDuplicates}</span>
+              </div>
+              <div className="import-summary-stat">
+                <span className="import-summary-label">Lab associations created</span>
+                <span className="import-summary-value">{summary.labAssociationsCreated}</span>
+              </div>
+              <div className="import-summary-stat">
+                <span className="import-summary-label">Invalid rows / failed imports</span>
+                <span className="import-summary-value">{summary.invalidOrFailed}</span>
+              </div>
+            </div>
+            {summary.invalidDetails.length > 0 && (
+              <ul className="import-messages" style={{ marginTop: 8 }}>
+                {summary.invalidDetails.slice(0, 10).map((detail, index) => (
+                  <li key={`${index}-${detail}`}>{detail}</li>
+                ))}
+                {summary.invalidDetails.length > 10 && (
+                  <li>...and {summary.invalidDetails.length - 10} more invalid rows.</li>
+                )}
+              </ul>
+            )}
+          </div>
+        )}
       </section>
 
       {candidates.length > 0 && (
         <section className="import-panel">
           <div className="section-title-row">
-            <h2 className="section-title">Import Preview</h2>
-            <button type="button" className="section-action" onClick={() => setCandidates([])}>
-              <X size={11} />
-              <span>Clear</span>
-            </button>
+            <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+              <h2 className="section-title">Import Preview ({previewCounts.total})</h2>
+              <span className="import-preview-counts">
+                {previewCounts.newCount} new · {previewCounts.addLabCount} add lab · {previewCounts.duplicateCount} duplicates · {previewCounts.invalidCount} invalid
+                {previewCounts.possibleDupCount > 0 ? ` · ${previewCounts.possibleDupCount} review` : ""}
+              </span>
+            </div>
+            <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+              {previewCounts.possibleDupCount > 0 && (
+                <button type="button" className="section-action" onClick={approveAllPossibleDuplicates}>
+                  Approve Possible Duplicates ({previewCounts.possibleDupCount})
+                </button>
+              )}
+              <button type="button" className="section-action" onClick={() => setCandidates([])}>
+                <X size={11} />
+                <span>Clear</span>
+              </button>
+            </div>
           </div>
 
           <div className="import-preview-list">
@@ -386,8 +607,16 @@ export const ImportView: React.FC = () => {
                   <input className="import-input" value={candidate.topics.join(", ")} onChange={(e) => updateCandidate(candidate.id, { topics: e.target.value.split(",").map((topic) => topic.trim()).filter(Boolean) })} />
                 </label>
                 <label className="import-field">
-                  <span>Lab Date</span>
-                  <input className="import-input" value={candidate.labDates[0] ?? ""} onChange={(e) => updateCandidate(candidate.id, { labDates: [e.target.value] })} />
+                  <span>Lab Date (Optional)</span>
+                  <input
+                    className="import-input"
+                    value={candidate.labDates[0] ?? ""}
+                    placeholder="Optional"
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      updateCandidate(candidate.id, { labDates: val ? [val] : [] });
+                    }}
+                  />
                 </label>
                 <label className="import-field import-field-wide">
                   <span>URL</span>
@@ -400,7 +629,7 @@ export const ImportView: React.FC = () => {
                     <button
                       type="button"
                       className="section-action"
-                      onClick={() => updateCandidate(candidate.id, { action: "new", selected: true, messages: [] })}
+                      onClick={() => updateCandidate(candidate.id, { forceNew: true, selected: true })}
                     >
                       Import as New
                     </button>
@@ -432,9 +661,13 @@ export const ImportView: React.FC = () => {
               type="button"
               className="btn-primary"
               onClick={() => void confirmImport()}
-              disabled={isImporting || selectedImportable.length === 0}
+              disabled={isImporting || candidates.length === 0}
             >
-              {isImporting ? "Importing to Catalog..." : "Confirm Import"}
+              {isImporting
+                ? "Importing to Catalog..."
+                : selectedImportable.length > 0
+                ? `Confirm Import (${selectedImportable.length})`
+                : "Confirm Import (Summary Only)"}
             </button>
           </div>
 
@@ -445,7 +678,11 @@ export const ImportView: React.FC = () => {
                   <div className="compact-item-left">
                     <span className="compact-item-title">{problem.title}</span>
                   </div>
-                  <span className="compact-item-tag">{problem.platform} · {problem.labDates.join(", ")}</span>
+                  <span className="compact-item-tag">
+                    {problem.labDates.length > 0
+                      ? `${problem.platform} · ${problem.labDates.join(", ")}`
+                      : `${problem.platform} · Catalog only`}
+                  </span>
                 </div>
               ))}
             </div>
@@ -463,7 +700,8 @@ export const ImportView: React.FC = () => {
               <div key={entry.id} className="compact-item">
                 <span className="compact-item-title">{new Date(entry.timestamp).toLocaleString()}</span>
                 <span className="compact-item-tag">
-                  {entry.processed} processed · {entry.added} added · {entry.updated} updated · {entry.skipped} skipped
+                  {entry.processed} processed · {entry.added} added · {entry.skipped} skipped · {entry.labAssociationsCreated ?? entry.updated} lab links
+                  {typeof entry.invalid === "number" && entry.invalid > 0 ? ` · ${entry.invalid} invalid` : ""}
                 </span>
               </div>
             ))}
