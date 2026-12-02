@@ -103,6 +103,7 @@ export const DashboardView: React.FC = () => {
 
   return (
     <div className="view-container">
+      <div className="dashboard-content-shell">
       {/* Top Header */}
       <div className="view-header">
         <div className="view-title-row">
@@ -520,6 +521,7 @@ export const DashboardView: React.FC = () => {
             })}
           </div>
         </section>
+      </div>
       </div>
     </div>
   );

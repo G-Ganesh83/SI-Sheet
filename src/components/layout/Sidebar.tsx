@@ -16,11 +16,12 @@ import {
   MousePointerClick,
   LogOut,
   LogIn,
-  PanelLeftClose,
-  PanelLeftOpen,
+  ChevronsLeft,
+  ChevronsRight,
   HelpCircle,
 } from "lucide-react";
 import { recordFooterClick } from "../../services/adminService";
+import { SidebarTooltip } from "../common/SidebarTooltip";
 
 interface SidebarProps {
   onRequestSignOut?: () => void;
@@ -41,6 +42,8 @@ export const Sidebar: React.FC<SidebarProps> = ({ onRequestSignOut }) => {
   const { user, profile, signOut, showAuthPrompt } = useAuth();
 
   const isAdmin = profile?.role === "admin";
+  const themeActionLabel = theme === "dark" ? "Light mode" : "Dark mode";
+  const collapseLabel = sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar";
 
   const renderNavItem = (
     item: { id: ViewTab; label: string; icon: React.ReactNode; badge?: number | string },
@@ -48,29 +51,32 @@ export const Sidebar: React.FC<SidebarProps> = ({ onRequestSignOut }) => {
   ) => {
     const isActive = activeTab === item.id;
     return (
-      <button
-        key={item.id}
-        type="button"
-        className={`nav-item ${isActive ? "active" : ""}`}
-        onClick={() => setActiveTab(item.id)}
-        aria-current={isActive ? "page" : undefined}
-        title={sidebarCollapsed ? item.label : undefined}
-        aria-label={item.label}
-        data-tour-id={tourId}
-      >
-        <span className="nav-icon">{item.icon}</span>
-        {!sidebarCollapsed && <span className="nav-label">{item.label}</span>}
-        {!sidebarCollapsed && item.badge !== undefined && (
-          <span className="nav-badge">{item.badge}</span>
-        )}
-      </button>
+      <SidebarTooltip key={item.id} label={item.label} disabled={!sidebarCollapsed}>
+        <button
+          type="button"
+          className={`nav-item ${isActive ? "active" : ""}`}
+          onClick={() => setActiveTab(item.id)}
+          aria-current={isActive ? "page" : undefined}
+          aria-label={item.label}
+          data-tour-id={tourId}
+        >
+          <span className="nav-icon">{item.icon}</span>
+          {!sidebarCollapsed && <span className="nav-label">{item.label}</span>}
+          {!sidebarCollapsed && item.badge !== undefined && (
+            <span className="nav-badge">{item.badge}</span>
+          )}
+        </button>
+      </SidebarTooltip>
     );
   };
+
+  const userDisplayName = profile?.display_name || user?.email?.split("@")[0] || "Account";
+  const collapsedProfileLabel = user ? `${userDisplayName} · Sign out` : "Sign in";
 
   return (
     <aside className={`sidebar ${sidebarCollapsed ? "collapsed" : ""}`}>
       <div className="sidebar-header">
-        <div className="brand" title={sidebarCollapsed ? "SI Sheet" : undefined}>
+        <div className="brand">
           <div className="brand-icon" aria-hidden="true">
             <Terminal size={14} strokeWidth={2.2} />
           </div>
@@ -82,22 +88,22 @@ export const Sidebar: React.FC<SidebarProps> = ({ onRequestSignOut }) => {
               type="button"
               className="theme-toggle-btn"
               onClick={toggleTheme}
-              title={`Switch to ${theme === "dark" ? "Light" : "Dark"} Mode`}
-              aria-label="Toggle color theme"
+              aria-label={`Switch to ${themeActionLabel}`}
             >
               {theme === "dark" ? <Sun size={15} /> : <Moon size={15} />}
             </button>
           )}
-          <button
-            type="button"
-            className="theme-toggle-btn"
-            onClick={toggleSidebar}
-            title={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
-            aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
-            aria-expanded={!sidebarCollapsed}
-          >
-            {sidebarCollapsed ? <PanelLeftOpen size={15} /> : <PanelLeftClose size={15} />}
-          </button>
+          <SidebarTooltip label={collapseLabel} disabled={!sidebarCollapsed}>
+            <button
+              type="button"
+              className="theme-toggle-btn"
+              onClick={toggleSidebar}
+              aria-label={collapseLabel}
+              aria-expanded={!sidebarCollapsed}
+            >
+              {sidebarCollapsed ? <ChevronsRight size={15} /> : <ChevronsLeft size={15} />}
+            </button>
+          </SidebarTooltip>
         </div>
       </div>
 
@@ -167,76 +173,94 @@ export const Sidebar: React.FC<SidebarProps> = ({ onRequestSignOut }) => {
 
       <div className="sidebar-utilities">
         {sidebarCollapsed && (
+          <SidebarTooltip label={themeActionLabel} disabled={false}>
+            <button
+              type="button"
+              className="nav-item"
+              onClick={toggleTheme}
+              aria-label={`Switch to ${themeActionLabel}`}
+            >
+              <span className="nav-icon">
+                {theme === "dark" ? <Sun size={15} /> : <Moon size={15} />}
+              </span>
+            </button>
+          </SidebarTooltip>
+        )}
+        <SidebarTooltip label="Quick Guide" disabled={!sidebarCollapsed}>
           <button
             type="button"
-            className="nav-item"
-            onClick={toggleTheme}
-            title={`Switch to ${theme === "dark" ? "Light" : "Dark"} Mode`}
-            aria-label="Toggle color theme"
+            className="nav-item sidebar-guide-btn"
+            onClick={triggerQuickGuide}
+            aria-label="Quick Guide"
           >
             <span className="nav-icon">
-              {theme === "dark" ? <Sun size={15} /> : <Moon size={15} />}
+              <HelpCircle size={15} />
             </span>
+            {!sidebarCollapsed && <span className="nav-label">Quick Guide</span>}
           </button>
-        )}
-        <button
-          type="button"
-          className="nav-item sidebar-guide-btn"
-          onClick={triggerQuickGuide}
-          title="Quick Guide"
-          aria-label="Open Quick Guide"
-        >
-          <span className="nav-icon">
-            <HelpCircle size={15} />
-          </span>
-          {!sidebarCollapsed && <span className="nav-label">Quick Guide</span>}
-        </button>
+        </SidebarTooltip>
       </div>
 
       {user ? (
-        <div className="sidebar-user" data-tour-id="signin-cta">
-          <div className="sidebar-user-avatar">
-            {profile?.avatar_url ? (
-              <img src={profile.avatar_url} alt={profile.display_name || "User"} />
-            ) : (
-              <span>{(profile?.display_name || user.email || "U").charAt(0).toUpperCase()}</span>
-            )}
-          </div>
-          {!sidebarCollapsed && (
-            <>
-              <div className="sidebar-user-info">
-                <span className="sidebar-user-name">
-                  {profile?.display_name || user.email?.split("@")[0] || "User"}
-                </span>
-                <span className="sidebar-user-email" title={user.email}>
-                  {user.email}
-                </span>
+        sidebarCollapsed ? (
+          <SidebarTooltip label={collapsedProfileLabel} disabled={false}>
+            <button
+              type="button"
+              className="sidebar-user sidebar-user-collapsed-btn"
+              onClick={onRequestSignOut ?? signOut}
+              aria-label={collapsedProfileLabel}
+              data-tour-id="signin-cta"
+            >
+              <div className="sidebar-user-avatar">
+                {profile?.avatar_url ? (
+                  <img src={profile.avatar_url} alt={profile.display_name || "User"} />
+                ) : (
+                  <span>{(profile?.display_name || user.email || "U").charAt(0).toUpperCase()}</span>
+                )}
               </div>
-              <button
-                type="button"
-                className="sidebar-user-logout"
-                onClick={onRequestSignOut ?? signOut}
-                title="Sign out"
-                aria-label="Sign out"
-              >
-                <LogOut size={14} />
-              </button>
-            </>
-          )}
-        </div>
+            </button>
+          </SidebarTooltip>
+        ) : (
+          <div className="sidebar-user" data-tour-id="signin-cta">
+            <div className="sidebar-user-avatar">
+              {profile?.avatar_url ? (
+                <img src={profile.avatar_url} alt={profile.display_name || "User"} />
+              ) : (
+                <span>{(profile?.display_name || user.email || "U").charAt(0).toUpperCase()}</span>
+              )}
+            </div>
+            <div className="sidebar-user-info">
+              <span className="sidebar-user-name">
+                {userDisplayName}
+              </span>
+              <span className="sidebar-user-email">
+                {user.email}
+              </span>
+            </div>
+            <button
+              type="button"
+              className="sidebar-user-logout"
+              onClick={onRequestSignOut ?? signOut}
+              aria-label="Sign out"
+            >
+              <LogOut size={14} />
+            </button>
+          </div>
+        )
       ) : (
         <div className="sidebar-signin-wrapper">
-          <button
-            type="button"
-            className="sidebar-signin-btn"
-            onClick={showAuthPrompt}
-            title="Sign in with Google to save progress"
-            aria-label="Sign in"
-            data-tour-id="signin-cta"
-          >
-            <LogIn size={14} />
-            {!sidebarCollapsed && <span>Sign in</span>}
-          </button>
+          <SidebarTooltip label={collapsedProfileLabel} disabled={!sidebarCollapsed}>
+            <button
+              type="button"
+              className="sidebar-signin-btn"
+              onClick={showAuthPrompt}
+              aria-label="Sign in"
+              data-tour-id="signin-cta"
+            >
+              <LogIn size={14} />
+              {!sidebarCollapsed && <span>Sign in</span>}
+            </button>
+          </SidebarTooltip>
         </div>
       )}
 
@@ -249,7 +273,6 @@ export const Sidebar: React.FC<SidebarProps> = ({ onRequestSignOut }) => {
               target="_blank"
               rel="noopener noreferrer"
               className="creator-link"
-              title="Ganesh on GitHub"
               aria-label="Ganesh on GitHub (opens in new tab)"
               onClick={(e) => {
                 if (!user) {

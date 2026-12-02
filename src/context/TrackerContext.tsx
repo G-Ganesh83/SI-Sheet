@@ -298,7 +298,17 @@ export const TrackerProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const currentScrollKeyRef = useRef<string>(
     typeof window !== "undefined" ? getScrollKeyFromHistoryState(window.history.state) : "initial"
   );
-  const pendingScrollRestoreRef = useRef<number | null>(null);
+  const initialSavedScroll = useMemo(
+    () =>
+      typeof window !== "undefined"
+        ? getRouteScrollPosition(getScrollKeyFromHistoryState(window.history.state))
+        : 0,
+    []
+  );
+  const pendingScrollRestoreRef = useRef<number | null>(
+    initialSavedScroll > 0 ? initialSavedScroll : null
+  );
+  const hasRestoredInitialScrollRef = useRef<boolean>(initialSavedScroll <= 0);
   const activeTabRef = useRef<ViewTab>(activeTab);
   const filtersRef = useRef<FilterState>(filters);
   const defaultSortRef = useRef<FilterState["sortBy"]>(preferences.problemSort);
@@ -336,7 +346,7 @@ export const TrackerProvider: React.FC<{ children: React.ReactNode }> = ({ child
     loadImportHistory()
   );
 
-  // Save current scroll position before navigating or unloading
+  // Save current scroll position on scroll (debounced) and before unloading
   useEffect(() => {
     if (typeof window === "undefined") return;
     // Tag initial history entry with scrollKey cleanly without adding a new history entry
@@ -349,33 +359,86 @@ export const TrackerProvider: React.FC<{ children: React.ReactNode }> = ({ child
       );
     }
 
-    const handlePageHide = () => {
+    const flushScroll = () => {
+      if (!hasRestoredInitialScrollRef.current || pendingScrollRestoreRef.current !== null) {
+        return;
+      }
       saveRouteScrollPosition(currentScrollKeyRef.current, readCurrentScrollTop());
     };
-    window.addEventListener("pagehide", handlePageHide);
-    return () => window.removeEventListener("pagehide", handlePageHide);
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "hidden") {
+        flushScroll();
+      }
+    };
+
+    window.addEventListener("pagehide", flushScroll);
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    return () => {
+      window.removeEventListener("pagehide", flushScroll);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+    };
   }, []);
 
-  // Restore scroll position after route change renders
+  // Track .view-container scroll position continuously (debounced) without overwriting pending restores
   useEffect(() => {
-    if (pendingScrollRestoreRef.current !== null) {
-      const target = pendingScrollRestoreRef.current;
-      pendingScrollRestoreRef.current = null;
-      applyScrollTop(target);
-    }
+    if (typeof document === "undefined") return;
+    const container = document.querySelector(".view-container");
+    if (!container) return;
+
+    let timerId: number | null = null;
+    const handleScroll = () => {
+      if (!hasRestoredInitialScrollRef.current || pendingScrollRestoreRef.current !== null) {
+        return;
+      }
+      if (timerId !== null) {
+        window.clearTimeout(timerId);
+      }
+      timerId = window.setTimeout(() => {
+        saveRouteScrollPosition(currentScrollKeyRef.current, container.scrollTop);
+      }, 100);
+    };
+
+    container.addEventListener("scroll", handleScroll, { passive: true });
+    return () => {
+      if (timerId !== null) {
+        window.clearTimeout(timerId);
+      }
+      container.removeEventListener("scroll", handleScroll);
+    };
   }, [activeTab]);
+
+  // Restore scroll position once catalog & view content have rendered
+  useEffect(() => {
+    if (isLoadingCatalog) return;
+    if (pendingScrollRestoreRef.current === null) {
+      hasRestoredInitialScrollRef.current = true;
+      return;
+    }
+
+    const target = pendingScrollRestoreRef.current;
+    pendingScrollRestoreRef.current = null;
+    applyScrollTop(target);
+    const rafDone = window.requestAnimationFrame(() => {
+      hasRestoredInitialScrollRef.current = true;
+    });
+    return () => window.cancelAnimationFrame(rafDone);
+  }, [activeTab, isLoadingCatalog, problems.length]);
 
   // Listen to browser Back / Forward (popstate)
   useEffect(() => {
     if (typeof window === "undefined") return;
 
     const handlePopState = (event: PopStateEvent) => {
-      // Save scroll of the view we are leaving
-      saveRouteScrollPosition(currentScrollKeyRef.current, readCurrentScrollTop());
+      // Save scroll of the view we are leaving if it had settled
+      if (hasRestoredInitialScrollRef.current && pendingScrollRestoreRef.current === null) {
+        saveRouteScrollPosition(currentScrollKeyRef.current, readCurrentScrollTop());
+      }
 
       const nextScrollKey = getScrollKeyFromHistoryState(event.state);
       currentScrollKeyRef.current = nextScrollKey;
       pendingScrollRestoreRef.current = getRouteScrollPosition(nextScrollKey);
+      hasRestoredInitialScrollRef.current = false;
 
       const nextRoute = parseRouteFromLocation(defaultSortRef.current);
       setActiveTabState(nextRoute.tab);
@@ -423,7 +486,9 @@ export const TrackerProvider: React.FC<{ children: React.ReactNode }> = ({ child
       }
 
       // Persist scroll position for the outgoing history entry
-      saveRouteScrollPosition(currentScrollKeyRef.current, readCurrentScrollTop());
+      if (hasRestoredInitialScrollRef.current && pendingScrollRestoreRef.current === null) {
+        saveRouteScrollPosition(currentScrollKeyRef.current, readCurrentScrollTop());
+      }
 
       if (options?.replace) {
         window.history.replaceState(
@@ -435,6 +500,7 @@ export const TrackerProvider: React.FC<{ children: React.ReactNode }> = ({ child
         const nextScrollKey = createScrollKey();
         currentScrollKeyRef.current = nextScrollKey;
         pendingScrollRestoreRef.current = 0;
+        hasRestoredInitialScrollRef.current = true;
         window.history.pushState({ siSheetNav: true, scrollKey: nextScrollKey }, "", targetUrl);
       }
 
@@ -490,7 +556,7 @@ export const TrackerProvider: React.FC<{ children: React.ReactNode }> = ({ child
     };
   }, [activeTab, filters, preferences.problemSort]);
 
-  // Persist selected sort preference when changed in Problems view
+  // Persist selected sort preference when changed in Problems view and reset scroll on filter change
   const setFilters: React.Dispatch<React.SetStateAction<FilterState>> = useCallback(
     (updater) => {
       setFiltersState((prev) => {
@@ -501,6 +567,10 @@ export const TrackerProvider: React.FC<{ children: React.ReactNode }> = ({ child
               ? prefPrev
               : { ...prefPrev, problemSort: next.sortBy }
           );
+        }
+        if (next !== prev && activeTabRef.current === "problems") {
+          saveRouteScrollPosition(currentScrollKeyRef.current, 0);
+          applyScrollTop(0);
         }
         return next;
       });
