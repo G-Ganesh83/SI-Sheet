@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback, useRef } from "react";
+import { flushSync } from "react-dom";
 import type {
   Problem,
   ProblemStatus,
@@ -222,28 +223,96 @@ export const TrackerProvider: React.FC<{ children: React.ReactNode }> = ({ child
     return () => media.removeEventListener("change", handleChange);
   }, []);
 
-  // Sync resolved theme to DOM and persist preferences
+  const applyThemeToDocument = useCallback((resolved: "dark" | "light") => {
+    const root = document.documentElement;
+    root.setAttribute("data-theme", resolved);
+    root.style.colorScheme = resolved;
+    root.classList.toggle("dark", resolved === "dark");
+    const themeColorMeta = document.querySelector('meta[name="theme-color"]');
+    if (themeColorMeta) {
+      themeColorMeta.setAttribute("content", resolved === "dark" ? "#090a0d" : "#fcfcfd");
+    }
+  }, []);
+
+  // Sync resolved theme to DOM and persist preferences (no animation on initial mount)
   useEffect(() => {
     savePreferences(preferences);
-    document.documentElement.setAttribute("data-theme", theme);
-    if (theme === "dark") {
-      document.documentElement.classList.add("dark");
-    } else {
-      document.documentElement.classList.remove("dark");
-    }
-  }, [preferences, theme]);
+    applyThemeToDocument(theme);
+  }, [preferences, theme, applyThemeToDocument]);
+
+  const preferencesRef = useRef(preferences);
+  const systemThemeRef = useRef(systemTheme);
+  useEffect(() => {
+    preferencesRef.current = preferences;
+  }, [preferences]);
+  useEffect(() => {
+    systemThemeRef.current = systemTheme;
+  }, [systemTheme]);
+
+  const themeTransitionRef = useRef<{ skipTransition?: () => void } | null>(null);
+  const themeFallbackTimerRef = useRef<number | null>(null);
 
   const toggleTheme = useCallback(() => {
+    const currentResolved =
+      preferencesRef.current.theme === "system"
+        ? systemThemeRef.current
+        : preferencesRef.current.theme;
+    const nextTheme: ThemePreference = currentResolved === "dark" ? "light" : "dark";
+    const reducedMotion =
+      typeof window !== "undefined" &&
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+
+    if (themeTransitionRef.current?.skipTransition) {
+      themeTransitionRef.current.skipTransition();
+      themeTransitionRef.current = null;
+    }
+    if (themeFallbackTimerRef.current !== null) {
+      window.clearTimeout(themeFallbackTimerRef.current);
+      themeFallbackTimerRef.current = null;
+    }
+
+    const commitTheme = () => {
+      applyThemeToDocument(nextTheme);
+      setPreferences((prev) => ({ ...prev, theme: nextTheme }));
+    };
+
+    if (reducedMotion) {
+      commitTheme();
+      return;
+    }
+
+    const docWithVT = document as Document & {
+      startViewTransition?: (cb: () => void) => {
+        finished: Promise<void>;
+        skipTransition: () => void;
+      };
+    };
+
+    if (typeof docWithVT.startViewTransition === "function") {
+      document.documentElement.classList.add("is-theme-vt");
+      const transition = docWithVT.startViewTransition(() => {
+        flushSync(() => {
+          commitTheme();
+        });
+      });
+      themeTransitionRef.current = transition;
+      void transition.finished.finally(() => {
+        document.documentElement.classList.remove("is-theme-vt");
+        if (themeTransitionRef.current === transition) {
+          themeTransitionRef.current = null;
+        }
+      });
+      return;
+    }
+
+    // Compatible fallback for browsers without View Transition API
     document.documentElement.classList.add("is-theme-transitioning");
-    setPreferences((prev) => {
-      const currentResolved = prev.theme === "system" ? systemTheme : prev.theme;
-      const nextTheme: ThemePreference = currentResolved === "dark" ? "light" : "dark";
-      return { ...prev, theme: nextTheme };
-    });
-    window.setTimeout(() => {
+    commitTheme();
+    themeFallbackTimerRef.current = window.setTimeout(() => {
       document.documentElement.classList.remove("is-theme-transitioning");
-    }, 350);
-  }, [systemTheme]);
+      themeFallbackTimerRef.current = null;
+    }, 220);
+  }, [applyThemeToDocument]);
 
   const toggleSidebar = useCallback(() => {
     setPreferences((prev) => ({

@@ -4,17 +4,94 @@
 
 /* ==========================================================================
    GLOBAL THEME TRANSITION
-   Applied via .is-theme-transitioning class on <html> during toggle.
-   This creates a smooth cross-fade when switching dark ↔ light mode.
+   Primary: GPU-composited whole-page View Transition crossfade (200ms).
+   Fallback: Synchronized targeted surface transitions without wildcard (*).
    ========================================================================== */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: var(--transition-theme);
+  animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(root) {
+  animation-name: themeFadeOut;
+}
+
+::view-transition-new(root) {
+  animation-name: themeFadeIn;
+}
+
+@keyframes themeFadeOut {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+@keyframes themeFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* Suppress element-level transitions during View Transition snapshot capture */
+.is-theme-vt *,
+.is-theme-vt *::before,
+.is-theme-vt *::after {
+  transition: none !important;
+}
+
+/* Fallback for browsers without View Transition API: targeted surface sync */
 .is-theme-transitioning,
-.is-theme-transitioning *,
-.is-theme-transitioning *::before,
-.is-theme-transitioning *::after {
+.is-theme-transitioning body,
+.is-theme-transitioning .app-container,
+.is-theme-transitioning .sidebar,
+.is-theme-transitioning .sidebar-header,
+.is-theme-transitioning .sidebar-footer,
+.is-theme-transitioning .sidebar-utilities,
+.is-theme-transitioning .main-content,
+.is-theme-transitioning .mobile-header,
+.is-theme-transitioning .mobile-bottom-nav,
+.is-theme-transitioning .stats-banner,
+.is-theme-transitioning .dashboard-section,
+.is-theme-transitioning .overview-card,
+.is-theme-transitioning .detail-header-card,
+.is-theme-transitioning .problem-table-container,
+.is-theme-transitioning .problem-table th,
+.is-theme-transitioning .problem-table td,
+.is-theme-transitioning .problem-row,
+.is-theme-transitioning .compact-item,
+.is-theme-transitioning .topic-progress-item,
+.is-theme-transitioning .search-input,
+.is-theme-transitioning .filter-select,
+.is-theme-transitioning .filter-clear-btn,
+.is-theme-transitioning .filter-density-btn,
+.is-theme-transitioning .btn-primary,
+.is-theme-transitioning .btn-secondary,
+.is-theme-transitioning .btn-icon,
+.is-theme-transitioning .nav-item,
+.is-theme-transitioning .nav-badge,
+.is-theme-transitioning .status-badge,
+.is-theme-transitioning .topic-tag,
+.is-theme-transitioning .lab-date-tag,
+.is-theme-transitioning .platform-badge,
+.is-theme-transitioning .notes-dialog,
+.is-theme-transitioning .confirm-dialog,
+.is-theme-transitioning .drawer-content,
+.is-theme-transitioning .tour-tooltip,
+.is-theme-transitioning .sidebar-tooltip {
   transition:
     background-color var(--transition-theme),
     border-color var(--transition-theme),
-    color var(--transition-theme) !important;
+    color var(--transition-theme),
+    box-shadow var(--transition-theme),
+    fill var(--transition-theme),
+    stroke var(--transition-theme) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none !important;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
