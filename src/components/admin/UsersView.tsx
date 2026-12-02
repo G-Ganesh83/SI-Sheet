@@ -18,7 +18,7 @@ import {
 type RoleFilter = "all" | "admin" | "user";
 
 export const UsersView: React.FC = () => {
-  const { profile, user } = useAuth();
+  const { profile, user, isLoading: isAuthLoading } = useAuth();
   const isAdmin = profile?.role === "admin";
 
   const [users, setUsers] = useState<AdminUser[]>([]);
@@ -110,6 +110,14 @@ export const UsersView: React.FC = () => {
       return true;
     });
   }, [users, roleFilter, searchQuery]);
+
+  if (isAuthLoading) {
+    return (
+      <div className="view-container" aria-busy="true" aria-label="Loading users">
+        <div className="skeleton-card" style={{ height: 180 }} />
+      </div>
+    );
+  }
 
   // Non-admin guard
   if (!user || !isAdmin) {

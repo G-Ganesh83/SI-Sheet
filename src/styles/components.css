@@ -1062,3 +1062,155 @@
   background-color: var(--bg-card);
   border-color: var(--border-subtle);
 }
+
+/* ==========================================================================
+   SKELETON LOADING STATES
+   ========================================================================== */
+@keyframes skeletonPulse {
+  0%, 100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 0.85;
+  }
+}
+
+.skeleton-table {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+}
+
+.skeleton-row {
+  height: 36px;
+  border-radius: var(--radius-sm);
+  background-color: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+  animation: skeletonPulse 1.4s ease-in-out infinite;
+}
+
+.skeleton-card {
+  height: 68px;
+  border-radius: var(--radius-md);
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  animation: skeletonPulse 1.4s ease-in-out infinite;
+}
+
+/* ==========================================================================
+   GUIDED ONBOARDING TOUR (SPOTLIGHT & COMPACT TOOLTIP)
+   ========================================================================== */
+.tour-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 140;
+  pointer-events: auto;
+}
+
+.tour-click-shield {
+  position: fixed;
+  inset: 0;
+  background: transparent;
+}
+
+.tour-backdrop-fallback {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(0, 0, 0, 0.56);
+}
+
+.tour-spotlight {
+  position: fixed;
+  border-radius: var(--radius-md);
+  border: 1.5px solid var(--border-strong);
+  box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.56);
+  pointer-events: none;
+  transition: top var(--transition-fast), left var(--transition-fast), width var(--transition-fast), height var(--transition-fast);
+}
+
+.tour-tooltip {
+  position: fixed;
+  width: min(312px, calc(100vw - 24px));
+  background-color: var(--bg-elevated);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-lg);
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  outline: none;
+  z-index: 141;
+  animation: scaleIn var(--transition-fast);
+}
+
+.tour-tooltip-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.tour-step-indicator {
+  font-size: 11px;
+  font-family: var(--font-mono);
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.tour-close-btn {
+  width: 24px;
+  height: 24px;
+}
+
+.tour-tooltip-title {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--text-primary);
+  letter-spacing: -0.01em;
+}
+
+.tour-tooltip-desc {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.48;
+  color: var(--text-secondary);
+}
+
+.tour-tooltip-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 4px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.tour-skip-btn {
+  background: none;
+  border: none;
+  padding: 4px 2px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: color var(--transition-fast);
+}
+
+.tour-skip-btn:hover {
+  color: var(--text-primary);
+}
+
+.tour-nav-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tour-btn-sm {
+  height: 28px;
+  padding: 0 10px;
+  font-size: 12px;
+}

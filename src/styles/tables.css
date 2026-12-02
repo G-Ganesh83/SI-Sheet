@@ -67,6 +67,16 @@
   height: 50px;
 }
 
+.problem-table.density-compact td {
+  padding: 5px 12px;
+  height: 38px;
+  font-size: 12.5px;
+}
+
+.problem-table.density-compact .problem-row {
+  height: 38px;
+}
+
 .problem-row:hover {
   background-color: var(--bg-card-hover);
 }

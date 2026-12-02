@@ -159,6 +159,34 @@
   outline-offset: 1px;
 }
 
+.filter-density-btn {
+  height: 29px;
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  padding: 0 9px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: auto;
+  transition: all var(--transition-fast);
+}
+
+.filter-density-btn:hover {
+  color: var(--text-primary);
+  border-color: var(--border-strong);
+  background-color: var(--bg-card-hover);
+}
+
+.filter-density-btn:focus-visible {
+  outline: 2px solid var(--border-strong);
+  outline-offset: 1px;
+}
+
 .filter-active {
   border-color: var(--border-strong) !important;
   color: var(--text-primary) !important;

@@ -15,6 +15,7 @@ import { UsersView } from "./components/admin/UsersView";
 import { FooterClicksView } from "./components/admin/FooterClicksView";
 import { AuthPromptModal } from "./components/auth/AuthPromptModal";
 import { LoadingScreen } from "./components/auth/LoadingScreen";
+import { GuidedTour } from "./components/onboarding/GuidedTour";
 
 const AppContent: React.FC = () => {
   const { activeTab } = useTracker();
@@ -99,6 +100,7 @@ const AppRoot: React.FC = () => {
       <AppLayout>
         <AppContent />
       </AppLayout>
+      <GuidedTour ready={!showStartup} />
       {authPromptOpen && <AuthPromptModal onClose={closeAuthPrompt} />}
       {showStartup && <LoadingScreen isExiting={isExiting} />}
     </TrackerProvider>

@@ -38,6 +38,7 @@ export const DashboardView: React.FC = () => {
     toggleRevision,
     allTopics,
     allLabDates,
+    isLoadingCatalog,
   } = useTracker();
 
   // Time-of-day greeting for authenticated users
@@ -287,15 +288,22 @@ export const DashboardView: React.FC = () => {
             )}
           </div>
 
-          {continueLearningProblems.length > 0 ? (
+          {isLoadingCatalog && problems.length === 0 ? (
+            <div className="compact-list" aria-busy="true" aria-label="Loading problems">
+              {Array.from({ length: 4 }).map((_, idx) => (
+                <div key={idx} className="skeleton-row" />
+              ))}
+            </div>
+          ) : continueLearningProblems.length > 0 ? (
             <div className="compact-list">
-              {continueLearningProblems.map((p) => {
+              {continueLearningProblems.map((p, index) => {
                 const progress = getProgress(p.id);
                 const isDropdownOpen = openStatusProblemId === p.id;
                 return (
                   <div
                     key={p.id}
                     className={`compact-item ${isDropdownOpen ? "dropdown-open" : ""}`}
+                    data-tour-id={index === 0 ? "progress-controls" : undefined}
                     onClick={() => setSelectedProblemId(p.id)}
                     onKeyDown={(e) => {
                       if (e.key === "Enter" || e.key === " ") {
@@ -475,7 +483,11 @@ export const DashboardView: React.FC = () => {
           </div>
 
           <div className="topic-progress-grid">
-            {topicStats.slice(0, 8).map((t) => {
+            {isLoadingCatalog && problems.length === 0
+              ? Array.from({ length: 8 }).map((_, idx) => (
+                  <div key={idx} className="skeleton-card" />
+                ))
+              : topicStats.slice(0, 8).map((t) => {
               const pct = t.total > 0 ? Math.round((t.completed / t.total) * 100) : 0;
               return (
                 <div

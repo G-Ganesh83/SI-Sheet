@@ -6,8 +6,17 @@ import type { Problem } from "../../types/tracker";
 import { SearchX } from "lucide-react";
 
 export const ProblemsView: React.FC = () => {
-  const { problems, getProgress, filters, resetFilters, totalProblems, completedCount, allLabDates } =
-    useTracker();
+  const {
+    problems,
+    getProgress,
+    filters,
+    resetFilters,
+    totalProblems,
+    completedCount,
+    allLabDates,
+    tableDensity,
+    isLoadingCatalog,
+  } = useTracker();
 
   // Filter and sort problems
   const filteredProblems = useMemo(() => {
@@ -144,9 +153,17 @@ export const ProblemsView: React.FC = () => {
       <FilterBar />
 
       {/* Problem Table / List */}
-      {filteredProblems.length > 0 ? (
+      {isLoadingCatalog && problems.length === 0 ? (
+        <div className="problem-table-container" aria-busy="true" aria-label="Loading problems">
+          <div className="skeleton-table">
+            {Array.from({ length: 8 }).map((_, idx) => (
+              <div key={idx} className="skeleton-row" />
+            ))}
+          </div>
+        </div>
+      ) : filteredProblems.length > 0 ? (
         <div className="problem-table-container">
-          <table className="problem-table">
+          <table className={`problem-table ${tableDensity === "compact" ? "density-compact" : ""}`}>
             <thead>
               <tr>
                 <th style={{ width: "130px" }}>Status</th>
@@ -159,8 +176,8 @@ export const ProblemsView: React.FC = () => {
               </tr>
             </thead>
             <tbody>
-              {filteredProblems.map((problem: Problem) => (
-                <ProblemRow key={problem.id} problem={problem} />
+              {filteredProblems.map((problem: Problem, index: number) => (
+                <ProblemRow key={problem.id} problem={problem} isTourTarget={index === 0} />
               ))}
             </tbody>
           </table>

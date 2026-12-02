@@ -366,3 +366,26 @@
   justify-content: flex-end;
   margin-top: 8px;
 }
+
+.unsaved-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: var(--status-in-progress);
+  display: inline-block;
+}
+
+.notes-discard-bar {
+  justify-content: space-between;
+  background-color: var(--status-in-progress-bg);
+  border-top: 1px solid var(--status-in-progress-border);
+  border-radius: var(--radius-sm);
+  padding: 8px 10px;
+  gap: 8px;
+}
+
+.unsaved-prompt-text {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-primary);
+}

@@ -19,14 +19,28 @@ import {
   MousePointerClick,
   LogOut,
   LogIn,
+  HelpCircle,
+  RefreshCw,
+  AlertCircle,
 } from "lucide-react";
 
-const ADMIN_TABS: ViewTab[] = ["import", "users", "footer-clicks"];
-
 export const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { activeTab, setActiveTab, theme, toggleTheme, revisionCount } = useTracker();
+  const {
+    activeTab,
+    setActiveTab,
+    theme,
+    toggleTheme,
+    revisionCount,
+    catalogStatus,
+    catalogError,
+    retryCatalogFetch,
+    progressError,
+    retryProgressFetch,
+    triggerQuickGuide,
+  } = useTracker();
   const { user, profile, signOut, showAuthPrompt } = useAuth();
   const [showSignOutConfirm, setShowSignOutConfirm] = useState(false);
+  const [isRetrying, setIsRetrying] = useState(false);
   const activeNavItemRef = useRef<HTMLButtonElement | null>(null);
 
   const isAdmin = profile?.role === "admin";
@@ -42,17 +56,10 @@ export const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children })
     }
   }, [activeTab]);
 
-  // Redirect non-admin users if currently on any admin tab
-  useEffect(() => {
-    if (!isAdmin && ADMIN_TABS.includes(activeTab)) {
-      setActiveTab("dashboard");
-    }
-  }, [isAdmin, activeTab, setActiveTab]);
-
-  const mobileNavItems: { id: ViewTab; label: string; icon: React.ReactNode }[] = [
+  const mobileNavItems: { id: ViewTab; label: string; icon: React.ReactNode; tourId?: string }[] = [
     { id: "dashboard", label: "Dashboard", icon: <LayoutDashboard size={17} /> },
-    { id: "problems", label: "Problems", icon: <Code2 size={17} /> },
-    { id: "topics", label: "Topics", icon: <Tags size={17} /> },
+    { id: "problems", label: "Problems", icon: <Code2 size={17} />, tourId: "nav-problems" },
+    { id: "topics", label: "Topics", icon: <Tags size={17} />, tourId: "nav-topics-labs" },
     { id: "labs", label: "Labs", icon: <Calendar size={17} /> },
     { id: "revision", label: "Revision", icon: <RotateCcw size={17} /> },
     ...(isAdmin
@@ -63,6 +70,25 @@ export const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children })
         ]
       : []),
   ];
+
+  const showCatalogNotice =
+    catalogStatus === "stale-cache" ||
+    catalogStatus === "offline-fallback" ||
+    catalogStatus === "error";
+
+  const handleRetry = async () => {
+    setIsRetrying(true);
+    try {
+      if (showCatalogNotice) {
+        await retryCatalogFetch();
+      }
+      if (progressError && user) {
+        await retryProgressFetch();
+      }
+    } finally {
+      setIsRetrying(false);
+    }
+  };
 
   return (
     <div className="app-container">
@@ -83,6 +109,15 @@ export const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children })
             <button
               type="button"
               className="theme-toggle-btn"
+              onClick={triggerQuickGuide}
+              title="Quick Guide"
+              aria-label="Open Quick Guide"
+            >
+              <HelpCircle size={15} />
+            </button>
+            <button
+              type="button"
+              className="theme-toggle-btn"
               onClick={toggleTheme}
               title={`Switch to ${theme === "dark" ? "Light" : "Dark"} Mode`}
               aria-label="Toggle color theme"
@@ -90,7 +125,7 @@ export const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children })
               {theme === "dark" ? <Sun size={15} /> : <Moon size={15} />}
             </button>
             {user ? (
-              <div className="mobile-user-area">
+              <div className="mobile-user-area" data-tour-id="signin-cta">
                 <div
                   className="sidebar-user-avatar mobile-avatar"
                   title={user.email || profile?.display_name || "Signed in"}
@@ -119,6 +154,7 @@ export const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children })
                 onClick={showAuthPrompt}
                 title="Sign in"
                 aria-label="Sign in"
+                data-tour-id="signin-cta"
               >
                 <LogIn size={15} />
               </button>
@@ -126,11 +162,30 @@ export const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children })
           </div>
         </header>
 
+        {/* Subtle status notice when offline/stale catalog or progress load error */}
+        {(showCatalogNotice || progressError) && (
+          <div className="sync-status-banner" role="status" aria-live="polite">
+            <div className="sync-status-left">
+              <AlertCircle size={14} className="sync-status-icon" />
+              <span>{catalogError || progressError}</span>
+            </div>
+            <button
+              type="button"
+              className="section-action"
+              onClick={() => void handleRetry()}
+              disabled={isRetrying}
+            >
+              <RefreshCw size={11} className={isRetrying ? "spin" : ""} />
+              <span>{isRetrying ? "Retrying..." : "Retry"}</span>
+            </button>
+          </div>
+        )}
+
         {/* View Child Components */}
         {children}
 
         {/* Mobile Bottom Navigation */}
-        <nav className="mobile-bottom-nav">
+        <nav className="mobile-bottom-nav" aria-label="Mobile navigation">
           {mobileNavItems.map((item) => (
             <button
               key={item.id}
@@ -138,6 +193,8 @@ export const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children })
               type="button"
               className={`mobile-nav-item ${activeTab === item.id ? "active" : ""}`}
               onClick={() => setActiveTab(item.id)}
+              aria-current={activeTab === item.id ? "page" : undefined}
+              data-tour-id={item.tourId}
             >
               <div className="mobile-nav-icon-wrapper">
                 {item.icon}

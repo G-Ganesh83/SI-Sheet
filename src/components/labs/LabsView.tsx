@@ -1,14 +1,14 @@
-import React, { useState } from "react";
+import React from "react";
 import { useTracker } from "../../context/useTracker";
 import { useAuth } from "../../context/useAuth";
 import { ProblemRow } from "../problems/ProblemRow";
 import { Calendar, ArrowUpRight } from "lucide-react";
 
 export const LabsView: React.FC = () => {
-  const { labStats, selectLabFilter } = useTracker();
+  const { labStats, selectLabFilter, selectedLab, setSelectedLab, isLoadingCatalog, problems } = useTracker();
   const { user } = useAuth();
-  const [selectedDate, setSelectedDate] = useState<string>(labStats[0]?.date || "03 Aug 2026");
 
+  const selectedDate = selectedLab || labStats[0]?.date || "";
   const activeLab = labStats.find((l) => l.date === selectedDate);
 
   return (
@@ -25,6 +25,7 @@ export const LabsView: React.FC = () => {
             type="button"
             className="btn-secondary"
             onClick={() => selectLabFilter(selectedDate)}
+            disabled={!selectedDate}
             title="Open selected lab in the main problems table"
           >
             <span>Open in Problems Table</span>
@@ -36,27 +37,35 @@ export const LabsView: React.FC = () => {
         </p>
       </div>
 
-      {/* Lab Dates Horizontal/Grid Selector */}
-      <div className="overview-grid">
-        {labStats.map((lab) => {
-          const isSelected = lab.date === selectedDate;
-          const percentage = lab.total > 0 ? Math.round((lab.completed / lab.total) * 100) : 0;
-          const isCompleted = Boolean(user && lab.total > 0 && lab.completed === lab.total);
-          return (
-            <div
-              key={lab.date}
-              role="button"
-              tabIndex={0}
-              aria-pressed={isSelected}
-              className={`overview-card ${isSelected ? "selected" : ""}`}
-              onClick={() => setSelectedDate(lab.date)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" || e.key === " ") {
-                  e.preventDefault();
-                  setSelectedDate(lab.date);
-                }
-              }}
-            >
+      {isLoadingCatalog && problems.length === 0 ? (
+        <div className="overview-grid" aria-busy="true" aria-label="Loading lab sessions">
+          {Array.from({ length: 6 }).map((_, idx) => (
+            <div key={idx} className="skeleton-card" />
+          ))}
+        </div>
+      ) : (
+        <>
+          {/* Lab Dates Horizontal/Grid Selector */}
+          <div className="overview-grid">
+            {labStats.map((lab) => {
+              const isSelected = lab.date === selectedDate;
+              const percentage = lab.total > 0 ? Math.round((lab.completed / lab.total) * 100) : 0;
+              const isCompleted = Boolean(user && lab.total > 0 && lab.completed === lab.total);
+              return (
+                <div
+                  key={lab.date}
+                  role="button"
+                  tabIndex={0}
+                  aria-pressed={isSelected}
+                  className={`overview-card ${isSelected ? "selected" : ""}`}
+                  onClick={() => setSelectedLab(lab.date)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      setSelectedLab(lab.date);
+                    }
+                  }}
+                >
               <div className="overview-card-header">
                 <span className="overview-card-title mono">
                   {lab.date}
@@ -131,11 +140,13 @@ export const LabsView: React.FC = () => {
         </div>
       )}
 
-      {labStats.length === 0 && (
+      {!isLoadingCatalog && labStats.length === 0 && (
         <div className="empty-state empty-state-card">
           <span className="empty-state-title">No lab sessions found</span>
           <p className="empty-state-desc">Lab sessions will appear once problem data is loaded.</p>
         </div>
+      )}
+        </>
       )}
     </div>
   );

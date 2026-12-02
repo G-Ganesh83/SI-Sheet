@@ -21,7 +21,7 @@ type VisitorTypeFilter = "all" | "signed_in" | "anonymous";
 const ITEMS_PER_PAGE = 20;
 
 export const FooterClicksView: React.FC = () => {
-  const { profile, user } = useAuth();
+  const { profile, user, isLoading: isAuthLoading } = useAuth();
   const isAdmin = profile?.role === "admin";
 
   const [clicks, setClicks] = useState<FooterClickItem[]>([]);
@@ -141,6 +141,14 @@ export const FooterClicksView: React.FC = () => {
     setTypeFilter(type);
     setCurrentPage(1);
   };
+
+  if (isAuthLoading) {
+    return (
+      <div className="view-container" aria-busy="true" aria-label="Loading footer clicks">
+        <div className="skeleton-card" style={{ height: 180 }} />
+      </div>
+    );
+  }
 
   // Non-admin guard
   if (!user || !isAdmin) {

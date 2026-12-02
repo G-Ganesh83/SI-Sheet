@@ -27,6 +27,10 @@ export const ProblemDrawer: React.FC = () => {
   const [notes, setNotes] = useState("");
   const [isSaved, setIsSaved] = useState(false);
   const [isEditOpen, setIsEditOpen] = useState(false);
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
+
+  const storedNotes = progress?.notes || "";
+  const isDirty = Boolean(user && problem && notes !== storedNotes);
 
   useEffect(() => {
     // Only reset the local draft when a DIFFERENT problem is opened.
@@ -35,20 +39,43 @@ export const ProblemDrawer: React.FC = () => {
     if (progress) {
       setNotes(progress.notes || "");
       setIsSaved(false);
+      setConfirmDiscard(false);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedProblemId]);
 
+  const requestCloseDrawer = useCallback(() => {
+    if (isDirty) {
+      setConfirmDiscard(true);
+      return;
+    }
+    setSelectedProblemId(null);
+  }, [isDirty, setSelectedProblemId]);
+
   useEffect(() => {
     if (!selectedProblemId) return;
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        setSelectedProblemId(null);
+      if (e.key === "Escape" && !isEditOpen) {
+        if (confirmDiscard) {
+          setConfirmDiscard(false);
+        } else {
+          requestCloseDrawer();
+        }
       }
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [selectedProblemId, setSelectedProblemId]);
+  }, [selectedProblemId, isEditOpen, confirmDiscard, requestCloseDrawer]);
+
+  useEffect(() => {
+    if (!selectedProblemId || !isDirty) return;
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    return () => window.removeEventListener("beforeunload", handleBeforeUnload);
+  }, [selectedProblemId, isDirty]);
 
   /** Wrap a personal-action handler: if no session, show auth prompt instead. */
   const requireAuth = useCallback(
@@ -71,6 +98,7 @@ export const ProblemDrawer: React.FC = () => {
       return;
     }
     saveNotes(problem.id, notes);
+    setConfirmDiscard(false);
     setIsSaved(true);
     setTimeout(() => setIsSaved(false), 2000);
   };
@@ -91,7 +119,7 @@ export const ProblemDrawer: React.FC = () => {
   };
 
   return (
-    <div className="drawer-overlay" onClick={() => setSelectedProblemId(null)}>
+    <div className="drawer-overlay" onClick={requestCloseDrawer}>
       <div className="drawer-content" onClick={(e) => e.stopPropagation()}>
         <div className="drawer-handle" />
         <div className="drawer-header">
@@ -122,7 +150,7 @@ export const ProblemDrawer: React.FC = () => {
           <button
             type="button"
             className="btn-icon drawer-close-btn"
-            onClick={() => setSelectedProblemId(null)}
+            onClick={requestCloseDrawer}
             aria-label="Close inspector drawer"
           >
             <X size={16} />
@@ -249,14 +277,42 @@ export const ProblemDrawer: React.FC = () => {
                   className="notes-textarea drawer-textarea"
                   placeholder="Record your solution intuition, complexity (O(N) / O(1)), edge cases to remember..."
                   value={notes}
-                  onChange={(e) => setNotes(e.target.value)}
+                  onChange={(e) => {
+                    setNotes(e.target.value);
+                    if (confirmDiscard) setConfirmDiscard(false);
+                  }}
                 />
-                <div className="drawer-notes-footer">
-                  <button type="button" className="btn-secondary" onClick={handleSaveNotes}>
-                    <Check size={13} />
-                    <span>Save Notes</span>
-                  </button>
-                </div>
+                {confirmDiscard ? (
+                  <div className="drawer-notes-footer notes-discard-bar" role="alert">
+                    <span className="unsaved-prompt-text">Unsaved note changes — discard?</span>
+                    <div style={{ display: "flex", gap: 6 }}>
+                      <button
+                        type="button"
+                        className="btn-secondary"
+                        onClick={() => setConfirmDiscard(false)}
+                      >
+                        Keep editing
+                      </button>
+                      <button
+                        type="button"
+                        className="btn-primary"
+                        onClick={() => {
+                          setConfirmDiscard(false);
+                          setSelectedProblemId(null);
+                        }}
+                      >
+                        Discard
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="drawer-notes-footer">
+                    <button type="button" className="btn-secondary" onClick={handleSaveNotes}>
+                      <Check size={13} />
+                      <span>Save Notes</span>
+                    </button>
+                  </div>
+                )}
               </>
             )}
           </div>

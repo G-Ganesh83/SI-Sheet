@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from "react";
-import { Download, Search, Upload, X } from "lucide-react";
+import { AlertTriangle, Download, Search, Upload, X } from "lucide-react";
 import { useTracker } from "../../context/useTracker";
+import { useAuth } from "../../context/useAuth";
 import type { DatasetImportCandidate, Problem } from "../../types/tracker";
 import { adminImportToCatalog } from "../../services/adminImportService";
 import {
@@ -84,6 +85,8 @@ async function mapWithConcurrency<T, R>(
 }
 
 export const ImportView: React.FC = () => {
+  const { user, profile, isLoading: isAuthLoading } = useAuth();
+  const isAdmin = profile?.role === "admin";
   const {
     problems,
     allTopics,
@@ -386,6 +389,32 @@ export const ImportView: React.FC = () => {
       setIsImporting(false);
     }
   };
+
+  if (isAuthLoading) {
+    return (
+      <div className="view-container" aria-busy="true" aria-label="Loading import view">
+        <div className="skeleton-card" style={{ height: 180 }} />
+      </div>
+    );
+  }
+
+  if (!user || !isAdmin) {
+    return (
+      <div className="view-container">
+        <div className="admin-page-container">
+          <div className="empty-state" style={{ marginTop: 60 }}>
+            <div className="empty-state-icon">
+              <AlertTriangle size={32} />
+            </div>
+            <h2 className="empty-state-title">Access Denied</h2>
+            <p className="empty-state-desc">
+              You do not have administrative privileges to access this area.
+            </p>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="view-container">

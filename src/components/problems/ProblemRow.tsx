@@ -10,9 +10,10 @@ import { EditProblemModal } from "../admin/EditProblemModal";
 
 interface ProblemRowProps {
   problem: Problem;
+  isTourTarget?: boolean;
 }
 
-export const ProblemRow: React.FC<ProblemRowProps> = ({ problem }) => {
+export const ProblemRow: React.FC<ProblemRowProps> = ({ problem, isTourTarget = false }) => {
   const {
     getProgress,
     updateStatus,
@@ -61,7 +62,7 @@ export const ProblemRow: React.FC<ProblemRowProps> = ({ problem }) => {
     <>
       <tr className="problem-row">
         {/* Status Column */}
-        <td className="cell-status">
+        <td className="cell-status" data-tour-id={isTourTarget ? "progress-controls" : undefined}>
           <StatusBadge
             status={progress.status}
             onChange={requireAuth((s: ProblemStatus) => updateStatus(problem.id, s))}

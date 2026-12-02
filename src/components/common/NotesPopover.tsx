@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { createPortal } from "react-dom";
 import { FileText, X, Check } from "lucide-react";
 
@@ -18,29 +18,56 @@ export const NotesModal: React.FC<NotesPopoverProps> = ({
   onSave,
 }) => {
   const [text, setText] = useState(initialNotes);
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
+
+  const isDirty = text !== initialNotes;
+
+  const requestClose = useCallback(() => {
+    if (isDirty) {
+      setConfirmDiscard(true);
+      return;
+    }
+    onClose();
+  }, [isDirty, onClose]);
 
   useEffect(() => {
     if (!isOpen) return;
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
-        onClose();
+        e.stopPropagation();
+        if (confirmDiscard) {
+          setConfirmDiscard(false);
+        } else {
+          requestClose();
+        }
       }
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isOpen, onClose]);
+  }, [isOpen, confirmDiscard, requestClose]);
+
+  useEffect(() => {
+    if (!isOpen || !isDirty) return;
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    return () => window.removeEventListener("beforeunload", handleBeforeUnload);
+  }, [isOpen, isDirty]);
 
   if (!isOpen) return null;
 
   const handleSave = () => {
     onSave(text);
+    setConfirmDiscard(false);
     onClose();
   };
 
   return createPortal(
     <div
       className="modal-overlay"
-      onClick={onClose}
+      onClick={requestClose}
       role="dialog"
       aria-modal="true"
       aria-labelledby="notes-title"
@@ -52,11 +79,12 @@ export const NotesModal: React.FC<NotesPopoverProps> = ({
             <span id="notes-title" className="notes-title">
               Personal Notes
             </span>
+            {isDirty && <span className="unsaved-dot" title="Unsaved changes" />}
           </div>
           <button
             type="button"
             className="btn-icon"
-            onClick={onClose}
+            onClick={requestClose}
             aria-label="Close notes dialog"
           >
             <X size={15} />
@@ -71,20 +99,48 @@ export const NotesModal: React.FC<NotesPopoverProps> = ({
             className="notes-textarea"
             placeholder="Key insights, edge cases, time/space complexity notes, optimal data structure..."
             value={text}
-            onChange={(e) => setText(e.target.value)}
+            onChange={(e) => {
+              setText(e.target.value);
+              if (confirmDiscard) setConfirmDiscard(false);
+            }}
             autoFocus
           />
         </div>
 
-        <div className="notes-footer">
-          <button type="button" className="btn-secondary" onClick={onClose}>
-            Cancel
-          </button>
-          <button type="button" className="btn-primary" onClick={handleSave}>
-            <Check size={13} />
-            <span>Save</span>
-          </button>
-        </div>
+        {confirmDiscard ? (
+          <div className="notes-footer notes-discard-bar" role="alert">
+            <span className="unsaved-prompt-text">Discard unsaved notes?</span>
+            <div style={{ display: "flex", gap: 6 }}>
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={() => setConfirmDiscard(false)}
+              >
+                Keep editing
+              </button>
+              <button
+                type="button"
+                className="btn-primary"
+                onClick={() => {
+                  setConfirmDiscard(false);
+                  onClose();
+                }}
+              >
+                Discard
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div className="notes-footer">
+            <button type="button" className="btn-secondary" onClick={requestClose}>
+              Cancel
+            </button>
+            <button type="button" className="btn-primary" onClick={handleSave}>
+              <Check size={13} />
+              <span>Save</span>
+            </button>
+          </div>
+        )}
       </div>
     </div>,
     document.body

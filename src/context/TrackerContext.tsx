@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import type {
-  DatasetStore,
   Problem,
   ProblemStatus,
   UserProblemState,
@@ -13,7 +12,7 @@ import type {
 import { PROBLEMS } from "../data/problems";
 import { runDevDatasetValidation } from "../data/validator";
 import { TrackerContext } from "./TrackerContextBase";
-import { DATASET_SCHEMA_VERSION, normalizePlatform, normalizeTitle } from "../data/importer";
+import { normalizePlatform, normalizeTitle } from "../data/importer";
 import { useAuth } from "./useAuth";
 import {
   loadUserProgress,
@@ -22,29 +21,67 @@ import {
   saveNotesToDb,
   deleteAllUserProgress,
   invalidateCatalogCache,
-  getCatalogProblems,
+  fetchLiveCatalogProblems,
+  type DbProblem,
 } from "../services/progressService";
 import { Toast, type ToastMessage } from "../components/common/Toast";
+import {
+  getSystemTheme,
+  loadImportHistory,
+  loadNavSession,
+  loadPreferences,
+  loadPublicCatalogCache,
+  resolveTheme,
+  saveImportHistory,
+  saveNavSession,
+  savePreferences,
+  savePublicCatalogCache,
+  saveRouteScrollPosition,
+  getRouteScrollPosition,
+  type TableDensity,
+  type ThemePreference,
+  type UserPreferences,
+} from "../utils/storage";
+import {
+  buildUrlForRoute,
+  createInitialFilters,
+  createScrollKey,
+  getScrollKeyFromHistoryState,
+  hasAuthCallbackParams,
+  isAdminTab,
+  parseRouteFromLocation,
+} from "../utils/routing";
 
-const DATASET_STORAGE_KEY = "dsa-lab-tracker:dataset:v1";
-const THEME_STORAGE_KEY = "si-sheet:theme";
-const IMPORT_HISTORY_LIMIT = 10;
+export type CatalogStatus = "loading" | "live" | "stale-cache" | "offline-fallback" | "error";
 
 export interface TrackerContextValue {
-  // Theme
+  // Theme & UI Preferences
   theme: "dark" | "light";
+  themePreference: ThemePreference;
   toggleTheme: () => void;
+  sidebarCollapsed: boolean;
+  toggleSidebar: () => void;
+  tableDensity: TableDensity;
+  setTableDensity: (density: TableDensity) => void;
 
-  // Navigation
+  // Navigation & Routing
   activeTab: ViewTab;
-  setActiveTab: (tab: ViewTab) => void;
+  setActiveTab: (tab: ViewTab, options?: { replace?: boolean }) => void;
+  selectedTopic: string;
+  setSelectedTopic: (topic: string) => void;
+  selectedLab: string;
+  setSelectedLab: (lab: string) => void;
 
   // Selected Problem Drawer
   selectedProblemId: string | null;
   setSelectedProblemId: (id: string | null) => void;
 
-  // Raw and enhanced problems
+  // Catalog & Live Revalidation
   problems: Problem[];
+  isLoadingCatalog: boolean;
+  catalogStatus: CatalogStatus;
+  catalogError: string | null;
+  retryCatalogFetch: () => Promise<void>;
   allTopics: string[];
   allLabDates: string[];
   allPlatforms: string[];
@@ -53,6 +90,7 @@ export interface TrackerContextValue {
   // Loading & Error States for Progress
   isLoadingProgress: boolean;
   progressError: string | null;
+  retryProgressFetch: () => Promise<void>;
 
   // Progress Mutations
   updateStatus: (problemId: string, status: ProblemStatus) => Promise<void> | void;
@@ -65,13 +103,11 @@ export interface TrackerContextValue {
   importHistory: ImportHistoryEntry[];
   recordImportHistory: (entry: Omit<ImportHistoryEntry, "id" | "timestamp">) => void;
   showToast: (message: string, type?: "error" | "success" | "info") => void;
-  /**
-   * Refresh the session-local problem list from the Supabase catalog.
-   * Call this after a successful admin import or edit to make updated problems
-   * appear in the current session without a page reload.
-   * Returns the number of newly merged catalog problems.
-   */
   refreshImportedProblems: () => Promise<number>;
+
+  // Quick Guide / Onboarding Replay
+  manualTourTrigger: number;
+  triggerQuickGuide: () => void;
 
   // Computed Metrics
   totalProblems: number;
@@ -102,106 +138,32 @@ const defaultUserProgress: UserProblemState = {
   notes: "",
 };
 
-function normalizeProblem(value: unknown): Problem | null {
-  if (!value || typeof value !== "object") return null;
-  const item = value as Partial<Problem>;
-  if (
-    typeof item.id !== "string" ||
-    typeof item.title !== "string" ||
-    typeof item.url !== "string" ||
-    typeof item.platform !== "string" ||
-    !Array.isArray(item.topics) ||
-    !Array.isArray(item.labDates)
-  ) {
-    return null;
-  }
+function mapDbCatalogToProblems(catalogProblems: DbProblem[]): Problem[] {
+  return catalogProblems.map((dbProblem) => {
+    const urlKey = dbProblem.url.trim().toLowerCase();
+    const dbPlatform = normalizePlatform(dbProblem.platform ?? "Unknown");
+    const baseProb = PROBLEMS.find(
+      (p) =>
+        p.url.trim().toLowerCase() === urlKey ||
+        (normalizeTitle(p.title) === normalizeTitle(dbProblem.title) &&
+          normalizePlatform(p.platform) === dbPlatform)
+    );
 
-  const topics = item.topics.filter((topic): topic is string => typeof topic === "string" && topic.trim() !== "");
-  const labDates = Array.from(
-    new Set(item.labDates.filter((date): date is string => typeof date === "string" && date.trim() !== ""))
-  );
-
-  if (!item.id.trim() || !item.title.trim() || !item.url.trim() || !item.platform.trim() || topics.length === 0) {
-    return null;
-  }
-
-  return {
-    id: item.id.trim(),
-    title: item.title.trim(),
-    url: item.url.trim(),
-    platform: item.platform.trim(),
-    topics,
-    labDates,
-  };
-}
-
-function normalizeDatasetStore(value: unknown): DatasetStore {
-  const parsed = value && typeof value === "object" ? (value as Partial<DatasetStore>) : {};
-  const importedProblems = Array.isArray(parsed.importedProblems)
-    ? parsed.importedProblems.map(normalizeProblem).filter((problem): problem is Problem => Boolean(problem))
-    : [];
-  const history = Array.isArray(parsed.history)
-    ? parsed.history
-        .filter((entry): entry is ImportHistoryEntry => (
-          Boolean(entry) &&
-          typeof entry.id === "string" &&
-          typeof entry.timestamp === "string" &&
-          typeof entry.processed === "number" &&
-          typeof entry.added === "number" &&
-          typeof entry.updated === "number" &&
-          typeof entry.skipped === "number"
-        ))
-        .slice(0, IMPORT_HISTORY_LIMIT)
-    : [];
-  const undo =
-    parsed.undo &&
-    typeof parsed.undo === "object" &&
-    typeof parsed.undo.operationId === "string" &&
-    typeof parsed.undo.timestamp === "string" &&
-    Array.isArray(parsed.undo.importedProblemsBefore)
-      ? {
-          operationId: parsed.undo.operationId,
-          timestamp: parsed.undo.timestamp,
-          importedProblemsBefore: parsed.undo.importedProblemsBefore
-            .map(normalizeProblem)
-            .filter((problem): problem is Problem => Boolean(problem)),
-        }
-      : null;
-
-  return {
-    version: DATASET_SCHEMA_VERSION,
-    importedProblems,
-    history,
-    undo,
-  };
-}
-
-function readDatasetStore(): DatasetStore {
-  try {
-    const saved = localStorage.getItem(DATASET_STORAGE_KEY);
-    if (saved) {
-      return normalizeDatasetStore(JSON.parse(saved));
-    }
-  } catch (e) {
-    console.warn("Failed to load imported dataset from localStorage, using base dataset only:", e);
-  }
-  return {
-    version: DATASET_SCHEMA_VERSION,
-    importedProblems: [],
-    history: [],
-    undo: null,
-  };
-}
-
-function mergeProblems(baseProblems: Problem[], importedProblems: Problem[]): Problem[] {
-  const byId = new Map<string, Problem>();
-  for (const problem of baseProblems) {
-    byId.set(problem.id, problem);
-  }
-  for (const imported of importedProblems) {
-    byId.set(imported.id, imported);
-  }
-  return Array.from(byId.values());
+    return {
+      id: baseProb ? baseProb.id : dbProblem.id,
+      title: dbProblem.title,
+      url: dbProblem.url,
+      platform: dbProblem.platform ?? "Unknown",
+      topics:
+        dbProblem.topics && dbProblem.topics.length > 0
+          ? dbProblem.topics
+          : baseProb?.topics ?? ["Imported"],
+      labDates:
+        dbProblem.labDates && dbProblem.labDates.length > 0
+          ? dbProblem.labDates
+          : [],
+    };
+  });
 }
 
 function normalizeProblemState(value: unknown): UserProblemState {
@@ -217,66 +179,381 @@ function normalizeProblemState(value: unknown): UserProblemState {
   };
 }
 
-const initialFilters: FilterState = {
-  search: "",
-  status: "all",
-  revision: "all",
-  topic: "all",
-  labDate: "all",
-  platform: "all",
-  sortBy: "date-asc",
-};
+function readCurrentScrollTop(): number {
+  if (typeof document === "undefined") return 0;
+  const container = document.querySelector(".view-container");
+  return container ? container.scrollTop : 0;
+}
+
+function applyScrollTop(scrollTop: number): void {
+  if (typeof document === "undefined") return;
+  window.requestAnimationFrame(() => {
+    const container = document.querySelector(".view-container");
+    if (container) {
+      container.scrollTop = scrollTop;
+    }
+  });
+}
 
 export const TrackerProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { user, showAuthPrompt } = useAuth();
+  const { user, profile, isLoading: isAuthLoading, showAuthPrompt } = useAuth();
 
-  // Run dataset validation once on initialization in development
   useEffect(() => {
     if (import.meta.env.DEV) {
       runDevDatasetValidation();
     }
   }, []);
 
-  // Theme preference is kept in localStorage as a harmless UI preference
-  const [theme, setTheme] = useState<"dark" | "light">(() => {
-    try {
-      const saved = localStorage.getItem(THEME_STORAGE_KEY);
-      if (saved === "light" || saved === "dark") {
-        return saved;
-      }
-    } catch {
-      // fallback
-    }
-    return "dark";
-  });
+  // Centralized preferences (theme, sidebar collapse, default problem sort, density)
+  const [preferences, setPreferences] = useState<UserPreferences>(() => loadPreferences());
+  const [systemTheme, setSystemTheme] = useState<"dark" | "light">(() => getSystemTheme());
 
-  // Progress state: strictly Supabase-backed in-memory state.
-  // NO progress is read from or written to localStorage.
+  const theme: "dark" | "light" =
+    preferences.theme === "system" ? systemTheme : resolveTheme(preferences.theme);
+
+  // Listen to OS theme changes when preference is "system"
+  useEffect(() => {
+    if (typeof window === "undefined" || !window.matchMedia) return;
+    const media = window.matchMedia("(prefers-color-scheme: light)");
+    const handleChange = () => {
+      setSystemTheme(media.matches ? "light" : "dark");
+    };
+    media.addEventListener("change", handleChange);
+    return () => media.removeEventListener("change", handleChange);
+  }, []);
+
+  // Sync resolved theme to DOM and persist preferences
+  useEffect(() => {
+    savePreferences(preferences);
+    document.documentElement.setAttribute("data-theme", theme);
+    if (theme === "dark") {
+      document.documentElement.classList.add("dark");
+    } else {
+      document.documentElement.classList.remove("dark");
+    }
+  }, [preferences, theme]);
+
+  const toggleTheme = useCallback(() => {
+    document.documentElement.classList.add("is-theme-transitioning");
+    setPreferences((prev) => {
+      const currentResolved = prev.theme === "system" ? systemTheme : prev.theme;
+      const nextTheme: ThemePreference = currentResolved === "dark" ? "light" : "dark";
+      return { ...prev, theme: nextTheme };
+    });
+    window.setTimeout(() => {
+      document.documentElement.classList.remove("is-theme-transitioning");
+    }, 350);
+  }, [systemTheme]);
+
+  const toggleSidebar = useCallback(() => {
+    setPreferences((prev) => ({
+      ...prev,
+      sidebarCollapsed: !prev.sidebarCollapsed,
+    }));
+  }, []);
+
+  const setTableDensity = useCallback((tableDensity: TableDensity) => {
+    setPreferences((prev) => ({
+      ...prev,
+      tableDensity,
+    }));
+  }, []);
+
+  // Progress state: strictly Supabase-backed in-memory state (never localStorage)
   const [progress, setProgress] = useState<Record<string, UserProblemState>>({});
   const [isLoadingProgress, setIsLoadingProgress] = useState<boolean>(false);
   const [progressError, setProgressError] = useState<string | null>(null);
+  const activeUserIdRef = useRef<string | null>(null);
 
   // Toast feedback state
   const [toast, setToast] = useState<ToastMessage | null>(null);
-
   const showToast = useCallback((message: string, type: "error" | "success" | "info" = "info") => {
     setToast({ id: `${Date.now()}-${Math.random()}`, message, type });
   }, []);
 
-  // Track the active user ID for which progress is loaded to guarantee logout & account-switch safety
-  const activeUserIdRef = useRef<string | null>(null);
+  // Quick Guide manual trigger counter
+  const [manualTourTrigger, setManualTourTrigger] = useState<number>(0);
+  const triggerQuickGuide = useCallback(() => {
+    setManualTourTrigger((n) => n + 1);
+  }, []);
 
-  // Active view tab & filters
-  const [activeTab, setActiveTab] = useState<ViewTab>("dashboard");
+  // Initial route & session navigation context
+  const initialPrefsRef = useRef(preferences);
+  const initialRoute = useMemo(
+    () => parseRouteFromLocation(initialPrefsRef.current.problemSort),
+    []
+  );
+  const initialNavSession = useMemo(() => loadNavSession(), []);
+
+  const [activeTab, setActiveTabState] = useState<ViewTab>(initialRoute.tab);
+  const [filters, setFiltersState] = useState<FilterState>(initialRoute.filters);
+  const [selectedTopic, setSelectedTopicState] = useState<string>(
+    initialRoute.topicSelection ?? initialNavSession.selectedTopic ?? ""
+  );
+  const [selectedLab, setSelectedLabState] = useState<string>(
+    initialRoute.labSelection ?? initialNavSession.selectedLab ?? ""
+  );
   const [selectedProblemId, setSelectedProblemId] = useState<string | null>(null);
-  const [filters, setFilters] = useState<FilterState>(initialFilters);
-  const [datasetStore, setDatasetStore] = useState<DatasetStore>(() => readDatasetStore());
 
-  const problems = useMemo(
-    () => mergeProblems(PROBLEMS, datasetStore.importedProblems),
-    [datasetStore.importedProblems]
+  const currentScrollKeyRef = useRef<string>(
+    typeof window !== "undefined" ? getScrollKeyFromHistoryState(window.history.state) : "initial"
+  );
+  const pendingScrollRestoreRef = useRef<number | null>(null);
+  const activeTabRef = useRef<ViewTab>(activeTab);
+  const filtersRef = useRef<FilterState>(filters);
+  const defaultSortRef = useRef<FilterState["sortBy"]>(preferences.problemSort);
+  const selectedTopicRef = useRef<string>(selectedTopic);
+  const selectedLabRef = useRef<string>(selectedLab);
+
+  useEffect(() => {
+    activeTabRef.current = activeTab;
+  }, [activeTab]);
+  useEffect(() => {
+    filtersRef.current = filters;
+  }, [filters]);
+  useEffect(() => {
+    defaultSortRef.current = preferences.problemSort;
+  }, [preferences.problemSort]);
+  useEffect(() => {
+    selectedTopicRef.current = selectedTopic;
+  }, [selectedTopic]);
+  useEffect(() => {
+    selectedLabRef.current = selectedLab;
+  }, [selectedLab]);
+
+  // Catalog state: network-first with short-lived temporary cache fallback
+  const initialCache = useMemo(() => loadPublicCatalogCache(), []);
+  const [problems, setProblems] = useState<Problem[]>(() => initialCache?.problems ?? []);
+  const [catalogStatus, setCatalogStatus] = useState<CatalogStatus>(() =>
+    initialCache ? "stale-cache" : "loading"
+  );
+  const [isLoadingCatalog, setIsLoadingCatalog] = useState<boolean>(() => !initialCache);
+  const [catalogError, setCatalogError] = useState<string | null>(null);
+  const catalogRequestSeqRef = useRef<number>(0);
+  const hasLiveCatalogRef = useRef<boolean>(false);
+
+  const [importHistory, setImportHistory] = useState<ImportHistoryEntry[]>(() =>
+    loadImportHistory()
   );
 
+  // Save current scroll position before navigating or unloading
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    // Tag initial history entry with scrollKey cleanly without adding a new history entry
+    if (!window.history.state || !window.history.state.scrollKey) {
+      const key = currentScrollKeyRef.current;
+      window.history.replaceState(
+        { ...(window.history.state ?? {}), siSheetNav: true, scrollKey: key },
+        "",
+        window.location.href
+      );
+    }
+
+    const handlePageHide = () => {
+      saveRouteScrollPosition(currentScrollKeyRef.current, readCurrentScrollTop());
+    };
+    window.addEventListener("pagehide", handlePageHide);
+    return () => window.removeEventListener("pagehide", handlePageHide);
+  }, []);
+
+  // Restore scroll position after route change renders
+  useEffect(() => {
+    if (pendingScrollRestoreRef.current !== null) {
+      const target = pendingScrollRestoreRef.current;
+      pendingScrollRestoreRef.current = null;
+      applyScrollTop(target);
+    }
+  }, [activeTab]);
+
+  // Listen to browser Back / Forward (popstate)
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+
+    const handlePopState = (event: PopStateEvent) => {
+      // Save scroll of the view we are leaving
+      saveRouteScrollPosition(currentScrollKeyRef.current, readCurrentScrollTop());
+
+      const nextScrollKey = getScrollKeyFromHistoryState(event.state);
+      currentScrollKeyRef.current = nextScrollKey;
+      pendingScrollRestoreRef.current = getRouteScrollPosition(nextScrollKey);
+
+      const nextRoute = parseRouteFromLocation(defaultSortRef.current);
+      setActiveTabState(nextRoute.tab);
+      setFiltersState(nextRoute.filters);
+
+      if (nextRoute.topicSelection) {
+        setSelectedTopicState(nextRoute.topicSelection);
+      }
+      if (nextRoute.labSelection) {
+        setSelectedLabState(nextRoute.labSelection);
+      }
+    };
+
+    window.addEventListener("popstate", handlePopState);
+    return () => window.removeEventListener("popstate", handlePopState);
+  }, []);
+
+  // Navigate to a tab using real Browser History entries
+  const navigateTo = useCallback(
+    (
+      nextTab: ViewTab,
+      options?: {
+        replace?: boolean;
+        nextFilters?: FilterState;
+        topicSelection?: string | null;
+        labSelection?: string | null;
+      }
+    ) => {
+      const nextFilters = options?.nextFilters ?? filtersRef.current;
+      const nextTopic =
+        options?.topicSelection !== undefined ? options.topicSelection : selectedTopicRef.current;
+      const nextLab =
+        options?.labSelection !== undefined ? options.labSelection : selectedLabRef.current;
+
+      const targetUrl = buildUrlForRoute(nextTab, nextFilters, defaultSortRef.current, {
+        topicSelection: nextTopic || null,
+        labSelection: nextLab || null,
+      });
+
+      const currentUrl = `${window.location.pathname}${window.location.search}`;
+      const isSameTab = nextTab === activeTabRef.current;
+
+      if (!options?.replace && isSameTab && targetUrl === currentUrl) {
+        return;
+      }
+
+      // Persist scroll position for the outgoing history entry
+      saveRouteScrollPosition(currentScrollKeyRef.current, readCurrentScrollTop());
+
+      if (options?.replace) {
+        window.history.replaceState(
+          { siSheetNav: true, scrollKey: currentScrollKeyRef.current },
+          "",
+          targetUrl
+        );
+      } else {
+        const nextScrollKey = createScrollKey();
+        currentScrollKeyRef.current = nextScrollKey;
+        pendingScrollRestoreRef.current = 0;
+        window.history.pushState({ siSheetNav: true, scrollKey: nextScrollKey }, "", targetUrl);
+      }
+
+      setActiveTabState(nextTab);
+      if (options?.nextFilters) {
+        setFiltersState(options.nextFilters);
+      }
+      if (options?.topicSelection !== undefined && options.topicSelection !== null) {
+        setSelectedTopicState(options.topicSelection);
+      }
+      if (options?.labSelection !== undefined && options.labSelection !== null) {
+        setSelectedLabState(options.labSelection);
+      }
+    },
+    []
+  );
+
+  const setActiveTab = useCallback(
+    (tab: ViewTab, options?: { replace?: boolean }) => {
+      navigateTo(tab, { replace: options?.replace });
+    },
+    [navigateTo]
+  );
+
+  // Sync Problems filters to URL via replaceState (never creates keystroke history entries)
+  const syncUrlTimerRef = useRef<number | null>(null);
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (hasAuthCallbackParams()) return;
+    if (activeTab !== "problems") return;
+
+    const targetUrl = buildUrlForRoute("problems", filters, preferences.problemSort);
+    const currentUrl = `${window.location.pathname}${window.location.search}`;
+    if (targetUrl === currentUrl) return;
+
+    if (syncUrlTimerRef.current !== null) {
+      window.clearTimeout(syncUrlTimerRef.current);
+    }
+
+    syncUrlTimerRef.current = window.setTimeout(() => {
+      if (hasAuthCallbackParams()) return;
+      window.history.replaceState(
+        { siSheetNav: true, scrollKey: currentScrollKeyRef.current },
+        "",
+        targetUrl
+      );
+    }, filters.search ? 200 : 0);
+
+    return () => {
+      if (syncUrlTimerRef.current !== null) {
+        window.clearTimeout(syncUrlTimerRef.current);
+      }
+    };
+  }, [activeTab, filters, preferences.problemSort]);
+
+  // Persist selected sort preference when changed in Problems view
+  const setFilters: React.Dispatch<React.SetStateAction<FilterState>> = useCallback(
+    (updater) => {
+      setFiltersState((prev) => {
+        const next = typeof updater === "function" ? updater(prev) : updater;
+        if (next.sortBy !== prev.sortBy) {
+          setPreferences((prefPrev) =>
+            prefPrev.problemSort === next.sortBy
+              ? prefPrev
+              : { ...prefPrev, problemSort: next.sortBy }
+          );
+        }
+        return next;
+      });
+    },
+    []
+  );
+
+  const setSelectedTopic = useCallback((topic: string) => {
+    setSelectedTopicState(topic);
+    const session = loadNavSession();
+    session.selectedTopic = topic;
+    saveNavSession(session);
+
+    if (activeTabRef.current === "topics" && !hasAuthCallbackParams()) {
+      const nextUrl = buildUrlForRoute("topics", filtersRef.current, defaultSortRef.current, {
+        topicSelection: topic || null,
+      });
+      window.history.replaceState(
+        { siSheetNav: true, scrollKey: currentScrollKeyRef.current },
+        "",
+        nextUrl
+      );
+    }
+  }, []);
+
+  const setSelectedLab = useCallback((lab: string) => {
+    setSelectedLabState(lab);
+    const session = loadNavSession();
+    session.selectedLab = lab;
+    saveNavSession(session);
+
+    if (activeTabRef.current === "labs" && !hasAuthCallbackParams()) {
+      const nextUrl = buildUrlForRoute("labs", filtersRef.current, defaultSortRef.current, {
+        labSelection: lab || null,
+      });
+      window.history.replaceState(
+        { siSheetNav: true, scrollKey: currentScrollKeyRef.current },
+        "",
+        nextUrl
+      );
+    }
+  }, []);
+
+  // Protect admin routes once auth loading settles (replaceState so Back isn't trapped)
+  const isAdmin = profile?.role === "admin";
+  useEffect(() => {
+    if (isAuthLoading) return;
+    if (!isAdmin && isAdminTab(activeTab)) {
+      navigateTo("dashboard", { replace: true });
+    }
+  }, [isAuthLoading, isAdmin, activeTab, navigateTo]);
+
+  // Derived catalog lists
   const allLabDates = useMemo(() => {
     const dates = Array.from(new Set(problems.flatMap((problem) => problem.labDates)));
     return dates.sort((a, b) => new Date(a).getTime() - new Date(b).getTime());
@@ -292,35 +569,136 @@ export const TrackerProvider: React.FC<{ children: React.ReactNode }> = ({ child
     [problems]
   );
 
-  // Sync theme to DOM and localStorage
+  // Keep selectedTopic / selectedLab valid once catalog loads
   useEffect(() => {
-    try {
-      localStorage.setItem(THEME_STORAGE_KEY, theme);
-      document.documentElement.setAttribute("data-theme", theme);
-      if (theme === "dark") {
-        document.documentElement.classList.add("dark");
-      } else {
-        document.documentElement.classList.remove("dark");
+    if (allTopics.length > 0 && (!selectedTopic || !allTopics.includes(selectedTopic))) {
+      setSelectedTopicState(allTopics[0]);
+    }
+  }, [allTopics, selectedTopic]);
+
+  useEffect(() => {
+    if (allLabDates.length > 0 && (!selectedLab || !allLabDates.includes(selectedLab))) {
+      setSelectedLabState(allLabDates[0]);
+    }
+  }, [allLabDates, selectedLab]);
+
+  // Network-first catalog fetch with stale-response protection
+  const fetchAndSyncCatalog = useCallback(async (forceRefresh = true): Promise<number> => {
+    const seq = ++catalogRequestSeqRef.current;
+    if (!hasLiveCatalogRef.current && problems.length === 0) {
+      setIsLoadingCatalog(true);
+    }
+
+    if (forceRefresh) {
+      invalidateCatalogCache();
+    }
+
+    const { problems: dbProblems, error } = await fetchLiveCatalogProblems(forceRefresh);
+
+    // Ignore out-of-order responses
+    if (seq !== catalogRequestSeqRef.current) {
+      return 0;
+    }
+
+    if (!error && dbProblems.length > 0) {
+      const mapped = mapDbCatalogToProblems(dbProblems);
+      hasLiveCatalogRef.current = true;
+      setProblems(mapped);
+      setCatalogStatus("live");
+      setCatalogError(null);
+      setIsLoadingCatalog(false);
+      savePublicCatalogCache(mapped);
+      return mapped.length;
+    }
+
+    // Network failed or returned empty
+    setIsLoadingCatalog(false);
+    if (hasLiveCatalogRef.current) {
+      setCatalogStatus("stale-cache");
+      setCatalogError("Unable to refresh live catalog. Showing previously loaded data.");
+      return 0;
+    }
+
+    const cached = loadPublicCatalogCache();
+    if (cached && cached.problems.length > 0) {
+      setProblems(cached.problems);
+      setCatalogStatus("stale-cache");
+      setCatalogError("Showing cached catalog because the live server could not be reached.");
+      return 0;
+    }
+
+    // Last-resort temporary fallback if offline with no cache
+    setProblems(PROBLEMS);
+    setCatalogStatus(error ? "offline-fallback" : "error");
+    setCatalogError("Unable to load live catalog from Supabase. Showing bundled fallback.");
+    return 0;
+  }, [problems.length]);
+
+  const refreshImportedProblems = useCallback(async (): Promise<number> => {
+    return fetchAndSyncCatalog(true);
+  }, [fetchAndSyncCatalog]);
+
+  const retryCatalogFetch = useCallback(async (): Promise<void> => {
+    setCatalogError(null);
+    if (problems.length === 0) {
+      setIsLoadingCatalog(true);
+    }
+    await fetchAndSyncCatalog(true);
+  }, [fetchAndSyncCatalog, problems.length]);
+
+  // Fetch live public catalog on mount for both logged-out and logged-in visitors
+  useEffect(() => {
+    let isMounted = true;
+    queueMicrotask(() => {
+      if (isMounted) {
+        void fetchAndSyncCatalog(true);
       }
-    } catch (e) {
-      console.error("Failed to persist theme preference to localStorage:", e);
-    }
-  }, [theme]);
+    });
+    return () => {
+      isMounted = false;
+    };
+    // Run once on mount; manual refreshes call fetchAndSyncCatalog explicitly
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
-  // Sync imported dataset to localStorage
-  useEffect(() => {
-    try {
-      localStorage.setItem(DATASET_STORAGE_KEY, JSON.stringify(datasetStore));
-    } catch (e) {
-      console.error("Failed to persist imported dataset to localStorage:", e);
-    }
-  }, [datasetStore]);
+  // Auth & Progress synchronization (strictly user-scoped, zero localStorage progress)
+  const fetchProgressForUser = useCallback(
+    async (userId: string) => {
+      setIsLoadingProgress(true);
+      setProgressError(null);
 
-  // Auth & Progress synchronization
+      try {
+        const { data, error } = await loadUserProgress(userId);
+        if (activeUserIdRef.current !== userId) return;
+
+        if (error) {
+          console.error("[TrackerContext] Error loading user progress from Supabase:", error);
+          setProgressError("Could not load your progress from Supabase.");
+          showToast("Failed to load your personal progress from Supabase.", "error");
+        } else {
+          setProgress(data);
+        }
+      } catch (err) {
+        if (activeUserIdRef.current !== userId) return;
+        console.error("[TrackerContext] Unexpected exception loading progress:", err);
+        setProgressError("Failed to connect to progress service.");
+      } finally {
+        if (activeUserIdRef.current === userId) {
+          setIsLoadingProgress(false);
+        }
+      }
+    },
+    [showToast]
+  );
+
+  const retryProgressFetch = useCallback(async () => {
+    if (!user) return;
+    await fetchProgressForUser(user.id);
+  }, [user, fetchProgressForUser]);
+
   useEffect(() => {
     let isSubscribed = true;
 
-    // Scenario: Anonymous or Logged Out
     if (!user) {
       activeUserIdRef.current = null;
       queueMicrotask(() => {
@@ -330,63 +708,30 @@ export const TrackerProvider: React.FC<{ children: React.ReactNode }> = ({ child
           setProgressError(null);
         }
       });
-      return;
+      return () => {
+        isSubscribed = false;
+      };
     }
 
-    // Scenario: User account switched
     if (activeUserIdRef.current !== user.id) {
       activeUserIdRef.current = user.id;
       queueMicrotask(() => {
         if (isSubscribed) {
-          setProgress((prev) => (Object.keys(prev).length === 0 ? prev : {}));
+          setProgress({});
         }
       });
     }
 
-    const fetchProgress = async () => {
-      setIsLoadingProgress(true);
-      setProgressError(null);
-
-      try {
-        const { data, error } = await loadUserProgress(user.id);
-        if (!isSubscribed || activeUserIdRef.current !== user.id) return;
-
-        if (error) {
-          console.error("[TrackerContext] Error loading user progress from Supabase:", error);
-          setProgressError("Could not load progress from database.");
-          showToast("Failed to load your personal progress from Supabase.", "error");
-        } else {
-          setProgress(data);
-        }
-      } catch (err) {
-        if (!isSubscribed || activeUserIdRef.current !== user.id) return;
-        console.error("[TrackerContext] Unexpected exception loading progress:", err);
-        setProgressError("Failed to connect to progress service.");
-      } finally {
-        if (isSubscribed && activeUserIdRef.current === user.id) {
-          setIsLoadingProgress(false);
-        }
-      }
-    };
-
     queueMicrotask(() => {
-      if (isSubscribed) {
-        void fetchProgress();
+      if (isSubscribed && activeUserIdRef.current === user.id) {
+        void fetchProgressForUser(user.id);
       }
     });
 
     return () => {
       isSubscribed = false;
     };
-  }, [user, showToast]);
-
-  const toggleTheme = useCallback(() => {
-    document.documentElement.classList.add("is-theme-transitioning");
-    setTheme((prev) => (prev === "dark" ? "light" : "dark"));
-    setTimeout(() => {
-      document.documentElement.classList.remove("is-theme-transitioning");
-    }, 350);
-  }, []);
+  }, [user, fetchProgressForUser]);
 
   const getProgress = useCallback(
     (problemId: string): UserProblemState => {
@@ -407,7 +752,6 @@ export const TrackerProvider: React.FC<{ children: React.ReactNode }> = ({ child
       const problem = problems.find((p) => p.id === problemId);
       const prevProgress = progress[problemId] ?? defaultUserProgress;
 
-      // Optimistic update
       const optimisticState: UserProblemState = {
         ...prevProgress,
         status,
@@ -419,7 +763,6 @@ export const TrackerProvider: React.FC<{ children: React.ReactNode }> = ({ child
         [problemId]: optimisticState,
       }));
 
-      // Persist to Supabase
       const { data, error } = await saveStatus(
         user.id,
         problemId,
@@ -429,16 +772,16 @@ export const TrackerProvider: React.FC<{ children: React.ReactNode }> = ({ child
         problem?.title
       );
 
+      if (activeUserIdRef.current !== user.id) return;
+
       if (error) {
         console.error(`[TrackerContext] Failed to save status for ${problemId}:`, error);
-        // Rollback
         setProgress((prev) => ({
           ...prev,
           [problemId]: prevProgress,
         }));
         showToast("Failed to update status on server. Please try again.", "error");
       } else if (data) {
-        // Sync confirmed server state
         setProgress((prev) => ({
           ...prev,
           [problemId]: data,
@@ -459,7 +802,6 @@ export const TrackerProvider: React.FC<{ children: React.ReactNode }> = ({ child
       const prevProgress = progress[problemId] ?? defaultUserProgress;
       const nextRevision = !prevProgress.revision;
 
-      // Optimistic update
       const optimisticState: UserProblemState = {
         ...prevProgress,
         revision: nextRevision,
@@ -471,7 +813,6 @@ export const TrackerProvider: React.FC<{ children: React.ReactNode }> = ({ child
         [problemId]: optimisticState,
       }));
 
-      // Persist to Supabase
       const { data, error } = await saveRevision(
         user.id,
         problemId,
@@ -481,9 +822,10 @@ export const TrackerProvider: React.FC<{ children: React.ReactNode }> = ({ child
         problem?.title
       );
 
+      if (activeUserIdRef.current !== user.id) return;
+
       if (error) {
         console.error(`[TrackerContext] Failed to save revision for ${problemId}:`, error);
-        // Rollback
         setProgress((prev) => ({
           ...prev,
           [problemId]: prevProgress,
@@ -509,7 +851,6 @@ export const TrackerProvider: React.FC<{ children: React.ReactNode }> = ({ child
       const problem = problems.find((p) => p.id === problemId);
       const prevProgress = progress[problemId] ?? defaultUserProgress;
 
-      // Optimistic update
       const optimisticState: UserProblemState = {
         ...prevProgress,
         notes,
@@ -521,7 +862,6 @@ export const TrackerProvider: React.FC<{ children: React.ReactNode }> = ({ child
         [problemId]: optimisticState,
       }));
 
-      // Persist to Supabase
       const { data, error } = await saveNotesToDb(
         user.id,
         problemId,
@@ -531,9 +871,10 @@ export const TrackerProvider: React.FC<{ children: React.ReactNode }> = ({ child
         problem?.title
       );
 
+      if (activeUserIdRef.current !== user.id) return;
+
       if (error) {
         console.error(`[TrackerContext] Failed to save notes for ${problemId}:`, error);
-        // Rollback
         setProgress((prev) => ({
           ...prev,
           [problemId]: prevProgress,
@@ -544,6 +885,7 @@ export const TrackerProvider: React.FC<{ children: React.ReactNode }> = ({ child
           ...prev,
           [problemId]: data,
         }));
+        showToast("Notes saved.", "success");
       }
     },
     [user, problems, progress, showAuthPrompt, showToast]
@@ -595,7 +937,6 @@ export const TrackerProvider: React.FC<{ children: React.ReactNode }> = ({ child
   }, [progress, theme]);
 
   const importData = useCallback((): boolean => {
-    // In Phase 6, localStorage imports of progress are deprecated in favor of Supabase.
     console.warn("[TrackerContext] importData is disabled. Supabase user_progress is the authoritative store.");
     return false;
   }, []);
@@ -603,7 +944,7 @@ export const TrackerProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const exportDataset = useCallback(() => {
     const dataStr =
       "data:text/json;charset=utf-8," +
-      encodeURIComponent(JSON.stringify({ schemaVersion: DATASET_SCHEMA_VERSION, problems }, null, 2));
+      encodeURIComponent(JSON.stringify({ schemaVersion: 1, problems }, null, 2));
     const downloadAnchor = document.createElement("a");
     downloadAnchor.setAttribute("href", dataStr);
     downloadAnchor.setAttribute("download", `dsa-tracker-dataset-${new Date().toISOString().slice(0, 10)}.json`);
@@ -612,123 +953,46 @@ export const TrackerProvider: React.FC<{ children: React.ReactNode }> = ({ child
     downloadAnchor.remove();
   }, [problems]);
 
-  /**
-   * Refresh the session-local problem list by loading the Supabase catalog and
-   * merging any new or edited problems into the local datasetStore.
-   * Called by ImportView after a successful import or by EditProblemModal after an edit.
-   */
-  const refreshImportedProblems = useCallback(async (): Promise<number> => {
-    // Force a fresh fetch of the Supabase catalog
-    invalidateCatalogCache();
-    const catalogProblems = await getCatalogProblems(true);
-
-    if (catalogProblems.length === 0) {
-      return 0;
-    }
-
-    // Build Problem-shaped objects from the Supabase catalog
-    const nextImported: Problem[] = [];
-    for (const dbProblem of catalogProblems) {
-      const urlKey = dbProblem.url.trim().toLowerCase();
-      // Match against base problems by URL or normalized (title + platform)
-      const dbPlatform = normalizePlatform(dbProblem.platform ?? "Unknown");
-      const baseProb = PROBLEMS.find(
-        (p) =>
-          p.url.trim().toLowerCase() === urlKey ||
-          (normalizeTitle(p.title) === normalizeTitle(dbProblem.title) &&
-            normalizePlatform(p.platform) === dbPlatform)
-      );
-
-      if (baseProb) {
-        // If it's a base problem, check if its fields differ from hardcoded PROBLEMS
-        const isModified =
-          baseProb.title !== dbProblem.title ||
-          baseProb.platform !== (dbProblem.platform ?? "Unknown") ||
-          baseProb.url !== dbProblem.url ||
-          JSON.stringify(baseProb.topics) !== JSON.stringify(dbProblem.topics ?? []) ||
-          JSON.stringify(baseProb.labDates) !== JSON.stringify(dbProblem.labDates ?? []);
-
-        if (isModified) {
-          nextImported.push({
-            id: baseProb.id, // preserve base problem frontend ID
-            title: dbProblem.title,
-            url: dbProblem.url,
-            platform: dbProblem.platform ?? "Unknown",
-            topics: dbProblem.topics && dbProblem.topics.length > 0 ? dbProblem.topics : baseProb.topics,
-            labDates: dbProblem.labDates && dbProblem.labDates.length > 0 ? dbProblem.labDates : baseProb.labDates,
-          });
-        }
-      } else {
-        // Newly imported or catalog-only problem
-        nextImported.push({
-          id: dbProblem.id, // Supabase UUID
-          title: dbProblem.title,
-          url: dbProblem.url,
-          platform: dbProblem.platform ?? "Unknown",
-          topics: dbProblem.topics && dbProblem.topics.length > 0 ? dbProblem.topics : ["Imported"],
-          labDates: dbProblem.labDates && dbProblem.labDates.length > 0 ? dbProblem.labDates : [],
-        });
-      }
-    }
-
-    setDatasetStore((prev) => {
-      return {
-        version: DATASET_SCHEMA_VERSION,
-        importedProblems: nextImported,
-        history: prev.history,
-        undo: null,
-      };
-    });
-
-    return nextImported.length;
-  }, []);
-
   const recordImportHistory = useCallback((entry: Omit<ImportHistoryEntry, "id" | "timestamp">) => {
     const newEntry: ImportHistoryEntry = {
       ...entry,
       id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
       timestamp: new Date().toISOString(),
     };
-    setDatasetStore((prev) => ({
-      ...prev,
-      history: [newEntry, ...prev.history].slice(0, IMPORT_HISTORY_LIMIT),
-    }));
-  }, []);
-
-  // Load any newly added shared catalog problems from Supabase on mount
-  useEffect(() => {
-    let isMounted = true;
-    queueMicrotask(() => {
-      if (isMounted) {
-        void refreshImportedProblems();
-      }
+    setImportHistory((prev) => {
+      const next = [newEntry, ...prev].slice(0, 10);
+      saveImportHistory(next);
+      return next;
     });
-    return () => {
-      isMounted = false;
-    };
-  }, [refreshImportedProblems]);
+  }, []);
 
   const resetFilters = useCallback(() => {
-    setFilters(initialFilters);
+    setFiltersState(createInitialFilters(defaultSortRef.current));
   }, []);
 
-  const selectTopicFilter = useCallback((topic: string) => {
-    setFilters((prev) => ({
-      ...prev,
-      topic: topic,
-    }));
-    setActiveTab("problems");
-  }, []);
+  const selectTopicFilter = useCallback(
+    (topic: string) => {
+      const nextFilters: FilterState = {
+        ...filtersRef.current,
+        topic,
+      };
+      navigateTo("problems", { nextFilters });
+    },
+    [navigateTo]
+  );
 
-  const selectLabFilter = useCallback((labDate: string) => {
-    setFilters((prev) => ({
-      ...prev,
-      labDate: labDate,
-    }));
-    setActiveTab("problems");
-  }, []);
+  const selectLabFilter = useCallback(
+    (labDate: string) => {
+      const nextFilters: FilterState = {
+        ...filtersRef.current,
+        labDate,
+      };
+      navigateTo("problems", { nextFilters });
+    },
+    [navigateTo]
+  );
 
-  // Compute overall counts dynamically from in-memory Supabase progress
+  // Computed metrics
   const {
     totalProblems,
     completedCount,
@@ -771,10 +1035,8 @@ export const TrackerProvider: React.FC<{ children: React.ReactNode }> = ({ child
       }
     }
 
-    // Sort recent worked problems descending by updatedAt
     updatedWithTime.sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime());
     const recentWorked = updatedWithTime.map((item) => item.problem).slice(0, 5);
-
     const percentage = total > 0 ? Math.round((completed / total) * 100) : 0;
 
     return {
@@ -790,36 +1052,35 @@ export const TrackerProvider: React.FC<{ children: React.ReactNode }> = ({ child
     };
   }, [problems, progress]);
 
-  // Compute Topic Statistics dynamically from in-memory Supabase progress
   const topicStats: TopicStat[] = useMemo(() => {
-    return allTopics.map((topic) => {
-      const topicProblems = problems.filter((p) => p.topics.includes(topic));
-      let completed = 0;
-      let inProgress = 0;
-      let notStarted = 0;
-      let revision = 0;
+    return allTopics
+      .map((topic) => {
+        const topicProblems = problems.filter((p) => p.topics.includes(topic));
+        let completed = 0;
+        let inProgress = 0;
+        let notStarted = 0;
+        let revision = 0;
 
-      for (const p of topicProblems) {
-        const state = normalizeProblemState(progress[p.id]);
-        if (state.status === "completed") completed++;
-        else if (state.status === "in-progress") inProgress++;
-        else notStarted++;
+        for (const p of topicProblems) {
+          const state = normalizeProblemState(progress[p.id]);
+          if (state.status === "completed") completed++;
+          else if (state.status === "in-progress") inProgress++;
+          else notStarted++;
+          if (state.revision) revision++;
+        }
 
-        if (state.revision) revision++;
-      }
-
-      return {
-        topic,
-        total: topicProblems.length,
-        completed,
-        inProgress,
-        notStarted,
-        revision,
-      };
-    }).sort((a, b) => b.total - a.total || a.topic.localeCompare(b.topic));
+        return {
+          topic,
+          total: topicProblems.length,
+          completed,
+          inProgress,
+          notStarted,
+          revision,
+        };
+      })
+      .sort((a, b) => b.total - a.total || a.topic.localeCompare(b.topic));
   }, [allTopics, problems, progress]);
 
-  // Compute Lab Statistics dynamically from in-memory Supabase progress
   const labStats: LabStat[] = useMemo(() => {
     return allLabDates.map((date) => {
       const labProblems = problems.filter((p) => p.labDates.includes(date));
@@ -847,18 +1108,32 @@ export const TrackerProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
   const value: TrackerContextValue = {
     theme,
+    themePreference: preferences.theme,
     toggleTheme,
+    sidebarCollapsed: preferences.sidebarCollapsed,
+    toggleSidebar,
+    tableDensity: preferences.tableDensity,
+    setTableDensity,
     activeTab,
     setActiveTab,
+    selectedTopic,
+    setSelectedTopic,
+    selectedLab,
+    setSelectedLab,
     selectedProblemId,
     setSelectedProblemId,
     problems,
+    isLoadingCatalog,
+    catalogStatus,
+    catalogError,
+    retryCatalogFetch,
     allTopics,
     allLabDates,
     allPlatforms,
     getProgress,
     isLoadingProgress,
     progressError,
+    retryProgressFetch,
     updateStatus,
     toggleRevision,
     saveNotes,
@@ -866,10 +1141,12 @@ export const TrackerProvider: React.FC<{ children: React.ReactNode }> = ({ child
     exportData,
     importData,
     exportDataset,
-    importHistory: datasetStore.history,
+    importHistory,
     recordImportHistory,
     showToast,
     refreshImportedProblems,
+    manualTourTrigger,
+    triggerQuickGuide,
     totalProblems,
     completedCount,
     inProgressCount,

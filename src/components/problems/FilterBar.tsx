@@ -1,17 +1,31 @@
 import React, { useRef, useEffect } from "react";
 import { useTracker } from "../../context/useTracker";
-import { Search, X } from "lucide-react";
+import { Search, X, Rows3, Rows4 } from "lucide-react";
 import type { ProblemStatus } from "../../types/tracker";
 
 export const FilterBar: React.FC = () => {
-  const { filters, setFilters, resetFilters, allTopics, allLabDates, allPlatforms } = useTracker();
+  const {
+    filters,
+    setFilters,
+    resetFilters,
+    allTopics,
+    allLabDates,
+    allPlatforms,
+    tableDensity,
+    setTableDensity,
+  } = useTracker();
   const searchInputRef = useRef<HTMLInputElement>(null);
 
   // Global hotkey '/' to focus search input
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
       if (e.key === "/" && document.activeElement !== searchInputRef.current) {
-        if (["input", "textarea", "select"].includes(document.activeElement?.tagName.toLowerCase() || "")) {
+        const activeEl = document.activeElement as HTMLElement | null;
+        if (
+          ["input", "textarea", "select"].includes(activeEl?.tagName.toLowerCase() || "") ||
+          activeEl?.isContentEditable
+        ) {
           return;
         }
         e.preventDefault();
@@ -169,6 +183,19 @@ export const FilterBar: React.FC = () => {
             <span>Reset Filters</span>
           </button>
         )}
+
+        {/* Table Density Toggle */}
+        <button
+          type="button"
+          className="filter-density-btn"
+          onClick={() => setTableDensity(tableDensity === "comfortable" ? "compact" : "comfortable")}
+          title={`Table density: ${tableDensity === "comfortable" ? "Comfortable" : "Compact"}`}
+          aria-label={`Switch table density to ${tableDensity === "comfortable" ? "compact" : "comfortable"}`}
+          aria-pressed={tableDensity === "compact"}
+        >
+          {tableDensity === "compact" ? <Rows4 size={13} /> : <Rows3 size={13} />}
+          <span>{tableDensity === "compact" ? "Compact" : "Comfortable"}</span>
+        </button>
       </div>
     </div>
   );

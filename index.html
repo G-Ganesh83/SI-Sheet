@@ -6,7 +6,7 @@
     <title>SI Sheet</title>
     <meta
       name="description"
-      content="Clean, premium, personal DSA problem tracker for Smart Interviews and LeetCode lab sessions with topic categorization, revision queue, and local persistence."
+      content="Clean, minimal DSA problem tracker for Smart Interviews and LeetCode lab sessions with topic categorization, revision queue, and cloud sync."
     />
     <meta name="theme-color" content="#08060d" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
@@ -18,22 +18,39 @@
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
       rel="stylesheet"
     />
-    <!-- Inline theme init: apply saved theme before React hydration to prevent FOUC -->
+    <!-- Inline theme init: apply saved or OS-preferred theme before React hydration to prevent FOUC -->
     <script>
       (function () {
         try {
-          var stored = localStorage.getItem("si-sheet:theme") || localStorage.getItem("dsa-lab-tracker:v1");
-          var theme = "dark";
-          if (stored === "light" || stored === "dark") {
-            theme = stored;
-          } else if (stored) {
+          var pref = "system";
+          var prefsRaw = localStorage.getItem("si-sheet:prefs:v1");
+          if (prefsRaw) {
             try {
-              var parsed = JSON.parse(stored);
-              if (parsed && parsed.theme === "light") theme = "light";
+              var parsedPrefs = JSON.parse(prefsRaw);
+              if (
+                parsedPrefs &&
+                (parsedPrefs.theme === "light" || parsedPrefs.theme === "dark" || parsedPrefs.theme === "system")
+              ) {
+                pref = parsedPrefs.theme;
+              }
             } catch (e) {}
+          } else {
+            var legacyTheme = localStorage.getItem("si-sheet:theme");
+            if (legacyTheme === "light" || legacyTheme === "dark") {
+              pref = legacyTheme;
+            }
           }
-          document.documentElement.setAttribute("data-theme", theme);
-          if (theme === "dark") {
+
+          var resolved = pref;
+          if (pref === "system") {
+            resolved =
+              window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches
+                ? "light"
+                : "dark";
+          }
+
+          document.documentElement.setAttribute("data-theme", resolved);
+          if (resolved === "dark") {
             document.documentElement.classList.add("dark");
           } else {
             document.documentElement.classList.remove("dark");

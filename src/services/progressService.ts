@@ -65,6 +65,7 @@ export function toAppStatus(status: string | null | undefined): ProblemStatus {
 
 // In-memory catalog mapping cache
 let cachedCatalogProblems: DbProblem[] | null = null;
+let inFlightCatalogPromise: Promise<{ problems: DbProblem[]; error: Error | null }> | null = null;
 let urlToDbId = new Map<string, string>();
 let titleToDbId = new Map<string, string>();
 let dbIdToProblem = new Map<string, DbProblem>();
@@ -77,6 +78,7 @@ let dbIdToAppProblem = new Map<string, Problem>();
  */
 export function invalidateCatalogCache(): void {
   cachedCatalogProblems = null;
+  inFlightCatalogPromise = null;
   urlToDbId = new Map();
   titleToDbId = new Map();
   dbIdToProblem = new Map();
@@ -88,109 +90,145 @@ function normalizeTitle(str: string): string {
   return str.toLowerCase().replace(/[^a-z0-9]/g, "").trim();
 }
 
+function hydrateCatalogMaps(parsed: DbProblem[]): void {
+  cachedCatalogProblems = parsed;
+  urlToDbId.clear();
+  titleToDbId.clear();
+  dbIdToProblem.clear();
+  dbIdToAppProblem.clear();
+
+  for (const p of cachedCatalogProblems) {
+    urlToDbId.set(p.url.trim().toLowerCase(), p.id);
+    titleToDbId.set(normalizeTitle(p.title), p.id);
+    dbIdToProblem.set(p.id, p);
+
+    // Find corresponding problem in frontend PROBLEMS by URL or (title + platform)
+    const dbPlatform = normalizePlatform(p.platform ?? "Unknown");
+    const appProb = PROBLEMS.find(
+      (ap) =>
+        ap.url.trim().toLowerCase() === p.url.trim().toLowerCase() ||
+        (normalizeTitle(ap.title) === normalizeTitle(p.title) &&
+          normalizePlatform(ap.platform) === dbPlatform)
+    );
+    if (appProb) {
+      dbIdToAppProblem.set(p.id, appProb);
+    }
+  }
+}
+
+/**
+ * Fetch the live public catalog from Supabase with in-flight request deduplication.
+ * Returns both the parsed problems and any error encountered so callers can
+ * distinguish live data from offline/fallback states.
+ */
+export async function fetchLiveCatalogProblems(
+  forceRefresh = false
+): Promise<{ problems: DbProblem[]; error: Error | null }> {
+  if (cachedCatalogProblems && !forceRefresh) {
+    return { problems: cachedCatalogProblems, error: null };
+  }
+
+  if (!isSupabaseConfigured) {
+    return { problems: [], error: new Error("Supabase is not configured.") };
+  }
+
+  if (inFlightCatalogPromise && !forceRefresh) {
+    return inFlightCatalogPromise;
+  }
+
+  const runFetch = async (): Promise<{ problems: DbProblem[]; error: Error | null }> => {
+    try {
+      const supabase = getSupabaseClient();
+
+      let rawProblems: any[] | null = null;
+      const { data: enrichedData, error: enrichedError } = await supabase
+        .from("problems")
+        .select(`
+          id,
+          url,
+          title,
+          platform,
+          problem_topics (
+            topics (
+              name
+            )
+          ),
+          lab_problems (
+            labs (
+              lab_date
+            )
+          )
+        `);
+
+      if (enrichedError) {
+        console.warn("[progressService] Enriched catalog fetch warning, falling back to simple select:", enrichedError.message);
+        const { data: simpleData, error: simpleError } = await supabase
+          .from("problems")
+          .select("id, url, title, platform");
+
+        if (simpleError) {
+          console.warn("[progressService] Could not fetch catalog problems from Supabase:", simpleError.message);
+          return {
+            problems: cachedCatalogProblems || [],
+            error: new Error(simpleError.message),
+          };
+        }
+        rawProblems = simpleData;
+      } else {
+        rawProblems = enrichedData;
+      }
+
+      if (rawProblems && Array.isArray(rawProblems)) {
+        const parsed: DbProblem[] = rawProblems.map((p: any) => {
+          const topics = (p.problem_topics || [])
+            .map((pt: any) => pt.topics?.name)
+            .filter((name: any): name is string => typeof name === "string" && Boolean(name));
+
+          const labDates = (p.lab_problems || [])
+            .map((lp: any) => (lp.labs?.lab_date ? isoToLabDate(lp.labs.lab_date) : null))
+            .filter((d: any): d is string => typeof d === "string" && Boolean(d));
+
+          return {
+            id: p.id,
+            url: p.url,
+            title: p.title,
+            platform: p.platform ?? "Unknown",
+            topics,
+            labDates,
+          };
+        });
+
+        hydrateCatalogMaps(parsed);
+        return { problems: parsed, error: null };
+      }
+
+      return { problems: cachedCatalogProblems || [], error: null };
+    } catch (err) {
+      console.error("[progressService] Unexpected error fetching problems catalog:", err);
+      return {
+        problems: cachedCatalogProblems || [],
+        error: err instanceof Error ? err : new Error(String(err)),
+      };
+    } finally {
+      if (inFlightCatalogPromise === promise) {
+        inFlightCatalogPromise = null;
+      }
+    }
+  };
+
+  const promise = runFetch();
+  inFlightCatalogPromise = promise;
+  return promise;
+}
+
 /**
  * Fetch problem catalog from Supabase and build bidirectional lookup maps.
  * Fetches associated topics and lab dates so newly imported catalog problems
  * can be rendered fully in the UI.
  */
 export async function getCatalogProblems(forceRefresh = false): Promise<DbProblem[]> {
-  if (cachedCatalogProblems && !forceRefresh) {
-    return cachedCatalogProblems;
-  }
-
-  if (!isSupabaseConfigured) {
-    return [];
-  }
-
-  try {
-    const supabase = getSupabaseClient();
-    
-    // Attempt enriched query with topic and lab joins
-    let rawProblems: any[] | null = null;
-    const { data: enrichedData, error: enrichedError } = await supabase
-      .from("problems")
-      .select(`
-        id,
-        url,
-        title,
-        platform,
-        problem_topics (
-          topics (
-            name
-          )
-        ),
-        lab_problems (
-          labs (
-            lab_date
-          )
-        )
-      `);
-
-    if (enrichedError) {
-      console.warn("[progressService] Enriched catalog fetch warning, falling back to simple select:", enrichedError.message);
-      const { data: simpleData, error: simpleError } = await supabase
-        .from("problems")
-        .select("id, url, title, platform");
-
-      if (simpleError) {
-        console.warn("[progressService] Could not fetch catalog problems from Supabase:", simpleError.message);
-        return cachedCatalogProblems || [];
-      }
-      rawProblems = simpleData;
-    } else {
-      rawProblems = enrichedData;
-    }
-
-    if (rawProblems && Array.isArray(rawProblems)) {
-      const parsed: DbProblem[] = rawProblems.map((p: any) => {
-        const topics = (p.problem_topics || [])
-          .map((pt: any) => pt.topics?.name)
-          .filter((name: any): name is string => typeof name === "string" && Boolean(name));
-
-        const labDates = (p.lab_problems || [])
-          .map((lp: any) => (lp.labs?.lab_date ? isoToLabDate(lp.labs.lab_date) : null))
-          .filter((d: any): d is string => typeof d === "string" && Boolean(d));
-
-        return {
-          id: p.id,
-          url: p.url,
-          title: p.title,
-          platform: p.platform ?? "Unknown",
-          topics,
-          labDates,
-        };
-      });
-
-      cachedCatalogProblems = parsed;
-      urlToDbId.clear();
-      titleToDbId.clear();
-      dbIdToProblem.clear();
-      dbIdToAppProblem.clear();
-
-      for (const p of cachedCatalogProblems) {
-        urlToDbId.set(p.url.trim().toLowerCase(), p.id);
-        titleToDbId.set(normalizeTitle(p.title), p.id);
-        dbIdToProblem.set(p.id, p);
-
-        // Find corresponding problem in frontend PROBLEMS by URL or (title + platform)
-        const dbPlatform = normalizePlatform(p.platform ?? "Unknown");
-        const appProb = PROBLEMS.find(
-          (ap) =>
-            ap.url.trim().toLowerCase() === p.url.trim().toLowerCase() ||
-            (normalizeTitle(ap.title) === normalizeTitle(p.title) &&
-              normalizePlatform(ap.platform) === dbPlatform)
-        );
-        if (appProb) {
-          dbIdToAppProblem.set(p.id, appProb);
-        }
-      }
-    }
-
-    return cachedCatalogProblems || [];
-  } catch (err) {
-    console.error("[progressService] Unexpected error fetching problems catalog:", err);
-    return cachedCatalogProblems || [];
-  }
+  const { problems } = await fetchLiveCatalogProblems(forceRefresh);
+  return problems;
 }
 
 /**
