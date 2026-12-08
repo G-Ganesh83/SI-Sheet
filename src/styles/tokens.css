@@ -39,6 +39,17 @@
   /* Dark Mode Palette (Neutral Obsidian / Graphite) */
   --bg-app: #0a0a0b;
   --bg-sidebar: #09090b;
+  --rail-bg: #121212;
+  --rail-border: #262626;
+  --rail-hover-bg: #1c1c1c;
+  --rail-active-bg: #242424;
+  --rail-indicator: #f5f5f5;
+  --rail-text: #a3a3a3;
+  --rail-text-hover: #e5e5e5;
+  --rail-text-active: #f5f5f5;
+  --rail-muted: #737373;
+  --rail-brand-bg: #1d1d1d;
+  --rail-brand-border: #303030;
   --bg-card: #111113;
   --bg-card-hover: #18181b;
   --bg-elevated: #18181b;
@@ -77,9 +88,13 @@
   --accent-gradient-to: #be123c;
 
   /* Semantic Status Colors */
-  --status-not-started: #f43f5e;
-  --status-not-started-bg: rgba(244, 63, 94, 0.08);
-  --status-not-started-border: rgba(244, 63, 94, 0.22);
+  --status-not-started: #a1a1aa;
+  --status-not-started-bg: rgba(161, 161, 170, 0.08);
+  --status-not-started-border: rgba(161, 161, 170, 0.22);
+
+  /* Borderless Topic Tag Surfaces */
+  --tag-bg: rgba(255, 255, 255, 0.06);
+  --tag-bg-hover: rgba(255, 255, 255, 0.11);
 
   --status-in-progress: #f59e0b;
   --status-in-progress-bg: rgba(245, 158, 11, 0.08);
@@ -122,8 +137,19 @@
 
 [data-theme="light"] {
   color-scheme: light;
-  --bg-app: #fafafa;
+  --bg-app: #f7f7f7;
   --bg-sidebar: #f4f4f5;
+  --rail-bg: #181818;
+  --rail-border: #303030;
+  --rail-hover-bg: #222222;
+  --rail-active-bg: #292929;
+  --rail-indicator: #f5f5f5;
+  --rail-text: #a3a3a3;
+  --rail-text-hover: #e5e5e5;
+  --rail-text-active: #f5f5f5;
+  --rail-muted: #737373;
+  --rail-brand-bg: #222222;
+  --rail-brand-border: #383838;
   --bg-card: #ffffff;
   --bg-card-hover: #f5f5f5;
   --bg-elevated: #ffffff;
@@ -147,7 +173,7 @@
 
   --text-primary: #171717;
   --text-secondary: #525252;
-  --text-muted: #666666;
+  --text-muted: #71717a;
   --text-faint: #9ca3af;
 
   --accent: #dc2626;
@@ -160,9 +186,12 @@
   --accent-gradient-from: #dc2626;
   --accent-gradient-to: #b91c1c;
 
-  --status-not-started: #dc2626;
-  --status-not-started-bg: rgba(220, 38, 38, 0.06);
-  --status-not-started-border: rgba(220, 38, 38, 0.18);
+  --status-not-started: #525252;
+  --status-not-started-bg: rgba(82, 82, 82, 0.06);
+  --status-not-started-border: rgba(82, 82, 82, 0.18);
+
+  --tag-bg: rgba(0, 0, 0, 0.048);
+  --tag-bg-hover: rgba(0, 0, 0, 0.085);
 
   --status-in-progress: #d97706;
   --status-in-progress-bg: rgba(217, 119, 6, 0.07);

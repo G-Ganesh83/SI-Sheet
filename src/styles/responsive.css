@@ -66,7 +66,8 @@
     border: none;
   }
 
-  .problem-table thead {
+  .problem-table thead,
+  .problem-table colgroup {
     display: none;
   }
 
@@ -117,19 +118,19 @@
     border-bottom: 1px solid var(--border-subtle) !important;
   }
 
-  .cell-revision {
+  .problem-table .cell-revision {
     order: 5;
     width: auto !important;
     padding-top: 2px !important;
   }
 
-  .cell-notes {
+  .problem-table .cell-notes {
     order: 6;
     width: auto !important;
     padding-top: 2px !important;
   }
 
-  .cell-open {
+  .problem-table .cell-open {
     order: 7;
     width: auto !important;
     margin-left: auto !important;

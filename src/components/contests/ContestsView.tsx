@@ -22,6 +22,7 @@ import {
   splitAndSortWeekContests,
 } from "../../utils/contestUtils";
 import { ContestRow } from "./ContestRow";
+import { SidebarTooltip } from "../common/SidebarTooltip";
 
 type PlatformFilter = "all" | ContestPlatform;
 type ContestStatusFilter = "all" | "live";
@@ -195,10 +196,6 @@ export const ContestsView: React.FC = () => {
               </button>
             </div>
           </div>
-          <p className="view-subtitle">
-            Upcoming and ongoing competitive programming contests across LeetCode, CodeChef, and
-            Codeforces · All times in IST (Asia/Kolkata).
-          </p>
         </div>
 
         {(error || stale) && (
@@ -229,19 +226,20 @@ export const ContestsView: React.FC = () => {
         {/* Week Navigation + Status & Platform Filter Bar */}
         <div className="contests-toolbar">
           <div className="contests-week-nav" role="group" aria-label="Week selection">
-            <button
-              type="button"
-              className="btn-icon contest-week-arrow"
-              onClick={() => {
-                setStatusFilter("all");
-                setWeekOffset((w) => Math.max(-4, w - 1));
-              }}
-              disabled={statusFilter === "live" || weekOffset <= -4}
-              aria-label="Previous week"
-              title="Previous week"
-            >
-              <ChevronLeft size={15} aria-hidden="true" />
-            </button>
+            <SidebarTooltip label="Previous week" placement="top" inline>
+              <button
+                type="button"
+                className="btn-icon contest-week-arrow"
+                onClick={() => {
+                  setStatusFilter("all");
+                  setWeekOffset((w) => Math.max(-4, w - 1));
+                }}
+                disabled={statusFilter === "live" || weekOffset <= -4}
+                aria-label="Previous week"
+              >
+                <ChevronLeft size={15} aria-hidden="true" />
+              </button>
+            </SidebarTooltip>
 
             <div className="contest-week-display">
               <CalendarClock size={14} aria-hidden="true" />
@@ -259,19 +257,20 @@ export const ContestsView: React.FC = () => {
               </span>
             </div>
 
-            <button
-              type="button"
-              className="btn-icon contest-week-arrow"
-              onClick={() => {
-                setStatusFilter("all");
-                setWeekOffset((w) => Math.min(7, w + 1));
-              }}
-              disabled={statusFilter === "live" || weekOffset >= 7}
-              aria-label="Next week"
-              title="Next week"
-            >
-              <ChevronRight size={15} aria-hidden="true" />
-            </button>
+            <SidebarTooltip label="Next week" placement="top" inline>
+              <button
+                type="button"
+                className="btn-icon contest-week-arrow"
+                onClick={() => {
+                  setStatusFilter("all");
+                  setWeekOffset((w) => Math.min(7, w + 1));
+                }}
+                disabled={statusFilter === "live" || weekOffset >= 7}
+                aria-label="Next week"
+              >
+                <ChevronRight size={15} aria-hidden="true" />
+              </button>
+            </SidebarTooltip>
 
             {(weekOffset !== 0 || statusFilter === "live") && (
               <button

@@ -428,9 +428,6 @@ export const ImportView: React.FC = () => {
             </button>
           </div>
         </div>
-        <p className="view-subtitle">
-          Admin tool: Import single or bulk problems into the shared catalog. Lab Task / Lab Date is optional — leave it empty to add directly to the main catalog without creating lab entries.
-        </p>
       </div>
 
       <section className="import-panel">

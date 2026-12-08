@@ -1,7 +1,8 @@
-import React, { useMemo } from "react";
+import React, { useMemo, useState, useCallback } from "react";
 import { useTracker } from "../../context/useTracker";
 import { FilterBar } from "./FilterBar";
 import { ProblemRow } from "./ProblemRow";
+import { ProblemTableColgroup, ProblemTableHead } from "./ProblemTableStructure";
 import type { Problem } from "../../types/tracker";
 import { SearchX } from "lucide-react";
 
@@ -17,6 +18,19 @@ export const ProblemsView: React.FC = () => {
     tableDensity,
     isLoadingCatalog,
   } = useTracker();
+  const [expandedTopicIds, setExpandedTopicIds] = useState<Set<string>>(() => new Set());
+
+  const handleToggleTopics = useCallback((problemId: string) => {
+    setExpandedTopicIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(problemId)) {
+        next.delete(problemId);
+      } else {
+        next.add(problemId);
+      }
+      return next;
+    });
+  }, []);
 
   // Filter and sort problems
   const filteredProblems = useMemo(() => {
@@ -144,9 +158,6 @@ export const ProblemsView: React.FC = () => {
             )}
           </div>
         </div>
-        <p className="view-subtitle">
-          All Smart Interviews and LeetCode problems curated across scheduled labs
-        </p>
       </div>
 
       {/* Filter and Search Bar */}
@@ -164,20 +175,17 @@ export const ProblemsView: React.FC = () => {
       ) : filteredProblems.length > 0 ? (
         <div className="problem-table-container">
           <table className={`problem-table ${tableDensity === "compact" ? "density-compact" : ""}`}>
-            <thead>
-              <tr>
-                <th style={{ width: "130px" }}>Status</th>
-                <th>Problem</th>
-                <th style={{ minWidth: "160px" }}>Topics</th>
-                <th style={{ width: "130px" }}>Lab Dates</th>
-                <th style={{ width: "80px", textAlign: "center" }}>Revision</th>
-                <th style={{ width: "80px", textAlign: "center" }}>Notes</th>
-                <th style={{ width: "50px", textAlign: "right" }}>Open</th>
-              </tr>
-            </thead>
+            <ProblemTableColgroup />
+            <ProblemTableHead />
             <tbody>
               {filteredProblems.map((problem: Problem, index: number) => (
-                <ProblemRow key={problem.id} problem={problem} isTourTarget={index === 0} />
+                <ProblemRow
+                  key={problem.id}
+                  problem={problem}
+                  isTourTarget={index === 0}
+                  isTopicsExpanded={expandedTopicIds.has(problem.id)}
+                  onToggleTopics={handleToggleTopics}
+                />
               ))}
             </tbody>
           </table>

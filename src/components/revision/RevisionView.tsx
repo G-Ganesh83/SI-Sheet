@@ -1,12 +1,26 @@
-import React from "react";
+import React, { useState, useCallback } from "react";
 import { useTracker } from "../../context/useTracker";
 import { useAuth } from "../../context/useAuth";
 import { ProblemRow } from "../problems/ProblemRow";
+import { ProblemTableColgroup, ProblemTableHead } from "../problems/ProblemTableStructure";
 import { RotateCcw, LogIn } from "lucide-react";
 
 export const RevisionView: React.FC = () => {
-  const { revisionProblems, setActiveTab } = useTracker();
+  const { revisionProblems, setActiveTab, tableDensity } = useTracker();
   const { user, showAuthPrompt } = useAuth();
+  const [expandedTopicIds, setExpandedTopicIds] = useState<Set<string>>(() => new Set());
+
+  const handleToggleProblemTopics = useCallback((problemId: string) => {
+    setExpandedTopicIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(problemId)) {
+        next.delete(problemId);
+      } else {
+        next.add(problemId);
+      }
+      return next;
+    });
+  }, []);
 
   return (
     <div className="view-container">
@@ -28,9 +42,6 @@ export const RevisionView: React.FC = () => {
             )}
           </div>
         </div>
-        <p className="view-subtitle">
-          These are the problems I specifically want to revisit — flagged for conceptual re-evaluation, alternative approaches, or interview drills
-        </p>
       </div>
 
       {!user ? (
@@ -54,21 +65,17 @@ export const RevisionView: React.FC = () => {
         </div>
       ) : revisionProblems.length > 0 ? (
         <div className="problem-table-container">
-          <table className="problem-table">
-            <thead>
-              <tr>
-                <th style={{ width: "130px" }}>Status</th>
-                <th>Problem</th>
-                <th style={{ minWidth: "160px" }}>Topics</th>
-                <th style={{ width: "130px" }}>Lab Dates</th>
-                <th style={{ width: "80px", textAlign: "center" }}>Revision</th>
-                <th style={{ width: "80px", textAlign: "center" }}>Notes</th>
-                <th style={{ width: "50px", textAlign: "right" }}>Open</th>
-              </tr>
-            </thead>
+          <table className={`problem-table ${tableDensity === "compact" ? "density-compact" : ""}`}>
+            <ProblemTableColgroup />
+            <ProblemTableHead />
             <tbody>
               {revisionProblems.map((problem) => (
-                <ProblemRow key={problem.id} problem={problem} />
+                <ProblemRow
+                  key={problem.id}
+                  problem={problem}
+                  isTopicsExpanded={expandedTopicIds.has(problem.id)}
+                  onToggleTopics={handleToggleProblemTopics}
+                />
               ))}
             </tbody>
           </table>

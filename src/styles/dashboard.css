@@ -231,14 +231,14 @@
   min-width: 0;
 }
 
-/* Right Focal Panel: This week's contests (18px softened radius, 1px neutral border, 20px padding) */
+/* Right Focal Panel: This week's contests (12px radius, 1px neutral border, 20px padding) */
 .dash-contest-card {
   flex: 1 1 auto;
   display: flex;
   flex-direction: column;
   border: var(--dash-contest-border) solid var(--border-contest);
   background-color: var(--bg-contest-panel);
-  border-radius: 18px;
+  border-radius: 12px;
   padding: var(--dash-contest-pad);
   box-shadow: none;
   gap: 12px;
@@ -760,7 +760,7 @@ a.dash-agenda-title-link:focus-visible {
 
 .dash-topic-bar {
   width: 56px;
-  height: 4px;
+  height: 5px;
   border-radius: var(--radius-full);
   background-color: var(--border-subtle);
   overflow: hidden;

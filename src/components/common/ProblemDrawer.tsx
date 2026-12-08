@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback } from "react";
 import { useTracker } from "../../context/useTracker";
 import { useAuth } from "../../context/useAuth";
 import { StatusBadge } from "./StatusBadge";
-import { RevisionCheckbox } from "./RevisionCheckbox";
+import { RevisionBookmark } from "./RevisionBookmark";
 import { ExternalLink, X, Calendar, Tag, FileText, Check, Lock, Pencil } from "lucide-react";
 import { EditProblemModal } from "../admin/EditProblemModal";
 
@@ -170,7 +170,7 @@ export const ProblemDrawer: React.FC = () => {
 
             <div className="drawer-status-col right">
               <span className="drawer-status-label">Revision</span>
-              <RevisionCheckbox
+              <RevisionBookmark
                 checked={progress.revision}
                 onChange={requireAuth(() => toggleRevision(problem.id))}
                 label="Need Revision"

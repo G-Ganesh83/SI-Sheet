@@ -1,8 +1,13 @@
-import React from "react";
+import React, { useState, useMemo, useCallback } from "react";
 import { useTracker } from "../../context/useTracker";
 import { useAuth } from "../../context/useAuth";
 import { ProblemRow } from "../problems/ProblemRow";
-import { Tags, ArrowUpRight } from "lucide-react";
+import { ProblemTableColgroup, ProblemTableHead } from "../problems/ProblemTableStructure";
+import { ProgressSelectorCard } from "../common/ProgressSelectorCard";
+import { SearchInput } from "../common/SearchInput";
+import { ArrowUpRight, ChevronDown, ChevronUp } from "lucide-react";
+
+const DEFAULT_VISIBLE_TOPICS = 10;
 
 export const TopicsView: React.FC = () => {
   const {
@@ -11,23 +16,66 @@ export const TopicsView: React.FC = () => {
     selectTopicFilter,
     selectedTopic,
     setSelectedTopic,
+    tableDensity,
     isLoadingCatalog,
   } = useTracker();
   const { user } = useAuth();
 
+  const [topicSearch, setTopicSearch] = useState("");
+  const [showAllTopics, setShowAllTopics] = useState(false);
+  const [expandedTopicIds, setExpandedTopicIds] = useState<Set<string>>(() => new Set());
+
+  const handleToggleProblemTopics = useCallback((problemId: string) => {
+    setExpandedTopicIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(problemId)) {
+        next.delete(problemId);
+      } else {
+        next.add(problemId);
+      }
+      return next;
+    });
+  }, []);
+
   const activeTopic = selectedTopic || topicStats[0]?.topic || "";
-  const topicProblems = problems.filter((p) => p.topics.includes(activeTopic));
-  const activeStat = topicStats.find((t) => t.topic === activeTopic);
+  const topicProblems = useMemo(
+    () => problems.filter((p) => p.topics.includes(activeTopic)),
+    [problems, activeTopic]
+  );
+  const activeStat = useMemo(
+    () => topicStats.find((t) => t.topic === activeTopic),
+    [topicStats, activeTopic]
+  );
+
+  const normalizedQuery = topicSearch.trim().toLowerCase();
+  const isSearching = normalizedQuery.length > 0;
+
+  const displayedTopics = useMemo(() => {
+    if (isSearching) {
+      return topicStats.filter((stat) =>
+        stat.topic.toLowerCase().includes(normalizedQuery)
+      );
+    }
+    if (showAllTopics || topicStats.length <= DEFAULT_VISIBLE_TOPICS) {
+      return topicStats;
+    }
+    const baseSlice = topicStats.slice(0, DEFAULT_VISIBLE_TOPICS);
+    if (!activeTopic || baseSlice.some((t) => t.topic === activeTopic)) {
+      return baseSlice;
+    }
+    const selectedStat = topicStats.find((t) => t.topic === activeTopic);
+    return selectedStat ? [...baseSlice.slice(0, DEFAULT_VISIBLE_TOPICS - 1), selectedStat] : baseSlice;
+  }, [topicStats, isSearching, normalizedQuery, showAllTopics, activeTopic]);
+
+  const canToggleAll = !isSearching && topicStats.length > DEFAULT_VISIBLE_TOPICS;
 
   return (
     <div className="view-container">
       <div className="view-header">
         <div className="view-title-row">
           <div className="view-title-group">
-            <h1 className="view-title">Algorithmic Topics</h1>
-            <span className="result-count-badge">
-              {topicStats.length} topics
-            </span>
+            <h1 className="view-title">Topics</h1>
+            <span className="result-count-badge">{topicStats.length} topics</span>
           </div>
           <button
             type="button"
@@ -37,124 +85,159 @@ export const TopicsView: React.FC = () => {
             title="Open selected topic in the main problems table"
           >
             <span>Open in Problems Table</span>
-            <ArrowUpRight size={13} />
+            <ArrowUpRight size={13} aria-hidden="true" />
           </button>
         </div>
-        <p className="view-subtitle">
-          Organize and revise DSA problems by algorithmic paradigm, data structure, and concept
-        </p>
       </div>
 
       {/* Loading Skeleton */}
       {isLoadingCatalog && problems.length === 0 ? (
-        <div className="overview-grid" aria-busy="true" aria-label="Loading topics">
-          {Array.from({ length: 8 }).map((_, idx) => (
+        <div className="progress-selector-grid" aria-busy="true" aria-label="Loading topics">
+          {Array.from({ length: 10 }).map((_, idx) => (
             <div key={idx} className="skeleton-card" />
           ))}
         </div>
       ) : (
         <>
-          {/* Topics Grid */}
-          <div className="overview-grid">
-            {topicStats.map((stat) => {
-              const isSelected = stat.topic === activeTopic;
-              const percentage = stat.total > 0 ? Math.round((stat.completed / stat.total) * 100) : 0;
-              const isCompleted = Boolean(user && stat.total > 0 && stat.completed === stat.total);
-              return (
-                <div
-                  key={stat.topic}
-                  role="button"
-                  tabIndex={0}
-                  aria-pressed={isSelected}
-                  className={`overview-card ${isSelected ? "selected" : ""}`}
-                  onClick={() => setSelectedTopic(stat.topic)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" || e.key === " ") {
-                      e.preventDefault();
-                      setSelectedTopic(stat.topic);
-                    }
-                  }}
+          {/* Compact Topic Selector */}
+          <section className="selector-section" aria-label="Topic selector">
+            <div className="topics-selector-toolbar">
+              <SearchInput
+                value={topicSearch}
+                onChange={setTopicSearch}
+                placeholder="Search topics..."
+                ariaLabel="Search topics"
+                clearAriaLabel="Clear topic filter"
+              />
+
+              <div className="topics-toolbar-right">
+                {isSearching && (
+                  <span className="topics-search-meta">
+                    {displayedTopics.length} of {topicStats.length} matching
+                  </span>
+                )}
+                {canToggleAll && (
+                  <button
+                    type="button"
+                    className="topics-expand-toggle"
+                    onClick={() => setShowAllTopics((prev) => !prev)}
+                    aria-expanded={showAllTopics}
+                  >
+                    <span>
+                      {showAllTopics ? "Show less" : `View all topics (${topicStats.length})`}
+                    </span>
+                    {showAllTopics ? (
+                      <ChevronUp size={13} aria-hidden="true" />
+                    ) : (
+                      <ChevronDown size={13} aria-hidden="true" />
+                    )}
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {displayedTopics.length > 0 ? (
+              <div className="progress-selector-grid">
+                {displayedTopics.map((stat) => (
+                  <ProgressSelectorCard
+                    key={stat.topic}
+                    title={stat.topic}
+                    completed={stat.completed}
+                    total={stat.total}
+                    isSelected={stat.topic === activeTopic}
+                    isAuthenticated={Boolean(user)}
+                    onSelect={() => setSelectedTopic(stat.topic)}
+                  />
+                ))}
+              </div>
+            ) : (
+              <div className="topics-empty-search">
+                <span>No topics match &ldquo;{topicSearch.trim()}&rdquo;.</span>
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  onClick={() => setTopicSearch("")}
                 >
-                  <div className="overview-card-header">
-                    <span className="overview-card-title">
-                      {stat.topic}
-                    </span>
-                    <span className={`overview-card-count ${isCompleted ? "completed" : ""}`}>
-                      {user ? `${stat.completed} / ${stat.total}` : `${stat.total} problems`}
-                    </span>
-                  </div>
+                  Clear filter
+                </button>
+              </div>
+            )}
+          </section>
 
-                  {user && (
-                    <div className="mini-bar">
-                      <div className="mini-bar-fill" style={{ width: `${percentage}%` }} />
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-
-          {/* Selected Topic Problems View */}
+          {/* Selected Topic Open Summary + Problem Table */}
           {activeTopic && (
-            <div key={activeTopic} className="topic-detail-section">
-              <div className="detail-header-card">
-                <div className="detail-header-left">
-                  <Tags size={15} className="detail-header-icon" />
-                  <h2 className="detail-header-title">
+            <section className="selector-detail-section" aria-labelledby="topics-selected-heading">
+              <div className="selector-detail-header">
+                <div className="selector-detail-heading-group">
+                  <h2 className="selector-detail-title" id="topics-selected-heading">
                     {activeTopic}
                   </h2>
-                  <span className="detail-header-count">
-                    ({topicProblems.length} {topicProblems.length === 1 ? "problem" : "problems"})
+                  <span className="selector-detail-count">
+                    {topicProblems.length}{" "}
+                    {topicProblems.length === 1 ? "problem" : "problems"}
                   </span>
                 </div>
 
-            {user && activeStat && (
-              <span className="detail-header-stats">
-                <span className="stat-completed-val">{activeStat.completed} completed</span>
-                <span className="stat-sep">•</span>
-                <span>{activeStat.inProgress} in progress</span>
-                <span className="stat-sep">•</span>
-                <span>{activeStat.notStarted} not started</span>
-              </span>
-            )}
-          </div>
+                {user && activeStat && (
+                  <div className="selector-detail-stats">
+                    <span className="selector-stat-completed">
+                      {activeStat.completed} completed
+                    </span>
+                    <span className="selector-stat-sep" aria-hidden="true">
+                      ·
+                    </span>
+                    <span className="selector-stat-inprogress">
+                      {activeStat.inProgress} in progress
+                    </span>
+                    <span className="selector-stat-sep" aria-hidden="true">
+                      ·
+                    </span>
+                    <span>{activeStat.notStarted} not started</span>
+                  </div>
+                )}
+              </div>
 
-          {topicProblems.length > 0 ? (
-            <div className="problem-table-container">
-              <table className="problem-table">
-                <thead>
-                  <tr>
-                    <th style={{ width: "130px" }}>Status</th>
-                    <th>Problem</th>
-                    <th style={{ minWidth: "160px" }}>Topics</th>
-                    <th style={{ width: "130px" }}>Lab Dates</th>
-                    <th style={{ width: "80px", textAlign: "center" }}>Revision</th>
-                    <th style={{ width: "80px", textAlign: "center" }}>Notes</th>
-                    <th style={{ width: "50px", textAlign: "right" }}>Open</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {topicProblems.map((problem) => (
-                    <ProblemRow key={problem.id} problem={problem} />
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          ) : (
+              {topicProblems.length > 0 ? (
+                <div className="problem-table-container">
+                  <table
+                    className={`problem-table ${
+                      tableDensity === "compact" ? "density-compact" : ""
+                    }`}
+                  >
+                    <ProblemTableColgroup />
+                    <ProblemTableHead />
+                    <tbody>
+                      {topicProblems.map((problem) => (
+                        <ProblemRow
+                          key={problem.id}
+                          problem={problem}
+                          prioritizedTopic={activeTopic}
+                          isTopicsExpanded={expandedTopicIds.has(problem.id)}
+                          onToggleTopics={handleToggleProblemTopics}
+                        />
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              ) : (
+                <div className="empty-state empty-state-card">
+                  <span className="empty-state-title">No problems found for this topic</span>
+                  <p className="empty-state-desc">
+                    Select another topic from the selector above.
+                  </p>
+                </div>
+              )}
+            </section>
+          )}
+
+          {!isLoadingCatalog && topicStats.length === 0 && (
             <div className="empty-state empty-state-card">
-              <span className="empty-state-title">No problems found for this topic</span>
-              <p className="empty-state-desc">Select another topic from the catalog above.</p>
+              <span className="empty-state-title">No algorithmic topics found</span>
+              <p className="empty-state-desc">
+                Topics will appear once problem data is loaded.
+              </p>
             </div>
           )}
-        </div>
-      )}
-
-      {!isLoadingCatalog && topicStats.length === 0 && (
-        <div className="empty-state empty-state-card">
-          <span className="empty-state-title">No algorithmic topics found</span>
-          <p className="empty-state-desc">Topics will appear once problem data is loaded.</p>
-        </div>
-      )}
         </>
       )}
     </div>

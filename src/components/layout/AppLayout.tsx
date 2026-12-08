@@ -11,7 +11,7 @@ import {
   Tags,
   Calendar,
   CalendarClock,
-  RotateCcw,
+  Bookmark,
   Terminal,
   Sun,
   Moon,
@@ -62,14 +62,14 @@ export const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children })
     { id: "problems", label: "Problems", icon: <Code2 size={17} />, tourId: "nav-problems" },
     { id: "topics", label: "Topics", icon: <Tags size={17} />, tourId: "nav-topics-labs" },
     { id: "labs", label: "Labs", icon: <Calendar size={17} /> },
-    { id: "revision", label: "Revision", icon: <RotateCcw size={17} /> },
+    { id: "revision", label: "Revision", icon: <Bookmark size={17} /> },
     { id: "contests", label: "Contests", icon: <CalendarClock size={17} />, tourId: "nav-contests" },
     ...(isAdmin
       ? [
-          { id: "import" as ViewTab, label: "Import", icon: <Upload size={17} /> },
-          { id: "users" as ViewTab, label: "Users", icon: <Users size={17} /> },
-          { id: "footer-clicks" as ViewTab, label: "Clicks", icon: <MousePointerClick size={17} /> },
-        ]
+        { id: "import" as ViewTab, label: "Import", icon: <Upload size={17} /> },
+        { id: "users" as ViewTab, label: "Users", icon: <Users size={17} /> },
+        { id: "footer-clicks" as ViewTab, label: "Clicks", icon: <MousePointerClick size={17} /> },
+      ]
       : []),
   ];
 
@@ -94,7 +94,7 @@ export const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children })
 
   return (
     <div className="app-container">
-      {/* Desktop Sidebar */}
+      {/* Desktop Synchronized Dual-Column Sidebar */}
       <Sidebar onRequestSignOut={() => setShowSignOutConfirm(true)} />
 
       {/* Main Content Area */}
@@ -129,7 +129,7 @@ export const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children })
             {user ? (
               <div className="mobile-user-area" data-tour-id="signin-cta">
                 <div
-                  className="sidebar-user-avatar mobile-avatar"
+                  className="dual-avatar mobile-avatar"
                   title={user.email || profile?.display_name || "Signed in"}
                   aria-label={user.email || profile?.display_name || "Signed in"}
                 >
@@ -225,3 +225,4 @@ export const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children })
     </div>
   );
 };
+

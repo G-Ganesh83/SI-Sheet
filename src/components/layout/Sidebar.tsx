@@ -8,7 +8,7 @@ import {
   Tags,
   Calendar,
   CalendarClock,
-  RotateCcw,
+  Bookmark,
   Sun,
   Moon,
   Terminal,
@@ -28,6 +28,9 @@ interface SidebarProps {
   onRequestSignOut?: () => void;
 }
 
+const NAV_ICON_SIZE = 19;
+const NAV_ICON_STROKE = 1.75;
+
 export const Sidebar: React.FC<SidebarProps> = ({ onRequestSignOut }) => {
   const {
     activeTab,
@@ -44,6 +47,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ onRequestSignOut }) => {
 
   const isAdmin = profile?.role === "admin";
   const themeActionLabel = theme === "dark" ? "Light mode" : "Dark mode";
+  const themeValueLabel = theme === "dark" ? "Dark" : "Light";
   const collapseLabel = sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar";
 
   const renderNavItem = (
@@ -55,17 +59,19 @@ export const Sidebar: React.FC<SidebarProps> = ({ onRequestSignOut }) => {
       <SidebarTooltip key={item.id} label={item.label} disabled={!sidebarCollapsed}>
         <button
           type="button"
-          className={`nav-item ${isActive ? "active" : ""}`}
+          className={`dual-nav-row ${isActive ? "is-active" : ""}`}
           onClick={() => setActiveTab(item.id)}
           aria-current={isActive ? "page" : undefined}
           aria-label={item.label}
           data-tour-id={tourId}
         >
-          <span className="nav-icon">{item.icon}</span>
-          {!sidebarCollapsed && <span className="nav-label">{item.label}</span>}
-          {!sidebarCollapsed && item.badge !== undefined && (
-            <span className="nav-badge">{item.badge}</span>
-          )}
+          <span className="dual-icon-cell">{item.icon}</span>
+          <span className="dual-label-cell" aria-hidden={sidebarCollapsed}>
+            <span className="dual-nav-label">{item.label}</span>
+            {item.badge !== undefined && (
+              <span className="dual-nav-count">{item.badge}</span>
+            )}
+          </span>
         </button>
       </SidebarTooltip>
     );
@@ -76,72 +82,79 @@ export const Sidebar: React.FC<SidebarProps> = ({ onRequestSignOut }) => {
 
   return (
     <aside className={`sidebar ${sidebarCollapsed ? "collapsed" : ""}`}>
-      <div className="sidebar-header">
-        <div className="brand">
-          <div className="brand-icon" aria-hidden="true">
+      <div className="dual-header">
+        <div className="dual-header-logo-cell">
+          <div className="dual-brand-icon" aria-hidden="true">
             <Terminal size={14} strokeWidth={2.2} />
           </div>
-          {!sidebarCollapsed && <span>SI Sheet</span>}
         </div>
-        <div className="sidebar-header-actions">
-          {!sidebarCollapsed && (
+
+        {sidebarCollapsed ? (
+          <SidebarTooltip label={collapseLabel} disabled={false}>
             <button
               type="button"
-              className="theme-toggle-btn"
-              onClick={toggleTheme}
-              aria-label={`Switch to ${themeActionLabel}`}
-            >
-              {theme === "dark" ? <Sun size={15} /> : <Moon size={15} />}
-            </button>
-          )}
-          <SidebarTooltip label={collapseLabel} disabled={!sidebarCollapsed}>
-            <button
-              type="button"
-              className="theme-toggle-btn"
+              className="dual-collapse-btn"
               onClick={toggleSidebar}
               aria-label={collapseLabel}
-              aria-expanded={!sidebarCollapsed}
+              aria-expanded={false}
             >
-              {sidebarCollapsed ? <ChevronsRight size={15} /> : <ChevronsLeft size={15} />}
+              <ChevronsRight size={15} strokeWidth={1.75} />
             </button>
           </SidebarTooltip>
-        </div>
+        ) : (
+          <div className="dual-header-main">
+            <span className="dual-brand-name">SI Sheet</span>
+            <div className="dual-header-actions">
+              <SidebarTooltip label={collapseLabel} placement="bottom" inline>
+                <button
+                  type="button"
+                  className="dual-collapse-btn"
+                  onClick={toggleSidebar}
+                  aria-label={collapseLabel}
+                  aria-expanded={true}
+                >
+                  <ChevronsLeft size={16} strokeWidth={1.75} />
+                </button>
+              </SidebarTooltip>
+            </div>
+          </div>
+        )}
       </div>
 
-      <nav className="sidebar-nav" aria-label="Primary navigation">
+      <nav className="dual-nav" aria-label="Primary navigation">
         {renderNavItem({
           id: "dashboard",
           label: "Dashboard",
-          icon: <LayoutDashboard size={16} />,
+          icon: <LayoutDashboard size={NAV_ICON_SIZE} strokeWidth={NAV_ICON_STROKE} />,
         })}
 
         {renderNavItem(
           {
             id: "problems",
             label: "Problems",
-            icon: <Code2 size={16} />,
+            icon: <Code2 size={NAV_ICON_SIZE} strokeWidth={NAV_ICON_STROKE} />,
             badge: totalProblems,
           },
           "nav-problems"
         )}
 
-        <div className="sidebar-nav-group" data-tour-id="nav-topics-labs">
+        <div className="dual-nav-group" data-tour-id="nav-topics-labs">
           {renderNavItem({
             id: "topics",
             label: "Topics",
-            icon: <Tags size={16} />,
+            icon: <Tags size={NAV_ICON_SIZE} strokeWidth={NAV_ICON_STROKE} />,
           })}
           {renderNavItem({
             id: "labs",
             label: "Labs",
-            icon: <Calendar size={16} />,
+            icon: <Calendar size={NAV_ICON_SIZE} strokeWidth={NAV_ICON_STROKE} />,
           })}
         </div>
 
         {renderNavItem({
           id: "revision",
           label: "Revision",
-          icon: <RotateCcw size={16} />,
+          icon: <Bookmark size={NAV_ICON_SIZE} strokeWidth={NAV_ICON_STROKE} />,
           badge: revisionCount > 0 ? revisionCount : undefined,
         })}
 
@@ -149,130 +162,145 @@ export const Sidebar: React.FC<SidebarProps> = ({ onRequestSignOut }) => {
           {
             id: "contests",
             label: "Contests",
-            icon: <CalendarClock size={16} />,
+            icon: <CalendarClock size={NAV_ICON_SIZE} strokeWidth={NAV_ICON_STROKE} />,
           },
           "nav-contests"
         )}
 
         {isAdmin && (
-          <div className="sidebar-admin-section">
-            <div className="sidebar-section-divider" role="separator" />
+          <div className="dual-admin-section">
+            <div className="dual-section-divider" role="separator" />
             {!sidebarCollapsed && (
-              <div className="sidebar-section-header">
-                <span>Admin</span>
+              <div className="dual-section-header">
+                <span className="dual-section-title">Admin</span>
               </div>
             )}
             {renderNavItem({
               id: "import",
               label: "Import",
-              icon: <Upload size={16} />,
+              icon: <Upload size={NAV_ICON_SIZE} strokeWidth={NAV_ICON_STROKE} />,
             })}
             {renderNavItem({
               id: "users",
               label: "Users",
-              icon: <Users size={16} />,
+              icon: <Users size={NAV_ICON_SIZE} strokeWidth={NAV_ICON_STROKE} />,
             })}
             {renderNavItem({
               id: "footer-clicks",
               label: "Footer Clicks",
-              icon: <MousePointerClick size={16} />,
+              icon: <MousePointerClick size={NAV_ICON_SIZE} strokeWidth={NAV_ICON_STROKE} />,
             })}
           </div>
         )}
       </nav>
 
-      <div className="sidebar-utilities">
-        {sidebarCollapsed && (
-          <SidebarTooltip label={themeActionLabel} disabled={false}>
-            <button
-              type="button"
-              className="nav-item"
-              onClick={toggleTheme}
-              aria-label={`Switch to ${themeActionLabel}`}
-            >
-              <span className="nav-icon">
-                {theme === "dark" ? <Sun size={15} /> : <Moon size={15} />}
-              </span>
-            </button>
-          </SidebarTooltip>
-        )}
+      <div className="dual-utilities">
+        <SidebarTooltip label={`Switch to ${themeActionLabel}`} disabled={!sidebarCollapsed}>
+          <button
+            type="button"
+            className="dual-nav-row"
+            onClick={toggleTheme}
+            aria-label={`Switch to ${themeActionLabel}`}
+          >
+            <span className="dual-icon-cell">
+              {theme === "dark" ? (
+                <Sun size={NAV_ICON_SIZE} strokeWidth={NAV_ICON_STROKE} />
+              ) : (
+                <Moon size={NAV_ICON_SIZE} strokeWidth={NAV_ICON_STROKE} />
+              )}
+            </span>
+            <span className="dual-label-cell" aria-hidden={sidebarCollapsed}>
+              <span className="dual-nav-label">Theme</span>
+              <span className="dual-nav-count">{themeValueLabel}</span>
+            </span>
+          </button>
+        </SidebarTooltip>
+
         <SidebarTooltip label="Quick Guide" disabled={!sidebarCollapsed}>
           <button
             type="button"
-            className="nav-item sidebar-guide-btn"
+            className="dual-nav-row"
             onClick={triggerQuickGuide}
             aria-label="Quick Guide"
           >
-            <span className="nav-icon">
-              <HelpCircle size={15} />
+            <span className="dual-icon-cell">
+              <HelpCircle size={NAV_ICON_SIZE} strokeWidth={NAV_ICON_STROKE} />
             </span>
-            {!sidebarCollapsed && <span className="nav-label">Quick Guide</span>}
+            <span className="dual-label-cell" aria-hidden={sidebarCollapsed}>
+              <span className="dual-nav-label">Quick Guide</span>
+            </span>
           </button>
         </SidebarTooltip>
       </div>
 
-      {user ? (
-        sidebarCollapsed ? (
-          <SidebarTooltip label={collapsedProfileLabel} disabled={false}>
-            <button
-              type="button"
-              className="sidebar-user sidebar-user-collapsed-btn"
-              onClick={onRequestSignOut ?? signOut}
-              aria-label={collapsedProfileLabel}
-              data-tour-id="signin-cta"
-            >
-              <div className="sidebar-user-avatar">
-                {profile?.avatar_url ? (
-                  <img src={profile.avatar_url} alt={profile.display_name || "User"} />
-                ) : (
-                  <span>{(profile?.display_name || user.email || "U").charAt(0).toUpperCase()}</span>
-                )}
+      <div className="dual-account-section">
+        {user ? (
+          sidebarCollapsed ? (
+            <SidebarTooltip label={collapsedProfileLabel} disabled={false}>
+              <button
+                type="button"
+                className="dual-account-collapsed-btn"
+                onClick={onRequestSignOut ?? signOut}
+                aria-label={collapsedProfileLabel}
+                data-tour-id="signin-cta"
+              >
+                <div className="dual-avatar">
+                  {profile?.avatar_url ? (
+                    <img src={profile.avatar_url} alt={profile.display_name || "User"} />
+                  ) : (
+                    <span>{(profile?.display_name || user.email || "U").charAt(0).toUpperCase()}</span>
+                  )}
+                </div>
+              </button>
+            </SidebarTooltip>
+          ) : (
+            <div className="dual-account-row" data-tour-id="signin-cta">
+              <div className="dual-avatar-cell">
+                <div className="dual-avatar">
+                  {profile?.avatar_url ? (
+                    <img src={profile.avatar_url} alt={profile.display_name || "User"} />
+                  ) : (
+                    <span>{(profile?.display_name || user.email || "U").charAt(0).toUpperCase()}</span>
+                  )}
+                </div>
               </div>
-            </button>
-          </SidebarTooltip>
+              <div className="dual-account-main">
+                <div className="dual-account-info">
+                  <span className="dual-account-name">{userDisplayName}</span>
+                  <span className="dual-account-email">{user.email}</span>
+                </div>
+                <SidebarTooltip label="Sign out" placement="top" inline>
+                  <button
+                    type="button"
+                    className="dual-header-btn"
+                    onClick={onRequestSignOut ?? signOut}
+                    aria-label="Sign out"
+                  >
+                    <LogOut size={15} strokeWidth={NAV_ICON_STROKE} />
+                  </button>
+                </SidebarTooltip>
+              </div>
+            </div>
+          )
         ) : (
-          <div className="sidebar-user" data-tour-id="signin-cta">
-            <div className="sidebar-user-avatar">
-              {profile?.avatar_url ? (
-                <img src={profile.avatar_url} alt={profile.display_name || "User"} />
-              ) : (
-                <span>{(profile?.display_name || user.email || "U").charAt(0).toUpperCase()}</span>
-              )}
-            </div>
-            <div className="sidebar-user-info">
-              <span className="sidebar-user-name">
-                {userDisplayName}
-              </span>
-              <span className="sidebar-user-email">
-                {user.email}
-              </span>
-            </div>
-            <button
-              type="button"
-              className="sidebar-user-logout"
-              onClick={onRequestSignOut ?? signOut}
-              aria-label="Sign out"
-            >
-              <LogOut size={14} />
-            </button>
-          </div>
-        )
-      ) : (
-        <div className="sidebar-signin-wrapper">
           <SidebarTooltip label={collapsedProfileLabel} disabled={!sidebarCollapsed}>
             <button
               type="button"
-              className="sidebar-signin-btn"
+              className="dual-nav-row"
               onClick={showAuthPrompt}
               aria-label="Sign in"
               data-tour-id="signin-cta"
             >
-              <LogIn size={14} />
-              {!sidebarCollapsed && <span>Sign in</span>}
+              <span className="dual-icon-cell">
+                <LogIn size={NAV_ICON_SIZE} strokeWidth={NAV_ICON_STROKE} />
+              </span>
+              <span className="dual-label-cell" aria-hidden={sidebarCollapsed}>
+                <span className="dual-nav-label">Sign in</span>
+              </span>
             </button>
           </SidebarTooltip>
-        </div>
-      )}
+        )}
+      </div>
 
       {!sidebarCollapsed && (
         <footer className="sidebar-footer">

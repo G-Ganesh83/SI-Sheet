@@ -1,20 +1,32 @@
-import React, { useState, useCallback } from "react";
+import React, { useState, useCallback, useMemo } from "react";
 import type { Problem, ProblemStatus } from "../../types/tracker";
 import { useTracker } from "../../context/useTracker";
 import { useAuth } from "../../context/useAuth";
 import { StatusBadge } from "../common/StatusBadge";
-import { RevisionCheckbox } from "../common/RevisionCheckbox";
+import { RevisionBookmark } from "../common/RevisionBookmark";
 import { NotesModal } from "../common/NotesPopover";
-import { ExternalLink, FileEdit, FileText, Pencil } from "lucide-react";
+import { ChevronDown, ChevronUp, ExternalLink, FileEdit, FileText, Pencil } from "lucide-react";
 import { EditProblemModal } from "../admin/EditProblemModal";
+import { SidebarTooltip } from "../common/SidebarTooltip";
 
 interface ProblemRowProps {
   problem: Problem;
   isTourTarget?: boolean;
+  isTopicsExpanded?: boolean;
+  onToggleTopics?: (problemId: string) => void;
+  prioritizedTopic?: string | null;
 }
 
-export const ProblemRow: React.FC<ProblemRowProps> = ({ problem, isTourTarget = false }) => {
+export const ProblemRow: React.FC<ProblemRowProps> = ({
+  problem,
+  isTourTarget = false,
+  isTopicsExpanded,
+  onToggleTopics,
+  prioritizedTopic,
+}) => {
   const {
+    activeTab,
+    filters,
     getProgress,
     updateStatus,
     toggleRevision,
@@ -28,8 +40,35 @@ export const ProblemRow: React.FC<ProblemRowProps> = ({ problem, isTourTarget = 
 
   const [isNotesOpen, setIsNotesOpen] = useState(false);
   const [isEditOpen, setIsEditOpen] = useState(false);
+  const [localTopicsExpanded, setLocalTopicsExpanded] = useState(false);
+  const topicsExpanded = isTopicsExpanded ?? localTopicsExpanded;
+  const handleToggleTopics = useCallback(() => {
+    if (onToggleTopics) {
+      onToggleTopics(problem.id);
+    } else {
+      setLocalTopicsExpanded((prev) => !prev);
+    }
+  }, [onToggleTopics, problem.id]);
+
   const progress = getProgress(problem.id);
   const hasNotes = Boolean(progress.notes && progress.notes.trim().length > 0);
+  const activeTopicFilter =
+    prioritizedTopic ??
+    (activeTab === "problems" && filters.topic !== "all" ? filters.topic : null);
+
+  const orderedTopics = useMemo(() => {
+    if (!activeTopicFilter || !problem.topics.includes(activeTopicFilter)) {
+      return problem.topics;
+    }
+    return [
+      activeTopicFilter,
+      ...problem.topics.filter((t) => t !== activeTopicFilter),
+    ];
+  }, [problem.topics, activeTopicFilter]);
+
+  const hiddenTopicCount = Math.max(0, orderedTopics.length - 2);
+  const visibleTopics =
+    topicsExpanded || hiddenTopicCount === 0 ? orderedTopics : orderedTopics.slice(0, 2);
 
   /** Wrap personal action handlers to prompt sign-in when anonymous */
   const requireAuth = useCallback(
@@ -44,23 +83,9 @@ export const ProblemRow: React.FC<ProblemRowProps> = ({ problem, isTourTarget = 
     [user, showAuthPrompt]
   );
 
-  const getPlatformClass = (platform: string) => {
-    switch (platform) {
-      case "LeetCode":
-        return "leetcode";
-      case "InterviewBit":
-        return "interviewbit";
-      case "HackerRank":
-        return "hackerrank";
-      case "Smart Interviews":
-      default:
-        return "smart";
-    }
-  };
-
   return (
     <>
-      <tr className="problem-row">
+      <tr className={`problem-row ${topicsExpanded ? "topics-expanded" : ""}`}>
         {/* Status Column */}
         <td className="cell-status" data-tour-id={isTourTarget ? "progress-controls" : undefined}>
           <StatusBadge
@@ -81,16 +106,14 @@ export const ProblemRow: React.FC<ProblemRowProps> = ({ problem, isTourTarget = 
             >
               {problem.title}
             </button>
-            <span className={`platform-badge ${getPlatformClass(problem.platform)}`}>
-              {problem.platform}
-            </span>
+            <span className="problem-platform-sub">{problem.platform}</span>
           </div>
         </td>
 
-        {/* Algorithmic Topics */}
+        {/* Algorithmic Topics (2 visible by default, inline expandable) */}
         <td className="cell-topics">
-          <div className="tags-container">
-            {problem.topics.map((t) => (
+          <div className={`tags-container ${topicsExpanded ? "is-expanded" : ""}`}>
+            {visibleTopics.map((t) => (
               <button
                 key={t}
                 type="button"
@@ -101,6 +124,31 @@ export const ProblemRow: React.FC<ProblemRowProps> = ({ problem, isTourTarget = 
                 {t}
               </button>
             ))}
+            {hiddenTopicCount > 0 && (
+              <button
+                type="button"
+                className="topic-expand-btn"
+                onClick={handleToggleTopics}
+                aria-expanded={topicsExpanded}
+                aria-label={
+                  topicsExpanded
+                    ? `Show fewer topics for ${problem.title}`
+                    : `Show ${hiddenTopicCount} more topic${hiddenTopicCount === 1 ? "" : "s"} for ${problem.title}`
+                }
+                title={
+                  topicsExpanded
+                    ? "Collapse topics"
+                    : `Show ${hiddenTopicCount} more: ${orderedTopics.slice(2).join(", ")}`
+                }
+              >
+                <span>{topicsExpanded ? "Less" : `+${hiddenTopicCount}`}</span>
+                {topicsExpanded ? (
+                  <ChevronUp size={11} aria-hidden="true" />
+                ) : (
+                  <ChevronDown size={11} aria-hidden="true" />
+                )}
+              </button>
+            )}
           </div>
         </td>
 
@@ -127,7 +175,7 @@ export const ProblemRow: React.FC<ProblemRowProps> = ({ problem, isTourTarget = 
 
         {/* Revision Toggle */}
         <td className="cell-revision" style={{ textAlign: "center" }}>
-          <RevisionCheckbox
+          <RevisionBookmark
             checked={progress.revision}
             onChange={requireAuth(() => toggleRevision(problem.id))}
             compact={true}
@@ -136,57 +184,58 @@ export const ProblemRow: React.FC<ProblemRowProps> = ({ problem, isTourTarget = 
 
         {/* Notes Action */}
         <td className="cell-notes" style={{ textAlign: "center" }}>
-          <button
-            type="button"
-            className={`btn-notes-compact ${hasNotes ? "has-notes" : ""}`}
-            onClick={() => {
-              if (!user) {
-                showAuthPrompt();
-                return;
-              }
-              setIsNotesOpen(true);
-            }}
-            title={hasNotes ? "Edit notes (Notes exist)" : "Add notes"}
-            aria-label={hasNotes ? `Edit notes for ${problem.title}` : `Add notes for ${problem.title}`}
+          <SidebarTooltip
+            label={hasNotes ? "Edit notes (saved)" : "Add notes"}
+            placement="top"
+            inline
           >
-            {hasNotes ? (
-              <>
-                <FileText size={12} className="notes-icon-active" />
-                <span className="notes-text">Notes</span>
-              </>
-            ) : (
-              <>
-                <FileEdit size={12} />
-                <span className="notes-text">Notes</span>
-              </>
-            )}
-          </button>
+            <button
+              type="button"
+              className={`btn-notes-icon ${hasNotes ? "has-notes" : ""}`}
+              onClick={() => {
+                if (!user) {
+                  showAuthPrompt();
+                  return;
+                }
+                setIsNotesOpen(true);
+              }}
+              aria-label={hasNotes ? `Edit notes for ${problem.title}` : `Add notes for ${problem.title}`}
+            >
+              {hasNotes ? (
+                <FileText size={14} aria-hidden="true" />
+              ) : (
+                <FileEdit size={14} aria-hidden="true" />
+              )}
+            </button>
+          </SidebarTooltip>
         </td>
 
         {/* External Link & Admin Edit */}
         <td className="cell-open" style={{ textAlign: "right" }}>
           <div style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
             {isAdmin && (
-              <button
-                type="button"
-                className="btn-icon"
-                onClick={() => setIsEditOpen(true)}
-                title={`Edit ${problem.title}`}
-                aria-label={`Edit ${problem.title}`}
-              >
-                <Pencil size={13} />
-              </button>
+              <SidebarTooltip label={`Edit ${problem.title}`} placement="top" inline>
+                <button
+                  type="button"
+                  className="btn-icon"
+                  onClick={() => setIsEditOpen(true)}
+                  aria-label={`Edit ${problem.title}`}
+                >
+                  <Pencil size={13} />
+                </button>
+              </SidebarTooltip>
             )}
-            <a
-              href={problem.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="btn-icon"
-              title={`Open problem on ${problem.platform} in new tab`}
-              aria-label={`Open ${problem.title} on ${problem.platform} (opens in new tab)`}
-            >
-              <ExternalLink size={13} />
-            </a>
+            <SidebarTooltip label={`Open on ${problem.platform}`} placement="top" inline>
+              <a
+                href={problem.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn-icon"
+                aria-label={`Open ${problem.title} on ${problem.platform} (opens in new tab)`}
+              >
+                <ExternalLink size={13} />
+              </a>
+            </SidebarTooltip>
           </div>
         </td>
       </tr>

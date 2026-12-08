@@ -20,6 +20,7 @@ import {
 } from "../../utils/contestUtils";
 import { CalendarMenu } from "./CalendarMenu";
 import { PlatformIcon } from "./PlatformIcon";
+import { SidebarTooltip } from "../common/SidebarTooltip";
 
 const MAX_DASHBOARD_CONTESTS = 4;
 
@@ -164,16 +165,17 @@ export const ContestPreview: React.FC<ContestPreviewProps> = (props) => {
           <div className="dash-contest-featured-actions">
             <CalendarMenu contest={contest} iconOnly />
             {safeUrl && (
-              <a
-                href={safeUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="btn-icon dash-icon-action"
-                title={`Open ${contest.title} on ${platformLabel}`}
-                aria-label={`Open ${contest.title} on ${platformLabel}`}
-              >
-                <ExternalLink size={13} aria-hidden="true" />
-              </a>
+              <SidebarTooltip label={`Open on ${platformLabel}`} placement="top" inline>
+                <a
+                  href={safeUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn-icon dash-icon-action"
+                  aria-label={`Open ${contest.title} on ${platformLabel}`}
+                >
+                  <ExternalLink size={13} aria-hidden="true" />
+                </a>
+              </SidebarTooltip>
             )}
           </div>
         </div>
@@ -299,16 +301,17 @@ export const ContestPreview: React.FC<ContestPreviewProps> = (props) => {
                     </div>
 
                     {safeUrl && (
-                      <a
-                        href={safeUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="btn-icon dash-agenda-ext"
-                        title={`Open ${contest.title} on ${platformLabel}`}
-                        aria-label={`Open ${contest.title} on ${platformLabel}`}
-                      >
-                        <ExternalLink size={13} aria-hidden="true" />
-                      </a>
+                      <SidebarTooltip label={`Open on ${platformLabel}`} placement="top" inline>
+                        <a
+                          href={safeUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="btn-icon dash-agenda-ext"
+                          aria-label={`Open ${contest.title} on ${platformLabel}`}
+                        >
+                          <ExternalLink size={13} aria-hidden="true" />
+                        </a>
+                      </SidebarTooltip>
                     )}
                   </li>
                 );

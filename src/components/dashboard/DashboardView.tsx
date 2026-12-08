@@ -19,9 +19,10 @@ import {
   selectDashboardPracticeProblems,
   selectDashboardTopics,
 } from "../../utils/dashboardUtils";
-import { RevisionCheckbox } from "../common/RevisionCheckbox";
+import { RevisionBookmark } from "../common/RevisionBookmark";
 import { StatusBadge } from "../common/StatusBadge";
 import { ContestPreview } from "../contests/ContestPreview";
+import { SidebarTooltip } from "../common/SidebarTooltip";
 
 export const DashboardView: React.FC = () => {
   const [openStatusProblemId, setOpenStatusProblemId] = useState<string | null>(null);
@@ -109,7 +110,6 @@ export const DashboardView: React.FC = () => {
           <div className="dash-header-row">
             <div className="dash-heading-stack">
               <h1 className="dash-page-title">Dashboard</h1>
-              <p className="dash-page-subtitle">Your coding workspace</p>
             </div>
 
             <div className="dash-header-actions">
@@ -334,24 +334,25 @@ export const DashboardView: React.FC = () => {
                               onClick={(e) => e.stopPropagation()}
                               style={{ display: "inline-flex" }}
                             >
-                              <RevisionCheckbox
+                              <RevisionBookmark
                                 checked={progress.revision}
                                 onChange={() => handleRevisionToggle(p.id)}
                                 compact={true}
                               />
                             </div>
                           )}
-                          <a
-                            href={p.url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="btn-icon dash-row-ext"
-                            onClick={(e) => e.stopPropagation()}
-                            title={`Open ${p.title} on ${p.platform}`}
-                            aria-label={`Open ${p.title} on ${p.platform}`}
-                          >
-                            <ExternalLink size={12} aria-hidden="true" />
-                          </a>
+                          <SidebarTooltip label={`Open on ${p.platform}`} placement="top" inline>
+                            <a
+                              href={p.url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="btn-icon dash-row-ext"
+                              onClick={(e) => e.stopPropagation()}
+                              aria-label={`Open ${p.title} on ${p.platform}`}
+                            >
+                              <ExternalLink size={12} aria-hidden="true" />
+                            </a>
+                          </SidebarTooltip>
                         </div>
                       </div>
                     );
@@ -439,17 +440,18 @@ export const DashboardView: React.FC = () => {
                           {p.topics[0] && (
                             <span className="dash-problem-topic">{p.topics[0]}</span>
                           )}
-                          <a
-                            href={p.url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="btn-icon dash-row-ext"
-                            onClick={(e) => e.stopPropagation()}
-                            title={`Open ${p.title} on ${p.platform}`}
-                            aria-label={`Open ${p.title} on ${p.platform}`}
-                          >
-                            <ExternalLink size={12} aria-hidden="true" />
-                          </a>
+                          <SidebarTooltip label={`Open on ${p.platform}`} placement="top" inline>
+                            <a
+                              href={p.url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="btn-icon dash-row-ext"
+                              onClick={(e) => e.stopPropagation()}
+                              aria-label={`Open ${p.title} on ${p.platform}`}
+                            >
+                              <ExternalLink size={12} aria-hidden="true" />
+                            </a>
+                          </SidebarTooltip>
                         </div>
                       </div>
                     );
