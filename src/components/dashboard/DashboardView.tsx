@@ -1,13 +1,10 @@
 import React, { useMemo, useState } from "react";
 import {
   ArrowRight,
-  BookOpen,
   ChevronRight,
   Circle,
   ExternalLink,
   LogIn,
-  RotateCcw,
-  Tags,
 } from "lucide-react";
 import { useAuth } from "../../context/useAuth";
 import { useTracker } from "../../context/useTracker";
@@ -99,41 +96,47 @@ export const DashboardView: React.FC = () => {
     toggleRevision(problemId);
   };
 
-  const upcomingContestSublabel =
-    contestStore.loading && contestStore.contests.length === 0
-      ? "Syncing schedule"
-      : contestBreakdown.liveCount > 0
-        ? `${contestBreakdown.liveCount} live now · IST`
-        : "This week · IST";
-
-  const upcomingContestMetricValue =
-    contestStore.loading && contestStore.contests.length === 0
-      ? "—"
-      : String(contestBreakdown.upcomingCount);
+  const isContestLoading = contestStore.loading && contestStore.contests.length === 0;
+  const upcomingContestMetricValue = isContestLoading
+    ? "—"
+    : String(contestBreakdown.upcomingCount);
 
   return (
     <div className="view-container">
       <div className="dashboard-content-shell">
-        {/* Compact Command Header */}
-        <header className="view-header dash-header">
-          <div className="view-title-row">
+        {/* Top Command Header */}
+        <header className="dash-header">
+          <div className="dash-header-row">
             <div className="dash-heading-stack">
-              <h1 className="view-title">Dashboard</h1>
-              <p className="view-subtitle">Your coding workspace</p>
+              <h1 className="dash-page-title">Dashboard</h1>
+              <p className="dash-page-subtitle">Your coding workspace</p>
             </div>
-            <button
-              type="button"
-              className="btn-secondary"
-              onClick={() => setActiveTab("problems")}
-            >
-              <span>Browse Problems</span>
-              <ArrowRight size={13} aria-hidden="true" />
-            </button>
+
+            <div className="dash-header-actions">
+              {!user && (
+                <button
+                  type="button"
+                  className="dash-signin-btn"
+                  onClick={() => void signInWithGoogle()}
+                >
+                  <LogIn size={13} aria-hidden="true" />
+                  <span>Sign in</span>
+                </button>
+              )}
+              <button
+                type="button"
+                className="btn-secondary dash-browse-btn"
+                onClick={() => setActiveTab("problems")}
+              >
+                <span>Browse Problems</span>
+                <ArrowRight size={13} aria-hidden="true" />
+              </button>
+            </div>
           </div>
         </header>
 
-        {/* Level 1: Compact Overview Metrics Strip */}
-        <section className="dash-metrics-container" aria-label="Workspace metrics">
+        {/* Level 1: Open Overview Metrics Strip (Thin Vertical Dividers, No Boxed Card) */}
+        <section className="dash-metrics-band" aria-label="Workspace overview metrics">
           <div className="dash-metrics-strip">
             {user ? (
               <>
@@ -144,105 +147,94 @@ export const DashboardView: React.FC = () => {
                       {completedCount}
                       <span className="dash-metric-denom"> / {totalProblems}</span>
                     </span>
+                    {inProgressCount > 0 && (
+                      <span className="dash-metric-aside">{inProgressCount} active</span>
+                    )}
                   </div>
-                  <span className="dash-metric-sub">{inProgressCount} in progress</span>
                 </div>
 
                 <div className="dash-metric-cell">
                   <span className="dash-metric-label">Completion</span>
                   <div className="dash-metric-value-row">
                     <span className="dash-metric-value">{completionPercentage}%</span>
-                  </div>
-                  <div
-                    className="dash-metric-progress-track"
-                    role="progressbar"
-                    aria-valuenow={completionPercentage}
-                    aria-valuemin={0}
-                    aria-valuemax={100}
-                    aria-label="Overall problem completion"
-                  >
                     <div
-                      className="dash-metric-progress-fill"
-                      style={{ width: `${completionPercentage}%` }}
-                    />
+                      className="dash-metric-progress-track"
+                      role="progressbar"
+                      aria-valuenow={completionPercentage}
+                      aria-valuemin={0}
+                      aria-valuemax={100}
+                      aria-label="Overall problem completion"
+                    >
+                      <div
+                        className="dash-metric-progress-fill"
+                        style={{ width: `${completionPercentage}%` }}
+                      />
+                    </div>
                   </div>
                 </div>
 
                 <div className="dash-metric-cell">
-                  <span className="dash-metric-label">Revision Queue</span>
+                  <span className="dash-metric-label">Revision queue</span>
                   <div className="dash-metric-value-row">
                     <span className="dash-metric-value">{revisionCount}</span>
                   </div>
-                  <span className="dash-metric-sub">
-                    {revisionCount === 1 ? "Flagged problem" : "Flagged problems"}
-                  </span>
                 </div>
 
                 <div className="dash-metric-cell">
-                  <span className="dash-metric-label">Upcoming Contests</span>
+                  <span className="dash-metric-label">Upcoming contests</span>
                   <div className="dash-metric-value-row">
                     <span className="dash-metric-value">{upcomingContestMetricValue}</span>
+                    {!isContestLoading && contestBreakdown.liveCount > 0 && (
+                      <span className="dash-metric-live-note">
+                        <span className="contest-live-dot" aria-hidden="true" />
+                        <span>{contestBreakdown.liveCount} live</span>
+                      </span>
+                    )}
                   </div>
-                  <span className="dash-metric-sub">{upcomingContestSublabel}</span>
                 </div>
               </>
             ) : (
               <>
                 <div className="dash-metric-cell">
-                  <span className="dash-metric-label">Total Problems</span>
+                  <span className="dash-metric-label">Problems</span>
                   <div className="dash-metric-value-row">
                     <span className="dash-metric-value">{totalProblems}</span>
                   </div>
-                  <span className="dash-metric-sub">Curated catalog</span>
                 </div>
 
                 <div className="dash-metric-cell">
-                  <span className="dash-metric-label">Available Topics</span>
+                  <span className="dash-metric-label">Topics</span>
                   <div className="dash-metric-value-row">
                     <span className="dash-metric-value">{allTopics.length}</span>
                   </div>
-                  <span className="dash-metric-sub">DSA categories</span>
                 </div>
 
                 <div className="dash-metric-cell">
-                  <span className="dash-metric-label">Lab Sessions</span>
+                  <span className="dash-metric-label">Lab sessions</span>
                   <div className="dash-metric-value-row">
                     <span className="dash-metric-value">{allLabDates.length}</span>
                   </div>
-                  <span className="dash-metric-sub">Assigned sets</span>
                 </div>
 
                 <div className="dash-metric-cell">
-                  <span className="dash-metric-label">Upcoming Contests</span>
+                  <span className="dash-metric-label">Upcoming contests</span>
                   <div className="dash-metric-value-row">
                     <span className="dash-metric-value">{upcomingContestMetricValue}</span>
+                    {!isContestLoading && contestBreakdown.liveCount > 0 && (
+                      <span className="dash-metric-live-note">
+                        <span className="contest-live-dot" aria-hidden="true" />
+                        <span>{contestBreakdown.liveCount} live</span>
+                      </span>
+                    )}
                   </div>
-                  <span className="dash-metric-sub">{upcomingContestSublabel}</span>
                 </div>
               </>
             )}
           </div>
-
-          {!user && (
-            <div className="dash-auth-bar">
-              <span className="dash-auth-bar-text">
-                Sign in with Google to track solved problems, personal notes, and revisions.
-              </span>
-              <button
-                type="button"
-                className="btn-secondary dash-auth-btn"
-                onClick={() => void signInWithGoogle()}
-              >
-                <LogIn size={12} aria-hidden="true" />
-                <span>Sign in</span>
-              </button>
-            </div>
-          )}
         </section>
 
-        {/* Level 2: Asymmetric Two-Column Workspace Grid */}
+        {/* Level 2: Asymmetric Workspace Grid — Focal Contest Panel (Left) + Open Practice & Revision (Right) */}
         <div className="dash-workspace-grid">
-          {/* Left Column (~58%): Weekly Contests */}
           <div className="dash-primary-col">
             <ContestPreview
               contests={contestStore.contests}
@@ -254,21 +246,15 @@ export const DashboardView: React.FC = () => {
             />
           </div>
 
-          {/* Right Column (~42%): Practice & Revision Queue */}
           <div className="dash-secondary-col">
-            {/* Practice Panel */}
+            {/* Open Practice List */}
             <section
-              className="dashboard-section dash-list-section"
+              className="dash-open-section"
               aria-labelledby="dash-practice-heading"
             >
-              <div className="section-title-row">
-                <h2 className="section-title" id="dash-practice-heading">
-                  <BookOpen
-                    size={14}
-                    style={{ color: "var(--text-muted)" }}
-                    aria-hidden="true"
-                  />
-                  <span>{user ? "Continue practicing" : "Suggested to start"}</span>
+              <div className="dash-open-header">
+                <h2 className="dash-open-title" id="dash-practice-heading">
+                  {user ? "Continue practicing" : "Suggested to start"}
                 </h2>
                 <button
                   type="button"
@@ -324,7 +310,7 @@ export const DashboardView: React.FC = () => {
                             </div>
                           ) : (
                             <Circle
-                              size={12}
+                              size={11}
                               className="dash-anon-bullet"
                               aria-hidden="true"
                             />
@@ -378,20 +364,15 @@ export const DashboardView: React.FC = () => {
               )}
             </section>
 
-            {/* Revision Queue Panel */}
+            {/* Open Revision Queue */}
             <section
-              className="dashboard-section dash-list-section"
+              className="dash-open-section"
               aria-labelledby="dash-revision-heading"
             >
-              <div className="section-title-row">
-                <div className="dash-section-heading-group">
-                  <h2 className="section-title" id="dash-revision-heading">
-                    <RotateCcw
-                      size={14}
-                      style={{ color: "var(--text-muted)" }}
-                      aria-hidden="true"
-                    />
-                    <span>Revision queue</span>
+              <div className="dash-open-header">
+                <div className="dash-open-title-group">
+                  <h2 className="dash-open-title" id="dash-revision-heading">
+                    Revision queue
                   </h2>
                   {user && (
                     <span className="section-count-badge">{revisionCount}</span>
@@ -471,8 +452,8 @@ export const DashboardView: React.FC = () => {
                 <div className="dash-compact-empty">
                   <span>
                     {user
-                      ? "No problems flagged yet. Bookmark tricky problems from any row to review them here."
-                      : "Sign in to bookmark tricky problems and keep a targeted revision queue."}
+                      ? "No problems flagged yet. Bookmark any problem to review it here."
+                      : "Sign in to bookmark tricky problems for targeted interview review."}
                   </span>
                 </div>
               )}
@@ -480,22 +461,21 @@ export const DashboardView: React.FC = () => {
           </div>
         </div>
 
-        {/* Level 3: Compact Topic Overview */}
+        {/* Level 3: Open Structured Topics Overview */}
         <section
-          className="dashboard-section dash-topics-section"
+          className="dash-topics-band"
           aria-labelledby="dash-topics-heading"
         >
-          <div className="section-title-row">
-            <h2 className="section-title" id="dash-topics-heading">
-              <Tags size={14} style={{ color: "var(--text-muted)" }} aria-hidden="true" />
-              <span>Topics overview</span>
+          <div className="dash-topics-header">
+            <h2 className="dash-topics-title" id="dash-topics-heading">
+              Topics overview
             </h2>
             <button
               type="button"
               className="section-action"
               onClick={() => setActiveTab("topics")}
             >
-              <span>Explore All Topics ({topicStats.length})</span>
+              <span>Explore all {topicStats.length} topics</span>
               <ArrowRight size={12} aria-hidden="true" />
             </button>
           </div>

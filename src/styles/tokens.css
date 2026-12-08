@@ -48,7 +48,11 @@
   --border-subtle: #242428;
   --border-default: #2e2e33;
   --border-strong: #46464e;
-  --border-emphasis: #d4d4d8;
+  --border-emphasis: #737373;
+  --nav-active-bg: rgba(255, 255, 255, 0.065);
+  --cta-contrast-bg: #f4f4f5;
+  --cta-contrast-bg-hover: #e4e4e7;
+  --cta-contrast-text: #0a0a0b;
 
   --text-primary: #f4f4f5;
   --text-secondary: #a1a1aa;
@@ -89,14 +93,15 @@
   --platform-border: #27272a;
 
   /* Tactile App Icon Tile Surfaces (Dark) */
-  --tile-bg-top: #1d1d21;
-  --tile-bg-bottom: #141417;
-  --tile-border: #2c2c32;
-  --tile-inner-highlight: rgba(255, 255, 255, 0.08);
-  --tile-shadow: 0 1px 2px rgba(0, 0, 0, 0.45), 0 1px 1px rgba(0, 0, 0, 0.25);
-  --lc-bar-color: #d4d4d8;
-  --lc-accent-color: #9ca3af;
-  --cc-brand-color: #d49b6a;
+  --tile-bg-top: #232329;
+  --tile-bg-bottom: #16161b;
+  --tile-rim-top: rgba(255, 255, 255, 0.14);
+  --tile-rim-mid: rgba(255, 255, 255, 0.05);
+  --tile-rim-bottom: rgba(0, 0, 0, 0.45);
+  --tile-mark-shadow-opacity: 0.38;
+  --lc-bar-fill: #d4d4d8;
+  --cc-fill-top: #dcb086;
+  --cc-fill-bottom: #b67d4f;
 
   /* Restrained Elevation */
   --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.25);
@@ -122,12 +127,16 @@
   --border-subtle: #e5e5e5;
   --border-default: #d4d4d8;
   --border-strong: #a3a3a3;
-  --border-emphasis: #171717;
+  --border-emphasis: #262626;
+  --nav-active-bg: rgba(0, 0, 0, 0.055);
+  --cta-contrast-bg: #171717;
+  --cta-contrast-bg-hover: #262626;
+  --cta-contrast-text: #ffffff;
 
   --text-primary: #171717;
   --text-secondary: #525252;
-  --text-muted: #737373;
-  --text-faint: #a3a3a3;
+  --text-muted: #666666;
+  --text-faint: #9ca3af;
 
   --accent: #dc2626;
   --accent-hover: #b91c1c;
@@ -161,13 +170,14 @@
 
   /* Tactile App Icon Tile Surfaces (Light) */
   --tile-bg-top: #ffffff;
-  --tile-bg-bottom: #f6f6f8;
-  --tile-border: #e2e2e6;
-  --tile-inner-highlight: rgba(255, 255, 255, 0.95);
-  --tile-shadow: 0 1px 2px rgba(0, 0, 0, 0.06), 0 0 0 0.5px rgba(0, 0, 0, 0.02);
-  --lc-bar-color: #3f3f46;
-  --lc-accent-color: #52525b;
-  --cc-brand-color: #7c4a21;
+  --tile-bg-bottom: #f3f4f6;
+  --tile-rim-top: rgba(255, 255, 255, 0.95);
+  --tile-rim-mid: rgba(0, 0, 0, 0.08);
+  --tile-rim-bottom: rgba(0, 0, 0, 0.14);
+  --tile-mark-shadow-opacity: 0.12;
+  --lc-bar-fill: #171717;
+  --cc-fill-top: #6d4f3d;
+  --cc-fill-bottom: #4b3527;
 
   --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.03);
   --shadow-md: 0 3px 8px -1px rgba(0, 0, 0, 0.05), 0 1px 3px 0 rgba(0, 0, 0, 0.03);

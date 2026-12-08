@@ -349,13 +349,13 @@ export function formatCompactContestScheduleIst(startsAt: string, nowMs = Date.n
   return `${istMonthDayFormatter.format(startDate)}, ${timePart}`;
 }
 
-export function formatContestCountdown(
+export function getContestCountdownParts(
   contest: Pick<Contest, "starts_at" | "ends_at" | "is_cancelled">,
   nowMs = Date.now()
-): string {
+): { label: string | null; value: string } {
   const status = getContestStatus(contest, nowMs);
-  if (status === "cancelled") return "Cancelled";
-  if (status === "completed") return "Completed";
+  if (status === "cancelled") return { label: null, value: "Cancelled" };
+  if (status === "completed") return { label: null, value: "Completed" };
 
   const targetMs = status === "live" ? Date.parse(contest.ends_at) : Date.parse(contest.starts_at);
   const diffMs = Math.max(0, targetMs - nowMs);
@@ -364,18 +364,34 @@ export function formatContestCountdown(
   const hours = Math.floor((totalMinutes % (60 * 24)) / 60);
   const minutes = totalMinutes % 60;
 
-  const prefix = status === "live" ? "Ends in" : "Starts in";
+  const label = status === "live" ? "Ends in" : "Starts in";
 
   if (totalMinutes < 1) {
-    return status === "live" ? "Ends <1m" : "Starting now";
+    return status === "live"
+      ? { label: "Ends in", value: "<1m" }
+      : { label: "Starts", value: "now" };
   }
   if (days >= 1) {
-    return hours > 0 ? `${prefix} ${days}d ${hours}h` : `${prefix} ${days}d`;
+    return { label, value: hours > 0 ? `${days}d ${hours}h` : `${days}d` };
   }
   if (hours >= 1) {
-    return minutes > 0 ? `${prefix} ${hours}h ${minutes}m` : `${prefix} ${hours}h`;
+    return { label, value: minutes > 0 ? `${hours}h ${minutes}m` : `${hours}h` };
   }
-  return `${prefix} ${minutes}m`;
+  return { label, value: `${minutes}m` };
+}
+
+export function formatContestCountdown(
+  contest: Pick<Contest, "starts_at" | "ends_at" | "is_cancelled">,
+  nowMs = Date.now()
+): string {
+  const status = getContestStatus(contest, nowMs);
+  if (status === "cancelled") return "Cancelled";
+  if (status === "completed") return "Completed";
+
+  const { label, value } = getContestCountdownParts(contest, nowMs);
+  if (label === "Starts" && value === "now") return "Starting now";
+  if (label === "Ends in" && value === "<1m") return "Ends <1m";
+  return label ? `${label} ${value}` : value;
 }
 
 export function formatContestDuration(durationSeconds: number): string {

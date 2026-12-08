@@ -11,6 +11,7 @@ import {
   formatContestDateTimeIst,
   formatContestDuration,
   formatFreshnessRelative,
+  getContestCountdownParts,
   getContestStatus,
   getIstWeekRange,
   pickDashboardPreviewContests,
@@ -71,7 +72,7 @@ export const ContestPreview: React.FC<ContestPreviewProps> = (props) => {
   const renderFeaturedContest = (contest: Contest) => {
     const status = getContestStatus(contest, nowMs);
     const category = classifyContestCategory(contest, nowMs);
-    const countdown = formatContestCountdown(contest, nowMs);
+    const countdownParts = getContestCountdownParts(contest, nowMs);
     const duration = formatContestDuration(contest.duration_seconds);
     const schedule = formatContestDateTimeIst(contest.starts_at);
     const safeUrl = sanitizeExternalContestUrl(contest.contest_url, contest.platform);
@@ -86,7 +87,9 @@ export const ContestPreview: React.FC<ContestPreviewProps> = (props) => {
 
     return (
       <div className="dash-contest-featured">
-        <PlatformIcon platform={contest.platform} size="featured" />
+        <div className="dash-contest-featured-left">
+          <PlatformIcon platform={contest.platform} size="featured" />
+        </div>
 
         <div className="dash-contest-featured-main">
           <div className="dash-contest-featured-label-row">
@@ -133,9 +136,20 @@ export const ContestPreview: React.FC<ContestPreviewProps> = (props) => {
 
           <div className="dash-contest-featured-meta">
             <span className="dash-contest-meta-datum">{schedule}</span>
+            <span className="dash-contest-meta-dot" aria-hidden="true">
+              ·
+            </span>
             <span className="dash-contest-meta-duration">{duration}</span>
+          </div>
+        </div>
+
+        <div className="dash-contest-featured-right">
+          <div className="dash-contest-countdown-block">
+            {countdownParts.label && (
+              <span className="dash-contest-countdown-label">{countdownParts.label}</span>
+            )}
             <span
-              className={`dash-contest-countdown ${
+              className={`dash-contest-countdown-value ${
                 status === "live"
                   ? "is-live"
                   : status === "starting_soon"
@@ -143,25 +157,25 @@ export const ContestPreview: React.FC<ContestPreviewProps> = (props) => {
                     : ""
               }`}
             >
-              {countdown}
+              {countdownParts.value}
             </span>
           </div>
-        </div>
 
-        <div className="dash-contest-featured-actions">
-          <CalendarMenu contest={contest} iconOnly />
-          {safeUrl && (
-            <a
-              href={safeUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="btn-icon dash-icon-action"
-              title={`Open ${contest.title} on ${platformLabel}`}
-              aria-label={`Open ${contest.title} on ${platformLabel}`}
-            >
-              <ExternalLink size={13} aria-hidden="true" />
-            </a>
-          )}
+          <div className="dash-contest-featured-actions">
+            <CalendarMenu contest={contest} iconOnly />
+            {safeUrl && (
+              <a
+                href={safeUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn-icon dash-icon-action"
+                title={`Open ${contest.title} on ${platformLabel}`}
+                aria-label={`Open ${contest.title} on ${platformLabel}`}
+              >
+                <ExternalLink size={13} aria-hidden="true" />
+              </a>
+            )}
+          </div>
         </div>
       </div>
     );
@@ -350,7 +364,7 @@ export const ContestPreview: React.FC<ContestPreviewProps> = (props) => {
             className="section-action"
             onClick={() => setActiveTab("contests")}
           >
-            <span>View all ({totalActiveCount})</span>
+            <span>+{totalActiveCount - MAX_DASHBOARD_CONTESTS} more this week</span>
             <ArrowRight size={12} aria-hidden="true" />
           </button>
         )}

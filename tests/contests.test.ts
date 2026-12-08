@@ -14,6 +14,7 @@ import {
   doesContestOverlapRange,
   formatContestCountdown,
   formatContestDuration,
+  getContestCountdownParts,
   getContestStatus,
   getIstDateParts,
   getIstWeekRange,
@@ -268,16 +269,19 @@ runTest("getContestStatus & countdown transitions accurately across live, starti
   const tUpcoming = Date.parse("2026-12-10T08:00:00.000Z");
   assert.equal(getContestStatus(contest, tUpcoming), "upcoming");
   assert.equal(formatContestCountdown(contest, tUpcoming), "Starts in 2h");
+  assert.deepEqual(getContestCountdownParts(contest, tUpcoming), { label: "Starts in", value: "2h" });
 
   // 35m before -> starting_soon
   const tSoon = Date.parse("2026-12-10T09:25:00.000Z");
   assert.equal(getContestStatus(contest, tSoon), "starting_soon");
   assert.equal(formatContestCountdown(contest, tSoon), "Starts in 35m");
+  assert.deepEqual(getContestCountdownParts(contest, tSoon), { label: "Starts in", value: "35m" });
 
   // 45m after start -> live
   const tLive = Date.parse("2026-12-10T10:45:00.000Z");
   assert.equal(getContestStatus(contest, tLive), "live");
   assert.equal(formatContestCountdown(contest, tLive), "Ends in 1h 15m");
+  assert.deepEqual(getContestCountdownParts(contest, tLive), { label: "Ends in", value: "1h 15m" });
 
   // At end -> completed
   const tDone = Date.parse("2026-12-10T12:00:00.000Z");
