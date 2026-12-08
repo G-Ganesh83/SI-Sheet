@@ -12,7 +12,7 @@ interface TourStep {
   targetSelector: string;
 }
 
-const TOUR_STEPS: TourStep[] = [
+const AUTO_TOUR_STEPS: TourStep[] = [
   {
     id: "sign-in",
     title: "Sign in",
@@ -37,6 +37,17 @@ const TOUR_STEPS: TourStep[] = [
     description: "Mark problems as solved, save notes and plan revisions after signing in.",
     targetSelector: '[data-tour-id="progress-controls"]',
   },
+];
+
+const MANUAL_TOUR_STEPS: TourStep[] = [
+  ...AUTO_TOUR_STEPS.slice(0, 3),
+  {
+    id: "contests",
+    title: "Contests",
+    description: "Discover upcoming coding contests and plan your competitive programming practice.",
+    targetSelector: '[data-tour-id="nav-contests"]',
+  },
+  AUTO_TOUR_STEPS[3],
 ];
 
 interface RectBox {
@@ -131,9 +142,10 @@ export const GuidedTour: React.FC<GuidedTourProps> = ({ ready }) => {
     }
   }, []);
 
-  const currentStep = TOUR_STEPS[stepIndex];
+  const activeSteps = isManualReplay ? MANUAL_TOUR_STEPS : AUTO_TOUR_STEPS;
+  const currentStep = activeSteps[stepIndex];
   const isFirst = stepIndex === 0;
-  const isLast = stepIndex === TOUR_STEPS.length - 1;
+  const isLast = stepIndex === activeSteps.length - 1;
 
   const measureTarget = useCallback(() => {
     if (!isOpen || !currentStep) return;
@@ -239,7 +251,7 @@ export const GuidedTour: React.FC<GuidedTourProps> = ({ ready }) => {
         if (isLast) {
           closeTour("completed");
         } else {
-          setStepIndex((i) => Math.min(TOUR_STEPS.length - 1, i + 1));
+          setStepIndex((i) => Math.min(activeSteps.length - 1, i + 1));
         }
       } else if (e.key === "ArrowLeft" && !isFirst) {
         e.preventDefault();
@@ -249,7 +261,7 @@ export const GuidedTour: React.FC<GuidedTourProps> = ({ ready }) => {
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isOpen, isFirst, isLast, closeTour]);
+  }, [isOpen, isFirst, isLast, closeTour, activeSteps.length]);
 
   if (!isOpen || !currentStep) return null;
 
@@ -293,7 +305,7 @@ export const GuidedTour: React.FC<GuidedTourProps> = ({ ready }) => {
       >
         <div className="tour-tooltip-header">
           <span className="tour-step-indicator">
-            {stepIndex + 1} / {TOUR_STEPS.length}
+            {stepIndex + 1} / {activeSteps.length}
           </span>
           <button
             type="button"
@@ -343,7 +355,7 @@ export const GuidedTour: React.FC<GuidedTourProps> = ({ ready }) => {
                 if (isLast) {
                   closeTour("completed");
                 } else {
-                  setStepIndex((i) => Math.min(TOUR_STEPS.length - 1, i + 1));
+                  setStepIndex((i) => Math.min(activeSteps.length - 1, i + 1));
                 }
               }}
             >

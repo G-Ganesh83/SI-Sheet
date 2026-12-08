@@ -1,9 +1,11 @@
+import type { Contest, ContestSyncStatus } from "../types/contest";
 import type { FilterState, ImportHistoryEntry, Problem } from "../types/tracker";
 
 export const STORAGE_KEYS = {
   PREFS: "si-sheet:prefs:v1",
   ONBOARDING: "si-sheet:onboarding:v1",
   CATALOG_CACHE: "si-sheet:catalog-cache:v1",
+  CONTEST_CACHE: "si-sheet:contest-cache:v1",
   IMPORT_HISTORY: "si-sheet:import-history:v1",
   NAV_SESSION: "si-sheet:nav-session:v1",
   LEGACY_THEME: "si-sheet:theme",
@@ -275,6 +277,51 @@ export function savePublicCatalogCache(problems: Problem[], fetchedAt = Date.now
     fetchedAt,
     problems,
   } satisfies PublicCatalogCache);
+}
+
+export interface PublicContestCache {
+  version: 1;
+  fetchedAt: number;
+  contests: Contest[];
+  syncStatus: ContestSyncStatus | null;
+}
+
+export function loadContestCache(): PublicContestCache | null {
+  const parsed = safeReadJson<Partial<PublicContestCache>>("local", STORAGE_KEYS.CONTEST_CACHE);
+  if (
+    parsed &&
+    parsed.version === 1 &&
+    typeof parsed.fetchedAt === "number" &&
+    Array.isArray(parsed.contests)
+  ) {
+    const validContests = parsed.contests.filter(
+      (item): item is Contest =>
+        Boolean(item) &&
+        typeof item === "object" &&
+        typeof item.id === "string" &&
+        typeof item.title === "string" &&
+        typeof item.contest_url === "string" &&
+        typeof item.starts_at === "string" &&
+        typeof item.ends_at === "string" &&
+        (item.platform === "leetcode" || item.platform === "codechef" || item.platform === "codeforces")
+    );
+    return {
+      version: 1,
+      fetchedAt: parsed.fetchedAt,
+      contests: validContests,
+      syncStatus: parsed.syncStatus ?? null,
+    };
+  }
+  return null;
+}
+
+export function saveContestCache(contests: Contest[], syncStatus: ContestSyncStatus | null, fetchedAt = Date.now()): void {
+  safeWriteJson("local", STORAGE_KEYS.CONTEST_CACHE, {
+    version: 1,
+    fetchedAt,
+    contests,
+    syncStatus,
+  } satisfies PublicContestCache);
 }
 
 export function clearPublicCatalogCache(): void {

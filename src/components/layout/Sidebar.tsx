@@ -7,6 +7,7 @@ import {
   Code2,
   Tags,
   Calendar,
+  CalendarClock,
   RotateCcw,
   Sun,
   Moon,
@@ -143,6 +144,15 @@ export const Sidebar: React.FC<SidebarProps> = ({ onRequestSignOut }) => {
           icon: <RotateCcw size={16} />,
           badge: revisionCount > 0 ? revisionCount : undefined,
         })}
+
+        {renderNavItem(
+          {
+            id: "contests",
+            label: "Contests",
+            icon: <CalendarClock size={16} />,
+          },
+          "nav-contests"
+        )}
 
         {isAdmin && (
           <div className="sidebar-admin-section">

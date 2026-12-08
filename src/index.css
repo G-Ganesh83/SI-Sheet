@@ -41,3 +41,6 @@
 
 /* 12. Admin Dashboard, KPI Grid, Admin Tables & Admin Responsive */
 @import "./styles/admin.css";
+
+/* 13. Contest Calendar & Dashboard Preview */
+@import "./styles/contests.css";

@@ -24,7 +24,16 @@ export interface UserProgressStore {
   theme: "dark" | "light";
 }
 
-export type ViewTab = "dashboard" | "problems" | "topics" | "labs" | "revision" | "import" | "users" | "footer-clicks";
+export type ViewTab =
+  | "dashboard"
+  | "problems"
+  | "topics"
+  | "labs"
+  | "revision"
+  | "contests"
+  | "import"
+  | "users"
+  | "footer-clicks";
 
 export interface FilterState {
   search: string;

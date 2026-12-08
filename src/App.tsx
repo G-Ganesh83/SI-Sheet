@@ -10,6 +10,7 @@ import { ProblemsView } from "./components/problems/ProblemsView";
 import { TopicsView } from "./components/topics/TopicsView";
 import { LabsView } from "./components/labs/LabsView";
 import { RevisionView } from "./components/revision/RevisionView";
+import { ContestsView } from "./components/contests/ContestsView";
 import { ImportView } from "./components/import/ImportView";
 import { UsersView } from "./components/admin/UsersView";
 import { FooterClicksView } from "./components/admin/FooterClicksView";
@@ -30,6 +31,8 @@ const AppContent: React.FC = () => {
         return <LabsView />;
       case "revision":
         return <RevisionView />;
+      case "contests":
+        return <ContestsView />;
       case "import":
         return <ImportView />;
       case "users":

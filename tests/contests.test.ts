@@ -1,0 +1,362 @@
+import assert from "node:assert/strict";
+import {
+  buildClistResourceMap,
+  constantTimeEqual,
+  normalizeClistContest,
+  normalizeClistContestBatch,
+  normalizeUtcIsoTimestamp,
+  sanitizeSyncError,
+} from "../supabase/functions/sync-contests/clist.ts";
+import {
+  buildGoogleCalendarUrl,
+  buildIcsContent,
+  doesContestOverlapRange,
+  formatContestCountdown,
+  formatContestDuration,
+  getContestStatus,
+  getIstDateParts,
+  getIstWeekRange,
+  getWeekOffsetFromIsoDate,
+  pickDashboardPreviewContests,
+  sanitizeExternalContestUrl,
+  splitAndSortWeekContests,
+} from "../src/utils/contestUtils.ts";
+import {
+  buildUrlForRoute,
+  createInitialFilters,
+  getPathForTab,
+  getTabForPath,
+  parseRouteFromLocation,
+} from "../src/utils/routing.ts";
+import type { Contest } from "../src/types/contest.ts";
+
+let passed = 0;
+let failed = 0;
+
+function runTest(name: string, fn: () => void): void {
+  try {
+    fn();
+    passed += 1;
+    console.log(`PASS: ${name}`);
+  } catch (err) {
+    failed += 1;
+    console.error(`FAIL: ${name}`);
+    console.error(err);
+  }
+}
+
+function makeContest(overrides: Partial<Contest> = {}): Contest {
+  return {
+    id: "11111111-1111-1111-1111-111111111111",
+    source: "clist",
+    external_id: "99001",
+    platform: "codeforces",
+    title: "Codeforces Round 999 (Div. 2)",
+    contest_url: "https://codeforces.com/contests/99001",
+    starts_at: "2026-12-10T14:35:00.000Z",
+    ends_at: "2026-12-10T16:35:00.000Z",
+    duration_seconds: 7200,
+    is_cancelled: false,
+    updated_at: "2026-12-08T04:00:00.000Z",
+    ...overrides,
+  };
+}
+
+// --- 1. CLIST Sync & Normalization Tests ---
+runTest("normalizeUtcIsoTimestamp handles naive CLIST timestamps as UTC", () => {
+  assert.equal(normalizeUtcIsoTimestamp("2026-12-13T02:30:00"), "2026-12-13T02:30:00.000Z");
+  assert.equal(normalizeUtcIsoTimestamp("2026-12-13 02:30:00"), "2026-12-13T02:30:00.000Z");
+  assert.equal(normalizeUtcIsoTimestamp("2026-12-13T08:00:00+05:30"), "2026-12-13T02:30:00.000Z");
+  assert.equal(normalizeUtcIsoTimestamp("invalid-date"), null);
+});
+
+runTest("buildClistResourceMap resolves supported platforms only", () => {
+  const map = buildClistResourceMap([
+    { id: 1, name: "codeforces.com" },
+    { id: 2, name: "codechef.com" },
+    { id: 93, name: "atcoder.jp" },
+    { id: 102, name: "leetcode.com" },
+  ]);
+  assert.deepEqual(map, { codeforces: 1, codechef: 2, leetcode: 102 });
+});
+
+runTest("normalizeClistContest validates URL domains, computes end from duration, and preserves clean fields", () => {
+  const resourceMap = { codeforces: 1, codechef: 2, leetcode: 102 };
+  const valid = normalizeClistContest(
+    {
+      id: 55123,
+      event: "  Weekly   Contest   480  ",
+      resource: "leetcode.com",
+      resource_id: 102,
+      start: "2026-12-13T02:30:00",
+      duration: 5400,
+      href: "https://leetcode.com/contest/weekly-contest-480",
+      cancelled: false,
+    },
+    resourceMap
+  );
+  assert.ok(valid);
+  assert.equal(valid.platform, "leetcode");
+  assert.equal(valid.title, "Weekly Contest 480");
+  assert.equal(valid.starts_at, "2026-12-13T02:30:00.000Z");
+  assert.equal(valid.ends_at, "2026-12-13T04:00:00.000Z");
+  assert.equal(valid.duration_seconds, 5400);
+  assert.equal(valid.is_cancelled, false);
+
+  // Upgrades http -> https only when host is allowlisted
+  const upgraded = normalizeClistContest({
+    id: 55124,
+    event: "Codeforces Global Round",
+    resource: "codeforces.com",
+    start: "2026-12-12T14:35:00",
+    end: "2026-12-12T17:05:00",
+    href: "http://codeforces.com/contests/2000",
+  });
+  assert.equal(upgraded?.contest_url, "https://codeforces.com/contests/2000");
+
+  // Rejects unapproved domain, javascript URL, unsupported platform, inverted range
+  assert.equal(
+    normalizeClistContest({
+      id: 1,
+      event: "Evil Redirect",
+      resource: "leetcode.com",
+      start: "2026-12-12T10:00:00",
+      end: "2026-12-12T12:00:00",
+      href: "https://evil.example.com/leetcode",
+    }),
+    null
+  );
+  assert.equal(
+    normalizeClistContest({
+      id: 2,
+      event: "XSS Attempt",
+      resource: "codeforces.com",
+      start: "2026-12-12T10:00:00",
+      end: "2026-12-12T12:00:00",
+      href: "javascript:alert(1)",
+    }),
+    null
+  );
+  assert.equal(
+    normalizeClistContest({
+      id: 3,
+      event: "AtCoder Beginner",
+      resource: "atcoder.jp",
+      start: "2026-12-12T12:00:00",
+      end: "2026-12-12T13:40:00",
+      href: "https://atcoder.jp/contests/abc400",
+    }),
+    null
+  );
+  assert.equal(
+    normalizeClistContest({
+      id: 4,
+      event: "Always Open Arena",
+      resource: "codechef.com",
+      start: "2026-01-01T00:00:00",
+      end: "2027-01-01T00:00:00",
+      href: "https://www.codechef.com/practice",
+    }),
+    null
+  );
+});
+
+runTest("normalizeClistContestBatch deduplicates duplicate/rescheduled entries in batch", () => {
+  const { records, droppedCount } = normalizeClistContestBatch([
+    {
+      id: 700,
+      event: "Starters 170",
+      resource: "codechef.com",
+      start: "2026-12-09T14:30:00",
+      end: "2026-12-09T16:30:00",
+      href: "https://www.codechef.com/START170",
+    },
+    {
+      id: 700,
+      event: "Starters 170 (Rescheduled)",
+      resource: "codechef.com",
+      start: "2026-12-10T14:30:00",
+      end: "2026-12-10T16:30:00",
+      href: "https://www.codechef.com/START170",
+    },
+    {
+      id: 701,
+      event: "Bad Row",
+      resource: "unknown.example",
+      start: "2026-12-10T14:30:00",
+      end: "2026-12-10T16:30:00",
+      href: "https://unknown.example",
+    },
+  ]);
+
+  assert.equal(records.length, 1);
+  assert.equal(droppedCount, 1);
+  assert.equal(records[0].title, "Starters 170 (Rescheduled)");
+  assert.equal(records[0].starts_at, "2026-12-10T14:30:00.000Z");
+});
+
+runTest("sanitizeSyncError strips ApiKey/Bearer tokens and URLs", () => {
+  const err = new Error("Failed GET https://clist.by/api/v4/json/contest/?foo=1 with ApiKey myuser:supersecret123 Bearer eyJhbGci");
+  const clean = sanitizeSyncError(err);
+  assert.ok(!clean.includes("supersecret123"));
+  assert.ok(!clean.includes("eyJhbGci"));
+  assert.ok(!clean.includes("clist.by"));
+});
+
+runTest("constantTimeEqual verifies exact matching tokens", () => {
+  assert.equal(constantTimeEqual("secret-abc", "secret-abc"), true);
+  assert.equal(constantTimeEqual("secret-abc", "secret-abd"), false);
+  assert.equal(constantTimeEqual("short", "longer"), false);
+  assert.equal(constantTimeEqual("", ""), false);
+});
+
+// --- 2. Frontend IST Week, Boundary & Status Tests ---
+runTest("IST week boundaries use Monday 00:00 IST to next Monday 00:00 IST cleanly", () => {
+  // Sunday Dec 6, 2026 23:59:59 IST = 2026-12-06T18:29:59Z -> belongs to Nov 30 - Dec 6 week
+  const beforeRollover = Date.parse("2026-12-06T18:29:59.000Z");
+  const weekBefore = getIstWeekRange(beforeRollover, 0);
+  assert.equal(weekBefore.weekStartIsoDate, "2026-11-30");
+
+  // Monday Dec 7, 2026 00:00:01 IST = 2026-12-06T18:30:01Z -> rolls over to Dec 7 - Dec 13 week
+  const afterRollover = Date.parse("2026-12-06T18:30:01.000Z");
+  const weekAfter = getIstWeekRange(afterRollover, 0);
+  assert.equal(weekAfter.weekStartIsoDate, "2026-12-07");
+  assert.equal(weekAfter.weekStartMs, Date.parse("2026-12-06T18:30:00.000Z"));
+  assert.equal(weekAfter.weekEndMs, Date.parse("2026-12-13T18:30:00.000Z"));
+  assert.equal(weekAfter.label, "Dec 7 – 13");
+});
+
+runTest("Week rollover overlaps ongoing contests while excluding exact Monday 00:00 IST boundary", () => {
+  const weekDec7 = getIstWeekRange(Date.parse("2026-12-08T10:00:00Z"), 0);
+
+  // Contest started Sunday Dec 6 22:00 IST, ends Monday Dec 7 02:00 IST -> overlaps Dec 7 week!
+  const ongoingAcrossMidnight = makeContest({
+    starts_at: "2026-12-06T16:30:00.000Z",
+    ends_at: "2026-12-06T20:30:00.000Z",
+  });
+  assert.equal(doesContestOverlapRange(ongoingAcrossMidnight, weekDec7.weekStartMs, weekDec7.weekEndMs), true);
+
+  // Contest ending exactly at Monday Dec 7 00:00 IST -> excluded from Dec 7 week!
+  const endedAtExactBoundary = makeContest({
+    starts_at: "2026-12-06T14:30:00.000Z",
+    ends_at: "2026-12-06T18:30:00.000Z",
+  });
+  assert.equal(doesContestOverlapRange(endedAtExactBoundary, weekDec7.weekStartMs, weekDec7.weekEndMs), false);
+
+  // Contest starting at next Monday Dec 14 00:00 IST -> belongs to NEXT week, excluded from Dec 7 week!
+  const nextWeekBoundary = makeContest({
+    starts_at: "2026-12-13T18:30:00.000Z",
+    ends_at: "2026-12-13T20:30:00.000Z",
+  });
+  assert.equal(doesContestOverlapRange(nextWeekBoundary, weekDec7.weekStartMs, weekDec7.weekEndMs), false);
+});
+
+runTest("getContestStatus & countdown transitions accurately across live, starting soon, upcoming, completed, cancelled", () => {
+  const contest = makeContest({
+    starts_at: "2026-12-10T10:00:00.000Z",
+    ends_at: "2026-12-10T12:00:00.000Z",
+  });
+
+  // 2h before -> upcoming
+  const tUpcoming = Date.parse("2026-12-10T08:00:00.000Z");
+  assert.equal(getContestStatus(contest, tUpcoming), "upcoming");
+  assert.equal(formatContestCountdown(contest, tUpcoming), "Starts in 2h");
+
+  // 35m before -> starting_soon
+  const tSoon = Date.parse("2026-12-10T09:25:00.000Z");
+  assert.equal(getContestStatus(contest, tSoon), "starting_soon");
+  assert.equal(formatContestCountdown(contest, tSoon), "Starts in 35m");
+
+  // 45m after start -> live
+  const tLive = Date.parse("2026-12-10T10:45:00.000Z");
+  assert.equal(getContestStatus(contest, tLive), "live");
+  assert.equal(formatContestCountdown(contest, tLive), "Ends in 1h 15m");
+
+  // At end -> completed
+  const tDone = Date.parse("2026-12-10T12:00:00.000Z");
+  assert.equal(getContestStatus(contest, tDone), "completed");
+  assert.equal(formatContestCountdown(contest, tDone), "Completed");
+
+  // Cancelled
+  const cancelled = makeContest({ is_cancelled: true });
+  assert.equal(getContestStatus(cancelled, tUpcoming), "cancelled");
+  assert.equal(formatContestCountdown(cancelled, tUpcoming), "Cancelled");
+});
+
+runTest("pickDashboardPreviewContests prioritizes live > starting_soon > upcoming and caps at maxTotal", () => {
+  const nowMs = Date.parse("2026-12-10T10:30:00.000Z");
+  const contests: Contest[] = [
+    makeContest({ id: "c-past", external_id: "1", starts_at: "2026-12-08T10:00:00.000Z", ends_at: "2026-12-08T12:00:00.000Z" }),
+    makeContest({ id: "c-up-2", external_id: "2", platform: "codechef", starts_at: "2026-12-11T14:30:00.000Z", ends_at: "2026-12-11T16:30:00.000Z" }),
+    makeContest({ id: "c-live", external_id: "3", platform: "codeforces", starts_at: "2026-12-10T10:00:00.000Z", ends_at: "2026-12-10T12:00:00.000Z" }),
+    makeContest({ id: "c-soon", external_id: "4", platform: "leetcode", starts_at: "2026-12-10T11:00:00.000Z", ends_at: "2026-12-10T12:30:00.000Z" }),
+    makeContest({ id: "c-up-3", external_id: "5", platform: "leetcode", starts_at: "2026-12-13T02:30:00.000Z", ends_at: "2026-12-13T04:00:00.000Z" }),
+    makeContest({ id: "c-up-4", external_id: "6", platform: "codechef", starts_at: "2026-12-13T14:30:00.000Z", ends_at: "2026-12-13T16:30:00.000Z" }),
+  ];
+
+  const preview = pickDashboardPreviewContests(contests, nowMs, 4);
+  assert.equal(preview.highlighted?.id, "c-live");
+  assert.deepEqual(
+    preview.secondary.map((c) => c.id),
+    ["c-soon", "c-up-2", "c-up-3"]
+  );
+  assert.equal(preview.totalActiveCount, 5);
+  assert.equal(preview.completedCount, 1);
+
+  const split = splitAndSortWeekContests(contests, nowMs);
+  assert.equal(split.activeOrUpcoming.length, 5);
+  assert.equal(split.completedOrCancelled.length, 1);
+});
+
+runTest("Calendar export helpers generate valid Google Calendar links and RFC 5545 .ics files", () => {
+  const contest = makeContest({
+    platform: "leetcode",
+    external_id: "lc-480",
+    title: "Weekly Contest 480, Special; Edition",
+    contest_url: "https://leetcode.com/contest/weekly-contest-480",
+    starts_at: "2026-12-13T02:30:00.000Z",
+    ends_at: "2026-12-13T04:00:00.000Z",
+    duration_seconds: 5400,
+  });
+
+  const gcalUrl = new URL(buildGoogleCalendarUrl(contest));
+  assert.equal(gcalUrl.origin, "https://calendar.google.com");
+  assert.equal(gcalUrl.searchParams.get("action"), "TEMPLATE");
+  assert.equal(gcalUrl.searchParams.get("dates"), "20261213T023000Z/20261213T040000Z");
+  assert.equal(gcalUrl.searchParams.get("ctz"), "Asia/Kolkata");
+  assert.ok(gcalUrl.searchParams.get("text")?.includes("[LeetCode]"));
+
+  const ics = buildIcsContent(contest, Date.parse("2026-12-08T00:00:00.000Z"));
+  assert.ok(ics.includes("BEGIN:VCALENDAR\r\n"));
+  assert.ok(ics.includes("END:VCALENDAR\r\n"));
+  assert.ok(ics.includes("DTSTART:20261213T023000Z"));
+  assert.ok(ics.includes("DTEND:20261213T040000Z"));
+  assert.ok(ics.includes("SUMMARY:[LeetCode] Weekly Contest 480\\, Special\\; Edition"));
+  assert.ok(ics.includes("UID:contest-clist-lc-480@si-sheet.vercel.app"));
+  assert.ok(!ics.includes("\\\\n"));
+});
+
+runTest("Security URL sanitizer blocks non-https and foreign origins", () => {
+  assert.equal(sanitizeExternalContestUrl("https://leetcode.com/contest/weekly-1", "leetcode"), "https://leetcode.com/contest/weekly-1");
+  assert.equal(sanitizeExternalContestUrl("http://leetcode.com/contest/weekly-1", "leetcode"), null);
+  assert.equal(sanitizeExternalContestUrl("https://phish.com/leetcode", "leetcode"), null);
+  assert.equal(sanitizeExternalContestUrl("javascript:alert(1)", "codeforces"), null);
+});
+
+runTest("Utility formatters and routing integration handle /contests cleanly", () => {
+  assert.equal(formatContestDuration(5400), "1h 30m");
+  assert.equal(formatContestDuration(7200), "2h");
+  assert.equal(getIstDateParts("2026-12-08T18:45:00.000Z").isoDate, "2026-12-09");
+  assert.equal(getWeekOffsetFromIsoDate("2026-12-14", Date.parse("2026-12-08T10:00:00Z")), 1);
+
+  assert.equal(getPathForTab("contests"), "/contests");
+  assert.equal(getTabForPath("/contests"), "contests");
+  assert.equal(getTabForPath("/contests/"), "contests");
+  assert.equal(parseRouteFromLocation("date-asc", "/contests", "").tab, "contests");
+  assert.equal(buildUrlForRoute("contests", createInitialFilters("date-asc"), "date-asc"), "/contests");
+});
+
+console.log(`\nSummary: ${passed} passed, ${failed} failed`);
+if (failed > 0) {
+  process.exitCode = 1;
+}

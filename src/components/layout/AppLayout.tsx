@@ -10,6 +10,7 @@ import {
   Code2,
   Tags,
   Calendar,
+  CalendarClock,
   RotateCcw,
   Terminal,
   Sun,
@@ -62,6 +63,7 @@ export const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children })
     { id: "topics", label: "Topics", icon: <Tags size={17} />, tourId: "nav-topics-labs" },
     { id: "labs", label: "Labs", icon: <Calendar size={17} /> },
     { id: "revision", label: "Revision", icon: <RotateCcw size={17} /> },
+    { id: "contests", label: "Contests", icon: <CalendarClock size={17} />, tourId: "nav-contests" },
     ...(isAdmin
       ? [
           { id: "import" as ViewTab, label: "Import", icon: <Upload size={17} /> },

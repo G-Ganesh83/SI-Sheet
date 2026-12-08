@@ -77,7 +77,15 @@
 .is-theme-transitioning .confirm-dialog,
 .is-theme-transitioning .drawer-content,
 .is-theme-transitioning .tour-tooltip,
-.is-theme-transitioning .sidebar-tooltip {
+.is-theme-transitioning .sidebar-tooltip,
+.is-theme-transitioning .contest-row,
+.is-theme-transitioning .contest-calendar-trigger,
+.is-theme-transitioning .contest-calendar-popover,
+.is-theme-transitioning .contest-open-link,
+.is-theme-transitioning .contests-toolbar,
+.is-theme-transitioning .contest-filter-pill,
+.is-theme-transitioning .contest-week-display,
+.is-theme-transitioning .contest-empty-card {
   transition:
     background-color var(--transition-theme),
     border-color var(--transition-theme),

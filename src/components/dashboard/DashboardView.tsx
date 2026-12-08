@@ -1,6 +1,7 @@
 import React, { useState, useMemo } from "react";
 import { useTracker } from "../../context/useTracker";
 import { useAuth } from "../../context/useAuth";
+import { ContestPreview } from "../contests/ContestPreview";
 import { StatusBadge } from "../common/StatusBadge";
 import { RevisionCheckbox } from "../common/RevisionCheckbox";
 import type { ProblemStatus } from "../../types/tracker";
@@ -272,6 +273,9 @@ export const DashboardView: React.FC = () => {
           </div>
         </div>
       )}
+
+      {/* Weekly Contest Calendar Preview */}
+      <ContestPreview />
 
       {/* Dashboard Sections Grid */}
       <div className="dashboard-grid">
