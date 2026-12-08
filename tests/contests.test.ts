@@ -500,7 +500,21 @@ runTest("Utility formatters and routing integration handle /contests cleanly", (
   assert.equal(getTabForPath("/contests"), "contests");
   assert.equal(getTabForPath("/contests/"), "contests");
   assert.equal(parseRouteFromLocation("date-asc", "/contests", "").tab, "contests");
+  assert.equal(parseRouteFromLocation("date-asc", "/contests", "").contestStatus, "all");
+  assert.equal(parseRouteFromLocation("date-asc", "/contests", "?status=live").contestStatus, "live");
   assert.equal(buildUrlForRoute("contests", createInitialFilters("date-asc"), "date-asc"), "/contests");
+  assert.equal(
+    buildUrlForRoute("contests", createInitialFilters("date-asc"), "date-asc", {
+      contestStatus: "live",
+    }),
+    "/contests?status=live"
+  );
+  assert.equal(
+    buildUrlForRoute("contests", createInitialFilters("date-asc"), "date-asc", {
+      contestStatus: "all",
+    }),
+    "/contests"
+  );
 });
 
 console.log(`\nSummary: ${passed} passed, ${failed} failed`);

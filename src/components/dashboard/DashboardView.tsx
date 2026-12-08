@@ -157,19 +157,19 @@ export const DashboardView: React.FC = () => {
                   <span className="dash-metric-label">Completion</span>
                   <div className="dash-metric-value-row">
                     <span className="dash-metric-value">{completionPercentage}%</span>
+                  </div>
+                  <div
+                    className="dash-metric-progress-track"
+                    role="progressbar"
+                    aria-valuenow={completionPercentage}
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-label="Overall problem completion"
+                  >
                     <div
-                      className="dash-metric-progress-track"
-                      role="progressbar"
-                      aria-valuenow={completionPercentage}
-                      aria-valuemin={0}
-                      aria-valuemax={100}
-                      aria-label="Overall problem completion"
-                    >
-                      <div
-                        className="dash-metric-progress-fill"
-                        style={{ width: `${completionPercentage}%` }}
-                      />
-                    </div>
+                      className="dash-metric-progress-fill"
+                      style={{ width: `${completionPercentage}%` }}
+                    />
                   </div>
                 </div>
 
@@ -185,10 +185,19 @@ export const DashboardView: React.FC = () => {
                   <div className="dash-metric-value-row">
                     <span className="dash-metric-value">{upcomingContestMetricValue}</span>
                     {!isContestLoading && contestBreakdown.liveCount > 0 && (
-                      <span className="dash-metric-live-note">
-                        <span className="contest-live-dot" aria-hidden="true" />
+                      <button
+                        type="button"
+                        className="dash-metric-live-btn"
+                        onClick={() => setActiveTab("contests", { contestStatus: "live" })}
+                        title={`View ${contestBreakdown.liveCount} currently running contest${
+                          contestBreakdown.liveCount === 1 ? "" : "s"
+                        }`}
+                        aria-label={`View ${contestBreakdown.liveCount} live contest${
+                          contestBreakdown.liveCount === 1 ? "" : "s"
+                        }`}
+                      >
                         <span>{contestBreakdown.liveCount} live</span>
-                      </span>
+                      </button>
                     )}
                   </div>
                 </div>
@@ -221,10 +230,19 @@ export const DashboardView: React.FC = () => {
                   <div className="dash-metric-value-row">
                     <span className="dash-metric-value">{upcomingContestMetricValue}</span>
                     {!isContestLoading && contestBreakdown.liveCount > 0 && (
-                      <span className="dash-metric-live-note">
-                        <span className="contest-live-dot" aria-hidden="true" />
+                      <button
+                        type="button"
+                        className="dash-metric-live-btn"
+                        onClick={() => setActiveTab("contests", { contestStatus: "live" })}
+                        title={`View ${contestBreakdown.liveCount} currently running contest${
+                          contestBreakdown.liveCount === 1 ? "" : "s"
+                        }`}
+                        aria-label={`View ${contestBreakdown.liveCount} live contest${
+                          contestBreakdown.liveCount === 1 ? "" : "s"
+                        }`}
+                      >
                         <span>{contestBreakdown.liveCount} live</span>
-                      </span>
+                      </button>
                     )}
                   </div>
                 </div>
@@ -233,20 +251,9 @@ export const DashboardView: React.FC = () => {
           </div>
         </section>
 
-        {/* Level 2: Asymmetric Workspace Grid — Focal Contest Panel (Left) + Open Practice & Revision (Right) */}
+        {/* Level 2: Asymmetric Workspace Grid — Practice & Revision (Left ~55%) + Contests (Right ~45%) */}
         <div className="dash-workspace-grid">
-          <div className="dash-primary-col">
-            <ContestPreview
-              contests={contestStore.contests}
-              syncStatus={contestStore.syncStatus}
-              loading={contestStore.loading}
-              error={contestStore.error}
-              nowMs={contestStore.nowMs}
-              onRefresh={contestStore.refresh}
-            />
-          </div>
-
-          <div className="dash-secondary-col">
+          <div className="dash-practice-col">
             {/* Open Practice List */}
             <section
               className="dash-open-section"
@@ -458,6 +465,17 @@ export const DashboardView: React.FC = () => {
                 </div>
               )}
             </section>
+          </div>
+
+          <div className="dash-contest-col">
+            <ContestPreview
+              contests={contestStore.contests}
+              syncStatus={contestStore.syncStatus}
+              loading={contestStore.loading}
+              error={contestStore.error}
+              nowMs={contestStore.nowMs}
+              onRefresh={contestStore.refresh}
+            />
           </div>
         </div>
 

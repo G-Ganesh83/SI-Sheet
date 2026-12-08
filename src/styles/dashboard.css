@@ -149,22 +149,44 @@
   color: var(--text-muted);
 }
 
-.dash-metric-live-note {
+.dash-metric-live-btn {
   display: inline-flex;
-  align-items: center;
-  gap: 5px;
+  align-items: baseline;
+  padding: 2px 6px;
+  margin: -2px 0;
+  border: none;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  font-family: var(--font-sans);
   font-size: 12px;
   font-weight: 500;
+  line-height: 1.25;
   color: var(--status-completed);
+  cursor: pointer;
+  transition: background-color var(--transition-fast), color var(--transition-fast);
+}
+
+.dash-metric-live-btn:hover {
+  background-color: var(--status-completed-bg);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 2px;
+}
+
+.dash-metric-live-btn:focus-visible {
+  outline: 2px solid var(--border-emphasis);
+  outline-offset: 1px;
 }
 
 .dash-metric-progress-track {
-  width: 78px;
+  width: 100%;
+  max-width: 132px;
   height: 4px;
+  margin-top: 4px;
   border-radius: var(--radius-full);
   background-color: var(--border-subtle);
   overflow: hidden;
-  align-self: center;
+  align-self: flex-start;
 }
 
 .dash-metric-progress-fill {
@@ -174,23 +196,23 @@
   transition: width var(--transition-normal);
 }
 
-/* Level 2: Asymmetric Two-Column Workspace */
+/* Level 2: Asymmetric Two-Column Workspace — 55% Practice/Revision (Left) + 45% Contests (Right) */
 .dash-workspace-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.36fr) minmax(0, 1fr);
-  gap: 28px;
+  grid-template-columns: minmax(0, 1.22fr) minmax(0, 1fr);
+  gap: 24px;
   align-items: start;
   min-width: 0;
 }
 
-.dash-primary-col {
-  min-width: 0;
-}
-
-.dash-secondary-col {
+.dash-practice-col {
   display: flex;
   flex-direction: column;
   gap: 24px;
+  min-width: 0;
+}
+
+.dash-contest-col {
   min-width: 0;
 }
 
@@ -202,11 +224,11 @@
   min-width: 0;
 }
 
-/* Primary Focal Panel: This week's contests (14px outer radius, 1px emphasis border, 20px padding) */
+/* Right Focal Panel: This week's contests (18px softened radius, 1px neutral border, 20px padding) */
 .dash-contest-card {
-  border: 1px solid var(--border-emphasis);
+  border: 1px solid var(--border-contest);
   background-color: var(--bg-card);
-  border-radius: 14px;
+  border-radius: 18px;
   padding: 20px;
   box-shadow: none;
   gap: 12px;
@@ -225,18 +247,26 @@
 }
 
 .dash-contest-featured {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 14px;
-  padding: 8px 0 15px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 6px 0 15px 0;
   border-bottom: 1px solid var(--border-subtle);
+  min-width: 0;
+}
+
+.dash-contest-featured-top {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 14px;
   min-width: 0;
 }
 
 .dash-contest-featured-left {
   display: flex;
   align-items: center;
+  padding-top: 1px;
 }
 
 .dash-contest-featured-main {
@@ -317,19 +347,20 @@ a.dash-contest-featured-title:focus-visible {
   font-variant-numeric: tabular-nums;
 }
 
-.dash-contest-featured-right {
+.dash-contest-featured-bottom {
   display: flex;
-  flex-direction: column;
   align-items: flex-end;
-  gap: 8px;
-  flex-shrink: 0;
+  justify-content: space-between;
+  gap: 12px;
+  padding-left: 64px;
+  min-width: 0;
 }
 
 .dash-contest-countdown-block {
   display: flex;
   flex-direction: column;
-  align-items: flex-end;
-  gap: 1px;
+  align-items: flex-start;
+  gap: 2px;
 }
 
 .dash-contest-countdown-label {
@@ -759,20 +790,12 @@ a.dash-agenda-title-link:focus-visible {
 
   .dash-contest-card {
     padding: 16px;
-    border-radius: 14px;
+    border-radius: 16px;
   }
 
-  .dash-contest-featured {
-    grid-template-columns: auto minmax(0, 1fr);
-    align-items: start;
-  }
-
-  .dash-contest-featured-right {
-    grid-column: 1 / -1;
-    flex-direction: row;
+  .dash-contest-featured-bottom {
+    padding-left: 0;
     align-items: center;
-    justify-content: space-between;
-    padding-top: 4px;
   }
 
   .dash-contest-countdown-block {

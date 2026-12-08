@@ -67,7 +67,10 @@ export interface TrackerContextValue {
 
   // Navigation & Routing
   activeTab: ViewTab;
-  setActiveTab: (tab: ViewTab, options?: { replace?: boolean }) => void;
+  setActiveTab: (
+    tab: ViewTab,
+    options?: { replace?: boolean; contestStatus?: "all" | "live" }
+  ) => void;
   selectedTopic: string;
   setSelectedTopic: (topic: string) => void;
   selectedLab: string;
@@ -534,6 +537,7 @@ export const TrackerProvider: React.FC<{ children: React.ReactNode }> = ({ child
         nextFilters?: FilterState;
         topicSelection?: string | null;
         labSelection?: string | null;
+        contestStatus?: "all" | "live" | null;
       }
     ) => {
       const nextFilters = options?.nextFilters ?? filtersRef.current;
@@ -545,6 +549,7 @@ export const TrackerProvider: React.FC<{ children: React.ReactNode }> = ({ child
       const targetUrl = buildUrlForRoute(nextTab, nextFilters, defaultSortRef.current, {
         topicSelection: nextTopic || null,
         labSelection: nextLab || null,
+        contestStatus: options?.contestStatus ?? null,
       });
 
       const currentUrl = `${window.location.pathname}${window.location.search}`;
@@ -588,8 +593,11 @@ export const TrackerProvider: React.FC<{ children: React.ReactNode }> = ({ child
   );
 
   const setActiveTab = useCallback(
-    (tab: ViewTab, options?: { replace?: boolean }) => {
-      navigateTo(tab, { replace: options?.replace });
+    (tab: ViewTab, options?: { replace?: boolean; contestStatus?: "all" | "live" }) => {
+      navigateTo(tab, {
+        replace: options?.replace,
+        contestStatus: options?.contestStatus,
+      });
     },
     [navigateTo]
   );

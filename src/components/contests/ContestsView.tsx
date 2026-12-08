@@ -13,6 +13,7 @@ import {
   doesContestOverlapRange,
   formatContestDayHeaderIst,
   formatFreshnessRelative,
+  getContestStatus,
   getIstWeekRange,
   getWeekOffsetFromIsoDate,
   groupContestsByIstDay,
@@ -23,6 +24,7 @@ import {
 import { ContestRow } from "./ContestRow";
 
 type PlatformFilter = "all" | ContestPlatform;
+type ContestStatusFilter = "all" | "live";
 
 const VALID_PLATFORMS: ReadonlySet<string> = new Set([
   "all",
@@ -31,19 +33,25 @@ const VALID_PLATFORMS: ReadonlySet<string> = new Set([
   "codeforces",
 ]);
 
-function readUrlFilters(): { weekOffset: number; platform: PlatformFilter } {
+function readUrlFilters(): {
+  weekOffset: number;
+  platform: PlatformFilter;
+  status: ContestStatusFilter;
+} {
   if (typeof window === "undefined") {
-    return { weekOffset: 0, platform: "all" };
+    return { weekOffset: 0, platform: "all", status: "all" };
   }
   const params = new URLSearchParams(window.location.search);
   const weekParam = params.get("week");
   const platformParam = params.get("platform");
+  const statusParam = params.get("status");
   const weekOffset = weekParam ? getWeekOffsetFromIsoDate(weekParam) : 0;
   const platform =
     platformParam && VALID_PLATFORMS.has(platformParam)
       ? (platformParam as PlatformFilter)
       : "all";
-  return { weekOffset, platform };
+  const status: ContestStatusFilter = statusParam === "live" ? "live" : "all";
+  return { weekOffset, platform, status };
 }
 
 export const ContestsView: React.FC = () => {
@@ -53,6 +61,7 @@ export const ContestsView: React.FC = () => {
   const initialFilters = useMemo(() => readUrlFilters(), []);
   const [weekOffset, setWeekOffset] = useState<number>(initialFilters.weekOffset);
   const [platformFilter, setPlatformFilter] = useState<PlatformFilter>(initialFilters.platform);
+  const [statusFilter, setStatusFilter] = useState<ContestStatusFilter>(initialFilters.status);
   const [showCompleted, setShowCompleted] = useState<boolean>(initialFilters.weekOffset < 0);
 
   const selectedWeek = useMemo(() => getIstWeekRange(nowMs, weekOffset), [nowMs, weekOffset]);
@@ -63,7 +72,9 @@ export const ContestsView: React.FC = () => {
     if (window.location.pathname !== "/contests") return;
 
     const params = new URLSearchParams();
-    if (weekOffset !== 0) {
+    if (statusFilter === "live") {
+      params.set("status", "live");
+    } else if (weekOffset !== 0) {
       params.set("week", selectedWeek.weekStartIsoDate);
     }
     if (platformFilter !== "all") {
@@ -75,50 +86,57 @@ export const ContestsView: React.FC = () => {
     if (targetUrl !== currentUrl) {
       window.history.replaceState(window.history.state, "", targetUrl);
     }
-  }, [weekOffset, platformFilter, selectedWeek.weekStartIsoDate]);
+  }, [weekOffset, platformFilter, statusFilter, selectedWeek.weekStartIsoDate]);
 
   useEffect(() => {
     const handlePopState = () => {
       const next = readUrlFilters();
       setWeekOffset(next.weekOffset);
       setPlatformFilter(next.platform);
+      setStatusFilter(next.status);
     };
     window.addEventListener("popstate", handlePopState);
     return () => window.removeEventListener("popstate", handlePopState);
   }, []);
 
-  const weekContestsAllPlatforms = useMemo(
-    () =>
-      contests.filter((contest) =>
-        doesContestOverlapRange(contest, selectedWeek.weekStartMs, selectedWeek.weekEndMs)
-      ),
-    [contests, selectedWeek.weekStartMs, selectedWeek.weekEndMs]
+  const liveContestsAllPlatforms = useMemo(
+    () => contests.filter((contest) => getContestStatus(contest, nowMs) === "live"),
+    [contests, nowMs]
   );
+
+  const baseContestsAllPlatforms = useMemo(() => {
+    if (statusFilter === "live") {
+      return liveContestsAllPlatforms;
+    }
+    return contests.filter((contest) =>
+      doesContestOverlapRange(contest, selectedWeek.weekStartMs, selectedWeek.weekEndMs)
+    );
+  }, [statusFilter, liveContestsAllPlatforms, contests, selectedWeek.weekStartMs, selectedWeek.weekEndMs]);
 
   const platformCounts = useMemo(() => {
     const counts: Record<PlatformFilter, number> = {
-      all: weekContestsAllPlatforms.length,
+      all: baseContestsAllPlatforms.length,
       leetcode: 0,
       codechef: 0,
       codeforces: 0,
     };
-    for (const contest of weekContestsAllPlatforms) {
+    for (const contest of baseContestsAllPlatforms) {
       counts[contest.platform] += 1;
     }
     return counts;
-  }, [weekContestsAllPlatforms]);
+  }, [baseContestsAllPlatforms]);
 
-  const filteredWeekContests = useMemo(
+  const filteredContests = useMemo(
     () =>
       platformFilter === "all"
-        ? weekContestsAllPlatforms
-        : weekContestsAllPlatforms.filter((contest) => contest.platform === platformFilter),
-    [weekContestsAllPlatforms, platformFilter]
+        ? baseContestsAllPlatforms
+        : baseContestsAllPlatforms.filter((contest) => contest.platform === platformFilter),
+    [baseContestsAllPlatforms, platformFilter]
   );
 
   const { activeOrUpcoming, completedOrCancelled } = useMemo(
-    () => splitAndSortWeekContests(filteredWeekContests, nowMs),
-    [filteredWeekContests, nowMs]
+    () => splitAndSortWeekContests(filteredContests, nowMs),
+    [filteredContests, nowMs]
   );
 
   const groupedUpcomingByDay = useMemo(
@@ -133,8 +151,8 @@ export const ContestsView: React.FC = () => {
     ? Date.parse(syncStatus.horizon_start)
     : nowMs - 14 * 86400 * 1000;
 
-  const isBeyondFutureHorizon = selectedWeek.weekStartMs > horizonEndMs;
-  const isBeforePastWindow = selectedWeek.weekEndMs < horizonStartMs;
+  const isBeyondFutureHorizon = statusFilter !== "live" && selectedWeek.weekStartMs > horizonEndMs;
+  const isBeforePastWindow = statusFilter !== "live" && selectedWeek.weekEndMs < horizonStartMs;
 
   const freshnessLabel = formatFreshnessRelative(
     syncStatus?.last_successful_at ?? syncStatus?.updated_at,
@@ -145,7 +163,8 @@ export const ContestsView: React.FC = () => {
     syncStatus?.last_status === "error";
 
   const shouldExpandCompleted =
-    showCompleted || weekOffset < 0 || activeOrUpcoming.length === 0;
+    statusFilter !== "live" &&
+    (showCompleted || weekOffset < 0 || activeOrUpcoming.length === 0);
 
   return (
     <div className="view-container">
@@ -207,14 +226,17 @@ export const ContestsView: React.FC = () => {
           </div>
         )}
 
-        {/* Week Navigation + Platform Filter Bar */}
+        {/* Week Navigation + Status & Platform Filter Bar */}
         <div className="contests-toolbar">
           <div className="contests-week-nav" role="group" aria-label="Week selection">
             <button
               type="button"
               className="btn-icon contest-week-arrow"
-              onClick={() => setWeekOffset((w) => Math.max(-4, w - 1))}
-              disabled={weekOffset <= -4}
+              onClick={() => {
+                setStatusFilter("all");
+                setWeekOffset((w) => Math.max(-4, w - 1));
+              }}
+              disabled={statusFilter === "live" || weekOffset <= -4}
               aria-label="Previous week"
               title="Previous week"
             >
@@ -223,51 +245,84 @@ export const ContestsView: React.FC = () => {
 
             <div className="contest-week-display">
               <CalendarClock size={14} aria-hidden="true" />
-              <span className="contest-week-range-text">{selectedWeek.label}</span>
+              <span className="contest-week-range-text">
+                {statusFilter === "live" ? "Currently running" : selectedWeek.label}
+              </span>
               <span className="contest-week-tag">
-                {weekOffset === 0 ? "This week" : weekOffset === 1 ? "Next week" : "IST week"}
+                {statusFilter === "live"
+                  ? "Live filter"
+                  : weekOffset === 0
+                    ? "This week"
+                    : weekOffset === 1
+                      ? "Next week"
+                      : "IST week"}
               </span>
             </div>
 
             <button
               type="button"
               className="btn-icon contest-week-arrow"
-              onClick={() => setWeekOffset((w) => Math.min(7, w + 1))}
-              disabled={weekOffset >= 7}
+              onClick={() => {
+                setStatusFilter("all");
+                setWeekOffset((w) => Math.min(7, w + 1));
+              }}
+              disabled={statusFilter === "live" || weekOffset >= 7}
               aria-label="Next week"
               title="Next week"
             >
               <ChevronRight size={15} aria-hidden="true" />
             </button>
 
-            {weekOffset !== 0 && (
+            {(weekOffset !== 0 || statusFilter === "live") && (
               <button
                 type="button"
                 className="btn-secondary contest-today-btn"
-                onClick={() => setWeekOffset(0)}
+                onClick={() => {
+                  setStatusFilter("all");
+                  setWeekOffset(0);
+                }}
               >
                 This week
               </button>
             )}
           </div>
 
-          <div className="contests-platform-filters" role="group" aria-label="Filter by platform">
-            {(["all", "leetcode", "codechef", "codeforces"] as PlatformFilter[]).map((key) => {
-              const label = key === "all" ? "All" : PLATFORM_META[key].label;
-              const isActive = platformFilter === key;
-              return (
-                <button
-                  key={key}
-                  type="button"
-                  className={`contest-filter-pill ${isActive ? "is-active" : ""}`}
-                  onClick={() => setPlatformFilter(key)}
-                  aria-pressed={isActive}
-                >
-                  <span>{label}</span>
-                  <span className="contest-filter-count">{platformCounts[key]}</span>
-                </button>
-              );
-            })}
+          <div className="contests-filter-cluster">
+            {(liveContestsAllPlatforms.length > 0 || statusFilter === "live") && (
+              <button
+                type="button"
+                className={`contest-filter-pill contest-live-filter-pill ${
+                  statusFilter === "live" ? "is-active is-live-active" : ""
+                }`}
+                onClick={() =>
+                  setStatusFilter((prev) => (prev === "live" ? "all" : "live"))
+                }
+                aria-pressed={statusFilter === "live"}
+              >
+                <span className="contest-live-dot" aria-hidden="true" />
+                <span>Live</span>
+                <span className="contest-filter-count">{liveContestsAllPlatforms.length}</span>
+              </button>
+            )}
+
+            <div className="contests-platform-filters" role="group" aria-label="Filter by platform">
+              {(["all", "leetcode", "codechef", "codeforces"] as PlatformFilter[]).map((key) => {
+                const label = key === "all" ? "All" : PLATFORM_META[key].label;
+                const isActive = platformFilter === key;
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    className={`contest-filter-pill ${isActive ? "is-active" : ""}`}
+                    onClick={() => setPlatformFilter(key)}
+                    aria-pressed={isActive}
+                  >
+                    <span>{label}</span>
+                    <span className="contest-filter-count">{platformCounts[key]}</span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
         </div>
 
@@ -282,24 +337,42 @@ export const ContestsView: React.FC = () => {
           <div className="contest-empty-card">
             <CalendarClock size={20} className="contest-empty-icon" aria-hidden="true" />
             <h2 className="contest-empty-title">
-              {isBeyondFutureHorizon
-                ? "Beyond published schedule horizon"
-                : isBeforePastWindow
-                  ? "Outside synced history window"
-                  : platformFilter !== "all"
-                    ? `No ${PLATFORM_META[platformFilter].label} contests in this week`
-                    : "No contests scheduled for this week"}
+              {statusFilter === "live"
+                ? platformFilter !== "all"
+                  ? `No live ${PLATFORM_META[platformFilter].label} contests right now`
+                  : "No contests are currently live"
+                : isBeyondFutureHorizon
+                  ? "Beyond published schedule horizon"
+                  : isBeforePastWindow
+                    ? "Outside synced history window"
+                    : platformFilter !== "all"
+                      ? `No ${PLATFORM_META[platformFilter].label} contests in this week`
+                      : "No contests scheduled for this week"}
             </h2>
             <p className="contest-empty-desc">
-              {isBeyondFutureHorizon
-                ? "Contests are synchronized up to 45 days ahead. Check back closer to this week."
-                : isBeforePastWindow
-                  ? "Historical contest details are shown for recent weeks only."
-                  : platformFilter !== "all" && weekContestsAllPlatforms.length > 0
-                    ? `There are ${weekContestsAllPlatforms.length} contests on other platforms during ${selectedWeek.label}.`
-                    : `No contests from LeetCode, CodeChef, or Codeforces overlap ${selectedWeek.label} (IST).`}
+              {statusFilter === "live"
+                ? "Switch back to this week's schedule to view upcoming rounds."
+                : isBeyondFutureHorizon
+                  ? "Contests are synchronized up to 45 days ahead. Check back closer to this week."
+                  : isBeforePastWindow
+                    ? "Historical contest details are shown for recent weeks only."
+                    : platformFilter !== "all" && baseContestsAllPlatforms.length > 0
+                      ? `There are ${baseContestsAllPlatforms.length} contests on other platforms during ${selectedWeek.label}.`
+                      : `No contests from LeetCode, CodeChef, or Codeforces overlap ${selectedWeek.label} (IST).`}
             </p>
             <div className="contest-empty-actions">
+              {statusFilter === "live" && (
+                <button
+                  type="button"
+                  className="btn-primary"
+                  onClick={() => {
+                    setStatusFilter("all");
+                    setPlatformFilter("all");
+                  }}
+                >
+                  View this week&apos;s schedule
+                </button>
+              )}
               {platformFilter !== "all" && (
                 <button
                   type="button"
@@ -309,7 +382,7 @@ export const ContestsView: React.FC = () => {
                   Show all platforms
                 </button>
               )}
-              {weekOffset !== 0 && (
+              {statusFilter !== "live" && weekOffset !== 0 && (
                 <button
                   type="button"
                   className="btn-primary"
@@ -331,7 +404,9 @@ export const ContestsView: React.FC = () => {
                 >
                   <div className="contest-day-header">
                     <span className="contest-day-title">
-                      {formatContestDayHeaderIst(group.isoDate, nowMs)}
+                      {statusFilter === "live"
+                        ? `Live now · started ${formatContestDayHeaderIst(group.isoDate, nowMs)}`
+                        : formatContestDayHeaderIst(group.isoDate, nowMs)}
                     </span>
                     <span className="contest-day-count">{group.contests.length}</span>
                   </div>
@@ -361,7 +436,7 @@ export const ContestsView: React.FC = () => {
               </div>
             )}
 
-            {completedOrCancelled.length > 0 && (
+            {statusFilter !== "live" && completedOrCancelled.length > 0 && (
               <section className="contest-completed-group" aria-label="Completed contests">
                 <button
                   type="button"

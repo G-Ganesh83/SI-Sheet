@@ -49,6 +49,7 @@
   --border-default: #2e2e33;
   --border-strong: #46464e;
   --border-emphasis: #737373;
+  --border-contest: #404040;
   --nav-active-bg: rgba(255, 255, 255, 0.065);
   --cta-contrast-bg: #f4f4f5;
   --cta-contrast-bg-hover: #e4e4e7;
@@ -128,6 +129,7 @@
   --border-default: #d4d4d8;
   --border-strong: #a3a3a3;
   --border-emphasis: #262626;
+  --border-contest: #d4d4d4;
   --nav-active-bg: rgba(0, 0, 0, 0.055);
   --cta-contrast-bg: #171717;
   --cta-contrast-bg-hover: #262626;

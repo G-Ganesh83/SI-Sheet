@@ -5,6 +5,7 @@ export interface RouteState {
   filters: FilterState;
   topicSelection: string | null;
   labSelection: string | null;
+  contestStatus: "all" | "live";
 }
 
 export interface NavHistoryState {
@@ -142,12 +143,15 @@ export function parseRouteFromLocation(
 
   const topicSelection = tab === "topics" ? params.get("topic") : null;
   const labSelection = tab === "labs" ? params.get("lab") : null;
+  const contestStatus =
+    tab === "contests" && params.get("status") === "live" ? "live" : "all";
 
   return {
     tab,
     filters,
     topicSelection,
     labSelection,
+    contestStatus,
   };
 }
 
@@ -155,7 +159,11 @@ export function buildUrlForRoute(
   tab: ViewTab,
   filters: FilterState,
   defaultSort: FilterState["sortBy"],
-  options?: { topicSelection?: string | null; labSelection?: string | null }
+  options?: {
+    topicSelection?: string | null;
+    labSelection?: string | null;
+    contestStatus?: "all" | "live" | null;
+  }
 ): string {
   const path = getPathForTab(tab);
   const params = new URLSearchParams();
@@ -172,6 +180,8 @@ export function buildUrlForRoute(
     params.set("topic", options.topicSelection);
   } else if (tab === "labs" && options?.labSelection) {
     params.set("lab", options.labSelection);
+  } else if (tab === "contests" && options?.contestStatus === "live") {
+    params.set("status", "live");
   }
 
   const qs = params.toString();
