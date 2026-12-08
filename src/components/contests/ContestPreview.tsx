@@ -87,65 +87,63 @@ export const ContestPreview: React.FC<ContestPreviewProps> = (props) => {
 
     return (
       <div className="dash-contest-featured">
-        <div className="dash-contest-featured-top">
-          <div className="dash-contest-featured-left">
-            <PlatformIcon platform={contest.platform} size="featured" />
+        <div className="dash-contest-featured-left">
+          <PlatformIcon platform={contest.platform} size="featured" />
+        </div>
+
+        <div className="dash-contest-featured-main">
+          <div className="dash-contest-featured-label-row">
+            <span className="dash-contest-platform-label">{platformLabel}</span>
+            <span className="dash-contest-meta-dot" aria-hidden="true">
+              ·
+            </span>
+            {status === "live" ? (
+              <span className="contest-status-pill is-live">
+                <span className="contest-live-dot" aria-hidden="true" />
+                <span>Live</span>
+              </span>
+            ) : status === "starting_soon" ? (
+              <span className="contest-status-pill is-starting-soon">Starting soon</span>
+            ) : (
+              <span className="dash-contest-secondary-label">{statusText}</span>
+            )}
+            {category !== "regular" && category !== "completed" && category !== "cancelled" && (
+              <>
+                <span className="dash-contest-meta-dot" aria-hidden="true">
+                  ·
+                </span>
+                <span className="dash-contest-secondary-label">
+                  {category === "practice" ? "Practice" : "Extended"}
+                </span>
+              </>
+            )}
           </div>
 
-          <div className="dash-contest-featured-main">
-            <div className="dash-contest-featured-label-row">
-              <span className="dash-contest-platform-label">{platformLabel}</span>
-              <span className="dash-contest-meta-dot" aria-hidden="true">
-                ·
-              </span>
-              {status === "live" ? (
-                <span className="contest-status-pill is-live">
-                  <span className="contest-live-dot" aria-hidden="true" />
-                  <span>Live</span>
-                </span>
-              ) : status === "starting_soon" ? (
-                <span className="contest-status-pill is-starting-soon">Starting soon</span>
-              ) : (
-                <span className="dash-contest-secondary-label">{statusText}</span>
-              )}
-              {category !== "regular" && category !== "completed" && category !== "cancelled" && (
-                <>
-                  <span className="dash-contest-meta-dot" aria-hidden="true">
-                    ·
-                  </span>
-                  <span className="dash-contest-secondary-label">
-                    {category === "practice" ? "Practice" : "Extended"}
-                  </span>
-                </>
-              )}
-            </div>
+          <div className="dash-contest-featured-title-row">
+            {safeUrl ? (
+              <a
+                href={safeUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="dash-contest-featured-title"
+              >
+                {contest.title}
+              </a>
+            ) : (
+              <span className="dash-contest-featured-title">{contest.title}</span>
+            )}
+          </div>
 
-            <div className="dash-contest-featured-title-row">
-              {safeUrl ? (
-                <a
-                  href={safeUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="dash-contest-featured-title"
-                >
-                  {contest.title}
-                </a>
-              ) : (
-                <span className="dash-contest-featured-title">{contest.title}</span>
-              )}
-            </div>
-
-            <div className="dash-contest-featured-meta">
-              <span className="dash-contest-meta-datum">{schedule}</span>
-              <span className="dash-contest-meta-dot" aria-hidden="true">
-                ·
-              </span>
-              <span className="dash-contest-meta-duration">{duration}</span>
-            </div>
+          <div className="dash-contest-featured-meta">
+            <span className="dash-contest-meta-datum">{schedule}</span>
+            <span className="dash-contest-meta-dot" aria-hidden="true">
+              ·
+            </span>
+            <span className="dash-contest-meta-duration">{duration}</span>
           </div>
         </div>
 
-        <div className="dash-contest-featured-bottom">
+        <div className="dash-contest-featured-right">
           <div className="dash-contest-countdown-block">
             {countdownParts.label && (
               <span className="dash-contest-countdown-label">{countdownParts.label}</span>

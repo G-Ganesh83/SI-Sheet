@@ -198,21 +198,28 @@
 
 /* Level 2: Asymmetric Two-Column Workspace — 55% Practice/Revision (Left) + 45% Contests (Right) */
 .dash-workspace-grid {
+  --dash-contest-pad: 20px;
+  --dash-contest-border: 1px;
+  --dash-section-header-pb: 9px;
   display: grid;
   grid-template-columns: minmax(0, 1.22fr) minmax(0, 1fr);
   gap: 24px;
-  align-items: start;
+  align-items: stretch;
   min-width: 0;
 }
 
 .dash-practice-col {
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  justify-content: space-between;
+  gap: 22px;
+  padding-top: calc(var(--dash-contest-pad) + var(--dash-contest-border));
   min-width: 0;
 }
 
 .dash-contest-col {
+  display: flex;
+  flex-direction: column;
   min-width: 0;
 }
 
@@ -226,12 +233,24 @@
 
 /* Right Focal Panel: This week's contests (18px softened radius, 1px neutral border, 20px padding) */
 .dash-contest-card {
-  border: 1px solid var(--border-contest);
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  border: var(--dash-contest-border) solid var(--border-contest);
   background-color: var(--bg-card);
   border-radius: 18px;
-  padding: 20px;
+  padding: var(--dash-contest-pad);
   box-shadow: none;
   gap: 12px;
+}
+
+.dash-contest-card .section-title-row {
+  padding-bottom: var(--dash-section-header-pb);
+  min-height: 29px;
+}
+
+.dash-contest-card .section-title {
+  line-height: 1.35;
 }
 
 .dash-contest-header-meta {
@@ -241,32 +260,26 @@
 }
 
 .dash-contest-body {
+  flex: 1 1 auto;
   display: flex;
   flex-direction: column;
   min-width: 0;
+  container-type: inline-size;
 }
 
 .dash-contest-featured {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 6px 0 15px 0;
-  border-bottom: 1px solid var(--border-subtle);
-  min-width: 0;
-}
-
-.dash-contest-featured-top {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: start;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
   gap: 14px;
+  padding: 8px 0 15px 0;
+  border-bottom: 1px solid var(--border-subtle);
   min-width: 0;
 }
 
 .dash-contest-featured-left {
   display: flex;
   align-items: center;
-  padding-top: 1px;
 }
 
 .dash-contest-featured-main {
@@ -347,20 +360,19 @@ a.dash-contest-featured-title:focus-visible {
   font-variant-numeric: tabular-nums;
 }
 
-.dash-contest-featured-bottom {
+.dash-contest-featured-right {
   display: flex;
+  flex-direction: column;
   align-items: flex-end;
-  justify-content: space-between;
-  gap: 12px;
-  padding-left: 64px;
-  min-width: 0;
+  gap: 8px;
+  flex-shrink: 0;
 }
 
 .dash-contest-countdown-block {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
+  align-items: flex-end;
+  gap: 1px;
 }
 
 .dash-contest-countdown-label {
@@ -413,6 +425,7 @@ a.dash-contest-featured-title:focus-visible {
 
 /* Compact Agenda Rows inside Contest Panel */
 .dash-agenda-list {
+  flex: 1 1 auto;
   list-style: none;
   margin: 0;
   padding: 0;
@@ -421,6 +434,8 @@ a.dash-contest-featured-title:focus-visible {
 }
 
 .dash-agenda-row {
+  flex: 1 1 auto;
+  min-height: 46px;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
@@ -503,6 +518,7 @@ a.dash-agenda-title-link:focus-visible {
 }
 
 .dash-contest-footer {
+  margin-top: auto;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -523,7 +539,12 @@ a.dash-agenda-title-link:focus-visible {
 .dash-open-section {
   display: flex;
   flex-direction: column;
+  flex: 1 1 auto;
   min-width: 0;
+}
+
+.dash-open-section:has(.dash-compact-empty) {
+  flex: 0 0 auto;
 }
 
 .dash-open-header {
@@ -531,7 +552,8 @@ a.dash-agenda-title-link:focus-visible {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding-bottom: 9px;
+  min-height: 29px;
+  padding-bottom: var(--dash-section-header-pb, 9px);
   border-bottom: 1px solid var(--border-subtle);
 }
 
@@ -542,19 +564,23 @@ a.dash-agenda-title-link:focus-visible {
 }
 
 .dash-open-title {
-  font-size: 13.5px;
+  font-size: 14px;
   font-weight: 600;
   letter-spacing: -0.01em;
+  line-height: 1.35;
   color: var(--text-primary);
   margin: 0;
 }
 
 .dash-hairline-list {
+  flex: 1 1 auto;
   display: flex;
   flex-direction: column;
 }
 
 .dash-problem-row {
+  flex: 1 1 auto;
+  min-height: 40px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -747,7 +773,24 @@ a.dash-agenda-title-link:focus-visible {
 @container (max-width: 900px) {
   .dash-workspace-grid {
     grid-template-columns: 1fr;
+    align-items: start;
     gap: 24px;
+  }
+
+  .dash-practice-col {
+    padding-top: 0;
+    justify-content: flex-start;
+    gap: 24px;
+  }
+
+  .dash-open-section,
+  .dash-hairline-list,
+  .dash-problem-row,
+  .dash-contest-card,
+  .dash-contest-body,
+  .dash-agenda-list,
+  .dash-agenda-row {
+    flex: initial;
   }
 }
 
@@ -793,18 +836,29 @@ a.dash-agenda-title-link:focus-visible {
     border-radius: 16px;
   }
 
-  .dash-contest-featured-bottom {
-    padding-left: 0;
+  .dash-problem-topic {
+    max-width: 90px;
+  }
+}
+
+/* Stack featured contest only when the contest panel itself is genuinely narrow */
+@container (max-width: 345px) {
+  .dash-contest-featured {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .dash-contest-featured-right {
+    grid-column: 1 / -1;
+    flex-direction: row;
     align-items: center;
+    justify-content: space-between;
+    padding-top: 4px;
   }
 
   .dash-contest-countdown-block {
     flex-direction: row;
     align-items: baseline;
     gap: 6px;
-  }
-
-  .dash-problem-topic {
-    max-width: 90px;
   }
 }
