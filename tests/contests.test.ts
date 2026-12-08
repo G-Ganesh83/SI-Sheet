@@ -10,17 +10,24 @@ import {
 import {
   buildGoogleCalendarUrl,
   buildIcsContent,
+  classifyContestCategory,
   doesContestOverlapRange,
   formatContestCountdown,
   formatContestDuration,
   getContestStatus,
   getIstDateParts,
   getIstWeekRange,
+  getWeekContestBreakdown,
   getWeekOffsetFromIsoDate,
   pickDashboardPreviewContests,
   sanitizeExternalContestUrl,
   splitAndSortWeekContests,
 } from "../src/utils/contestUtils.ts";
+import {
+  selectDashboardPracticeProblems,
+  selectDashboardTopics,
+} from "../src/utils/dashboardUtils.ts";
+import type { Problem, TopicStat, UserProblemState } from "../src/types/tracker.ts";
 import {
   buildUrlForRoute,
   createInitialFilters,
@@ -301,11 +308,147 @@ runTest("pickDashboardPreviewContests prioritizes live > starting_soon > upcomin
     ["c-soon", "c-up-2", "c-up-3"]
   );
   assert.equal(preview.totalActiveCount, 5);
+  assert.equal(preview.liveCount, 1);
+  assert.equal(preview.upcomingCount, 4);
   assert.equal(preview.completedCount, 1);
 
   const split = splitAndSortWeekContests(contests, nowMs);
   assert.equal(split.activeOrUpcoming.length, 5);
   assert.equal(split.completedOrCancelled.length, 1);
+});
+
+runTest("Dashboard contest classification & ranking prioritizes regular contests over practice/extended", () => {
+  // Dec 8, 2026 05:00Z (10:30 AM IST)
+  const nowMs = Date.parse("2026-12-08T05:00:00.000Z");
+
+  const practiceLive = makeContest({
+    id: "practice-live",
+    external_id: "p1",
+    platform: "codeforces",
+    title: "Kotlin Heroes: Practice 15",
+    starts_at: "2026-12-01T14:30:00.000Z",
+    ends_at: "2026-12-08T14:30:00.000Z",
+    duration_seconds: 604800,
+  });
+  const extendedChallenge = makeContest({
+    id: "extended-up",
+    external_id: "e1",
+    platform: "codeforces",
+    title: "ICPC 2026 Online Challenge 2 powered by Huawei",
+    starts_at: "2026-12-08T11:00:00.000Z",
+    ends_at: "2026-12-22T11:00:00.000Z",
+    duration_seconds: 1209600,
+  });
+  const regularShortChallengeTitle = makeContest({
+    id: "regular-munch",
+    external_id: "r-past",
+    platform: "codechef",
+    title: "Monday Munch - DSA Challenge 032 (Rated)",
+    starts_at: "2026-12-07T13:30:00.000Z",
+    ends_at: "2026-12-07T16:30:00.000Z",
+    duration_seconds: 10800,
+  });
+  const regularUpcoming = makeContest({
+    id: "regular-kotlin",
+    external_id: "r1",
+    platform: "codeforces",
+    title: "Kotlin Heroes: Episode 15",
+    starts_at: "2026-12-08T14:35:00.000Z",
+    ends_at: "2026-12-08T17:05:00.000Z",
+    duration_seconds: 9000,
+  });
+
+  assert.equal(classifyContestCategory(practiceLive, nowMs), "practice");
+  assert.equal(classifyContestCategory(extendedChallenge, nowMs), "extended");
+  // Short 3h Rated event with "Challenge" in title stays regular (before completion)
+  assert.equal(
+    classifyContestCategory(regularShortChallengeTitle, Date.parse("2026-12-07T10:00:00.000Z")),
+    "regular"
+  );
+  assert.equal(classifyContestCategory(regularUpcoming, nowMs), "regular");
+
+  const weekList = [practiceLive, extendedChallenge, regularShortChallengeTitle, regularUpcoming];
+  const breakdown = getWeekContestBreakdown(weekList, nowMs);
+  assert.equal(breakdown.liveCount, 1);
+  assert.equal(breakdown.upcomingCount, 2); // excludes live practice AND completed Monday Munch
+  assert.equal(breakdown.completedCount, 1);
+
+  const preview = pickDashboardPreviewContests(weekList, nowMs, 4);
+  assert.equal(preview.highlighted?.id, "regular-kotlin");
+  assert.deepEqual(
+    preview.secondary.map((c) => c.id),
+    ["extended-up", "practice-live"]
+  );
+});
+
+runTest("selectDashboardPracticeProblems prioritizes foundational problems for logged-out and in-progress for signed-in users", () => {
+  const mkProblem = (id: string, title: string, slug: string): Problem => ({
+    id,
+    title,
+    url: `https://hive.smartinterviews.in/contests/smart-interviews-primary/problems/${slug}`,
+    platform: "Smart Interviews",
+    topics: ["Bit Manipulation"],
+    labDates: [],
+  });
+
+  const catalog: Problem[] = [
+    mkProblem("p-rand-1", "Repeated Numbers", "repeated-numbers"),
+    mkProblem("p-rand-2", "XOR of Sum of Pairs", "xor-of-sum-of-pairs"),
+    mkProblem("p-bits", "Count Set Bits", "count-set-bits"),
+    mkProblem("p-pow2", "Power of 2", "power-of-2"),
+    mkProblem("p-bin", "Binary Representation", "binary-representation"),
+    mkProblem("p-sum", "Sum of Array Elements", "sum-of-array-elements"),
+  ];
+
+  const defaultState = (): UserProblemState => ({ status: "not-started", revision: false, notes: "" });
+
+  const anonPick = selectDashboardPracticeProblems({
+    isAuthenticated: false,
+    problems: catalog,
+    inProgressProblems: [],
+    recentWorkedProblems: [],
+    getProgress: defaultState,
+    limit: 4,
+  });
+  assert.deepEqual(
+    anonPick.map((p) => p.title),
+    ["Sum of Array Elements", "Binary Representation", "Power of 2", "Count Set Bits"]
+  );
+
+  const authPick = selectDashboardPracticeProblems({
+    isAuthenticated: true,
+    problems: catalog,
+    inProgressProblems: [catalog[0]], // Repeated Numbers in-progress
+    recentWorkedProblems: [catalog[1]],
+    getProgress: (id) =>
+      id === "p-rand-1"
+        ? { status: "in-progress", revision: false, notes: "" }
+        : id === "p-rand-2"
+          ? { status: "completed", revision: false, notes: "" } // skipped because completed
+          : defaultState(),
+    limit: 4,
+  });
+  assert.deepEqual(
+    authPick.map((p) => p.title),
+    ["Repeated Numbers", "Sum of Array Elements", "Binary Representation", "Power of 2"]
+  );
+});
+
+runTest("selectDashboardTopics prioritizes active topics when authenticated and problem count when logged out", () => {
+  const topics: TopicStat[] = [
+    { topic: "Arrays", total: 40, completed: 0, inProgress: 0, notStarted: 40, revision: 0 },
+    { topic: "Dynamic Programming", total: 22, completed: 3, inProgress: 1, notStarted: 18, revision: 0 },
+    { topic: "Bit Manipulation", total: 18, completed: 18, inProgress: 0, notStarted: 0, revision: 0 },
+  ];
+
+  assert.deepEqual(
+    selectDashboardTopics(topics, false, 3).map((t) => t.topic),
+    ["Arrays", "Dynamic Programming", "Bit Manipulation"]
+  );
+  assert.deepEqual(
+    selectDashboardTopics(topics, true, 3).map((t) => t.topic),
+    ["Dynamic Programming", "Arrays", "Bit Manipulation"]
+  );
 });
 
 runTest("Calendar export helpers generate valid Google Calendar links and RFC 5545 .ics files", () => {

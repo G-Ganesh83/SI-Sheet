@@ -314,6 +314,14 @@
   outline-offset: 1px;
 }
 
+.contest-calendar-trigger.is-icon-only {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  justify-content: center;
+  color: var(--text-secondary);
+}
+
 .contest-calendar-popover {
   position: absolute;
   top: calc(100% + 4px);

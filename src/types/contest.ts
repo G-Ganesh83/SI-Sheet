@@ -2,6 +2,8 @@ export type ContestPlatform = "leetcode" | "codechef" | "codeforces";
 
 export type ContestStatus = "live" | "starting_soon" | "upcoming" | "completed" | "cancelled";
 
+export type ContestCategory = "regular" | "practice" | "extended" | "completed" | "cancelled";
+
 export type ContestSyncState = "idle" | "running" | "success" | "partial" | "error";
 
 export interface Contest {

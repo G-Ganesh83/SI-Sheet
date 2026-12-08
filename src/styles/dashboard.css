@@ -1,0 +1,623 @@
+/* ==========================================================================
+   SI SHEET — DEVELOPER WORKSPACE DASHBOARD
+   Clean, compact 3-level hierarchy. Semantic tokens only, zero transition: all.
+   ========================================================================== */
+
+.dashboard-content-shell {
+  width: 100%;
+  max-width: 1320px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  container-type: inline-size;
+}
+
+.dash-header {
+  margin-bottom: 0;
+}
+
+.dash-heading-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+/* Level 1: Restrained Overview Metrics Strip */
+.dash-metrics-container {
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.dash-metrics-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.dash-metric-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 16px;
+  min-width: 0;
+  border-right: 1px solid var(--border-subtle);
+}
+
+.dash-metric-cell:last-child {
+  border-right: none;
+}
+
+.dash-metric-label {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+
+.dash-metric-value-row {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.dash-metric-value {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--text-primary);
+}
+
+.dash-metric-denom {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.dash-metric-sub {
+  font-size: 11.5px;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dash-metric-progress-track {
+  width: 100%;
+  max-width: 120px;
+  height: 4px;
+  margin-top: 4px;
+  border-radius: var(--radius-full);
+  background-color: var(--bg-subtle);
+  overflow: hidden;
+}
+
+.dash-metric-progress-fill {
+  height: 100%;
+  border-radius: var(--radius-full);
+  background-color: var(--status-completed);
+  transition: width var(--transition-normal);
+}
+
+.dash-auth-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 16px;
+  background-color: var(--bg-subtle);
+  border-top: 1px solid var(--border-subtle);
+}
+
+.dash-auth-bar-text {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.dash-auth-btn {
+  padding: 4px 10px;
+  font-size: 12px;
+  flex-shrink: 0;
+}
+
+/* Level 2: Asymmetric Workspace Grid (~58% Contests / ~42% Practice & Revision) */
+.dash-workspace-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.38fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+  min-width: 0;
+}
+
+.dash-primary-col,
+.dash-secondary-col {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.dash-section-heading-group,
+.dash-contest-heading-group {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+
+/* Dashboard Contest Agenda Panel */
+.dash-contest-card {
+  gap: 10px;
+}
+
+.dash-contest-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.dash-contest-featured {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  background-color: var(--bg-subtle);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-sm);
+  min-width: 0;
+}
+
+.dash-contest-featured-main {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+  flex: 1;
+}
+
+.dash-contest-featured-badges {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.dash-contest-kind-label {
+  font-size: 10.5px;
+  font-weight: 500;
+  color: var(--text-muted);
+  padding: 1px 5px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-xs);
+  background-color: var(--bg-card);
+}
+
+.dash-contest-featured-title-row {
+  min-width: 0;
+}
+
+.dash-contest-featured-title {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--text-primary);
+  text-decoration: none;
+  transition: color var(--transition-fast);
+}
+
+a.dash-contest-featured-title:hover {
+  color: var(--accent-text);
+}
+
+a.dash-contest-featured-title:focus-visible {
+  outline: 2px solid var(--border-strong);
+  outline-offset: 2px;
+  border-radius: var(--radius-xs);
+}
+
+.dash-contest-featured-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.dash-contest-meta-datum {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.dash-contest-meta-duration {
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+.dash-contest-countdown {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.dash-contest-countdown.is-live {
+  color: var(--status-completed);
+  font-weight: 600;
+}
+
+.dash-contest-countdown.is-starting-soon {
+  color: var(--status-in-progress);
+  font-weight: 600;
+}
+
+.dash-contest-featured-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.dash-icon-action {
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--border-default);
+  background-color: var(--bg-card);
+  color: var(--text-secondary);
+}
+
+.dash-icon-action:hover {
+  border-color: var(--border-strong);
+  background-color: var(--bg-elevated);
+  color: var(--text-primary);
+}
+
+/* Compact Hairline Agenda Rows (No nested boxes per contest) */
+.dash-agenda-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.dash-agenda-row {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 4px;
+  border-bottom: 1px solid var(--border-subtle);
+  min-width: 0;
+}
+
+.dash-agenda-row:last-child {
+  border-bottom: none;
+  padding-bottom: 2px;
+}
+
+.dash-agenda-date {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 11px;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.dash-agenda-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.dash-agenda-title-line {
+  min-width: 0;
+}
+
+.dash-agenda-title-link {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-primary);
+  text-decoration: none;
+  transition: color var(--transition-fast);
+}
+
+a.dash-agenda-title-link:hover {
+  color: var(--accent-text);
+}
+
+a.dash-agenda-title-link:focus-visible {
+  outline: 2px solid var(--border-strong);
+  outline-offset: 2px;
+  border-radius: var(--radius-xs);
+}
+
+.dash-agenda-submeta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+.dash-agenda-status.is-live {
+  color: var(--status-completed);
+  font-weight: 600;
+}
+
+.dash-agenda-status.is-soon {
+  color: var(--status-in-progress);
+  font-weight: 500;
+}
+
+.dash-agenda-kind {
+  color: var(--text-muted);
+}
+
+.dash-agenda-ext {
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+}
+
+.dash-contest-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.dash-contest-skeletons,
+.dash-list-skeletons {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* Practice & Revision Hairline Problem Rows */
+.dash-list-section {
+  gap: 8px;
+}
+
+.dash-hairline-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.dash-problem-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 6px;
+  border-bottom: 1px solid var(--border-subtle);
+  border-radius: var(--radius-xs);
+  cursor: pointer;
+  position: relative;
+  min-width: 0;
+  transition: background-color var(--transition-fast);
+}
+
+.dash-problem-row:last-child {
+  border-bottom: none;
+}
+
+.dash-problem-row:hover {
+  background-color: var(--bg-card-hover);
+}
+
+.dash-problem-row:focus-visible {
+  outline: 2px solid var(--border-strong);
+  outline-offset: 1px;
+}
+
+.dash-problem-row.dropdown-open {
+  z-index: 40;
+}
+
+.dash-problem-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1;
+}
+
+.dash-anon-bullet {
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.dash-problem-title {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+  flex: 1;
+}
+
+.dash-problem-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.dash-row-ext {
+  width: 24px;
+  height: 24px;
+}
+
+.dash-compact-empty {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 6px 2px;
+  font-size: 12.5px;
+  color: var(--text-secondary);
+  line-height: 1.45;
+}
+
+/* Level 3: Compact Two-Column Topics Overview (Single Container, No Mini Cards) */
+.dash-topics-section {
+  gap: 8px;
+}
+
+.dash-topic-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 24px;
+}
+
+.dash-topic-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 9px 6px;
+  border: none;
+  border-bottom: 1px solid var(--border-subtle);
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
+  min-width: 0;
+  border-radius: var(--radius-xs);
+  transition: background-color var(--transition-fast);
+}
+
+.dash-topic-row:hover {
+  background-color: var(--bg-card-hover);
+}
+
+.dash-topic-row:focus-visible {
+  outline: 2px solid var(--border-strong);
+  outline-offset: 1px;
+}
+
+/* Remove bottom hairline on last row of each column on 2-col layout */
+.dash-topic-row:nth-last-child(1),
+.dash-topic-row:nth-last-child(2) {
+  border-bottom: none;
+}
+
+.dash-topic-name {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-primary);
+  line-height: 1.35;
+  min-width: 0;
+}
+
+.dash-topic-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.dash-topic-count {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 11.5px;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.dash-topic-bar {
+  width: 56px;
+  height: 4px;
+  border-radius: var(--radius-full);
+  background-color: var(--bg-subtle);
+  overflow: hidden;
+  display: inline-block;
+}
+
+.dash-topic-bar-fill {
+  display: block;
+  height: 100%;
+  background-color: var(--status-completed);
+  border-radius: var(--radius-full);
+  transition: width var(--transition-normal);
+}
+
+.dash-topic-chevron {
+  color: var(--text-faint);
+}
+
+/* Container-aware adaptation (handles both 220px expanded and 58px collapsed sidebar) */
+@container (max-width: 880px) {
+  .dash-workspace-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@container (max-width: 680px) {
+  .dash-metrics-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .dash-metric-cell:nth-child(2) {
+    border-right: none;
+  }
+
+  .dash-metric-cell:nth-child(1),
+  .dash-metric-cell:nth-child(2) {
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .dash-topic-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .dash-topic-row:nth-last-child(2) {
+    border-bottom: 1px solid var(--border-subtle);
+  }
+}
+
+@container (max-width: 480px) {
+  .dash-metric-cell {
+    padding: 10px 12px;
+  }
+
+  .dash-auth-bar {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 10px 12px;
+  }
+
+  .dash-agenda-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .dash-agenda-date {
+    grid-column: 1 / -1;
+    margin-bottom: -2px;
+  }
+}

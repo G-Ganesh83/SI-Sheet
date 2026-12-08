@@ -1,31 +1,60 @@
 import React from "react";
-import { ArrowRight, CalendarClock, RefreshCw } from "lucide-react";
+import { ArrowRight, CalendarClock, Clock, ExternalLink, RefreshCw } from "lucide-react";
 import { useTracker } from "../../context/useTracker";
 import { useContests } from "../../hooks/useContests";
+import type { Contest, ContestSyncStatus } from "../../types/contest";
 import {
+  classifyContestCategory,
   doesContestOverlapRange,
+  formatCompactContestScheduleIst,
+  formatContestCountdown,
+  formatContestDateTimeIst,
+  formatContestDuration,
   formatFreshnessRelative,
+  getContestStatus,
   getIstWeekRange,
   pickDashboardPreviewContests,
+  PLATFORM_META,
+  sanitizeExternalContestUrl,
 } from "../../utils/contestUtils";
-import { ContestRow } from "./ContestRow";
+import { CalendarMenu } from "./CalendarMenu";
+import { PlatformBadge } from "./PlatformBadge";
 
 const MAX_DASHBOARD_CONTESTS = 4;
 
-export const ContestPreview: React.FC = () => {
+interface ContestPreviewProps {
+  contests?: Contest[];
+  syncStatus?: ContestSyncStatus | null;
+  loading?: boolean;
+  error?: string | null;
+  nowMs?: number;
+  onRefresh?: () => Promise<void>;
+}
+
+export const ContestPreview: React.FC<ContestPreviewProps> = (props) => {
   const { setActiveTab } = useTracker();
-  const { contests, syncStatus, loading, error, nowMs, refresh } = useContests();
+  const fallbackStore = useContests();
+
+  const contests = props.contests ?? fallbackStore.contests;
+  const syncStatus = props.syncStatus !== undefined ? props.syncStatus : fallbackStore.syncStatus;
+  const loading = props.loading ?? fallbackStore.loading;
+  const error = props.error !== undefined ? props.error : fallbackStore.error;
+  const nowMs = props.nowMs ?? fallbackStore.nowMs;
+  const refresh = props.onRefresh ?? fallbackStore.refresh;
 
   const currentWeek = getIstWeekRange(nowMs, 0);
   const weekContests = contests.filter((contest) =>
     doesContestOverlapRange(contest, currentWeek.weekStartMs, currentWeek.weekEndMs)
   );
 
-  const { highlighted, secondary, totalActiveCount, completedCount } = pickDashboardPreviewContests(
-    weekContests,
-    nowMs,
-    MAX_DASHBOARD_CONTESTS
-  );
+  const {
+    highlighted,
+    secondary,
+    totalActiveCount,
+    upcomingCount,
+    liveCount,
+    completedCount,
+  } = pickDashboardPreviewContests(weekContests, nowMs, MAX_DASHBOARD_CONTESTS);
 
   const freshnessLabel = formatFreshnessRelative(
     syncStatus?.last_successful_at ?? syncStatus?.updated_at,
@@ -33,24 +62,116 @@ export const ContestPreview: React.FC = () => {
   );
 
   const nextWeek = getIstWeekRange(nowMs, 1);
-  const nextWeekCount = contests.filter((contest) =>
-    doesContestOverlapRange(contest, nextWeek.weekStartMs, nextWeek.weekEndMs)
-  ).length;
+  const nextWeekUpcomingCount = contests.filter((contest) => {
+    if (!doesContestOverlapRange(contest, nextWeek.weekStartMs, nextWeek.weekEndMs)) return false;
+    const status = getContestStatus(contest, nowMs);
+    return status === "upcoming" || status === "starting_soon";
+  }).length;
+
+  const renderFeaturedContest = (contest: Contest) => {
+    const status = getContestStatus(contest, nowMs);
+    const category = classifyContestCategory(contest, nowMs);
+    const countdown = formatContestCountdown(contest, nowMs);
+    const duration = formatContestDuration(contest.duration_seconds);
+    const schedule = formatContestDateTimeIst(contest.starts_at);
+    const safeUrl = sanitizeExternalContestUrl(contest.contest_url, contest.platform);
+
+    return (
+      <div className="dash-contest-featured">
+        <div className="dash-contest-featured-main">
+          <div className="dash-contest-featured-badges">
+            <PlatformBadge platform={contest.platform} />
+            {status === "live" ? (
+              <span className="contest-status-pill is-live">
+                <span className="contest-live-dot" aria-hidden="true" />
+                <span>Live</span>
+              </span>
+            ) : status === "starting_soon" ? (
+              <span className="contest-status-pill is-starting-soon">Starting soon</span>
+            ) : (
+              <span className="contest-highlight-tag">Next up</span>
+            )}
+            {category !== "regular" && category !== "completed" && category !== "cancelled" && (
+              <span className="dash-contest-kind-label">
+                {category === "practice" ? "Practice" : "Extended"}
+              </span>
+            )}
+          </div>
+
+          <div className="dash-contest-featured-title-row">
+            {safeUrl ? (
+              <a
+                href={safeUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="dash-contest-featured-title"
+              >
+                {contest.title}
+              </a>
+            ) : (
+              <span className="dash-contest-featured-title">{contest.title}</span>
+            )}
+          </div>
+
+          <div className="dash-contest-featured-meta">
+            <span className="dash-contest-meta-datum">
+              <Clock size={12} aria-hidden="true" />
+              <span>{schedule}</span>
+            </span>
+            <span className="dash-contest-meta-duration font-mono">{duration}</span>
+            <span
+              className={`dash-contest-countdown ${
+                status === "live"
+                  ? "is-live"
+                  : status === "starting_soon"
+                    ? "is-starting-soon"
+                    : ""
+              }`}
+            >
+              {countdown}
+            </span>
+          </div>
+        </div>
+
+        <div className="dash-contest-featured-actions">
+          <CalendarMenu contest={contest} iconOnly />
+          {safeUrl && (
+            <a
+              href={safeUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn-icon dash-icon-action"
+              title={`Open ${contest.title} on ${PLATFORM_META[contest.platform].label}`}
+              aria-label={`Open ${contest.title} on ${PLATFORM_META[contest.platform].label}`}
+            >
+              <ExternalLink size={13} aria-hidden="true" />
+            </a>
+          )}
+        </div>
+      </div>
+    );
+  };
 
   return (
     <section
-      className="dashboard-section contest-preview-section"
+      className="dashboard-section dash-contest-card"
       aria-labelledby="dashboard-contests-heading"
     >
       <div className="section-title-row">
-        <div className="contest-section-heading-left">
-          <div className="section-title" id="dashboard-contests-heading">
+        <div className="dash-contest-heading-group">
+          <h2 className="section-title" id="dashboard-contests-heading">
             <CalendarClock size={13} aria-hidden="true" />
             <span>This week&apos;s contests</span>
-          </div>
-          <span className="contest-week-chip">{currentWeek.label} · IST</span>
-          {!loading && totalActiveCount > 0 && (
-            <span className="section-count-badge">{totalActiveCount} upcoming</span>
+          </h2>
+          <span className="contest-week-chip">{currentWeek.label}</span>
+          {!loading && (liveCount > 0 || upcomingCount > 0) && (
+            <span className="section-count-badge">
+              {liveCount > 0 && upcomingCount > 0
+                ? `${liveCount} live · ${upcomingCount} upcoming`
+                : liveCount > 0
+                  ? `${liveCount} live`
+                  : `${upcomingCount} upcoming`}
+            </span>
           )}
         </div>
 
@@ -65,35 +186,115 @@ export const ContestPreview: React.FC = () => {
       </div>
 
       {loading && contests.length === 0 ? (
-        <div className="contest-loading-stack" aria-live="polite" aria-busy="true">
+        <div className="dash-contest-skeletons" aria-live="polite" aria-busy="true">
+          <div className="contest-skeleton-row is-tall" />
           <div className="contest-skeleton-row" />
           <div className="contest-skeleton-row" />
         </div>
       ) : error && contests.length === 0 ? (
         <div className="contest-inline-notice">
-          <span>Unable to load this week&apos;s contests right now.</span>
-          <button type="button" className="btn-secondary contest-inline-retry" onClick={() => void refresh()}>
+          <span>Unable to load this week&apos;s contests.</span>
+          <button
+            type="button"
+            className="btn-secondary contest-inline-retry"
+            onClick={() => void refresh()}
+          >
             <RefreshCw size={12} aria-hidden="true" />
             <span>Retry</span>
           </button>
         </div>
       ) : highlighted ? (
-        <div className="contest-preview-list">
-          <ContestRow contest={highlighted} nowMs={nowMs} variant="preview-highlight" />
-          {secondary.map((contest) => (
-            <ContestRow
-              key={contest.id}
-              contest={contest}
-              nowMs={nowMs}
-              variant="preview-compact"
-            />
-          ))}
+        <div className="dash-contest-body">
+          {renderFeaturedContest(highlighted)}
+
+          {secondary.length > 0 && (
+            <ul className="dash-agenda-list" aria-label="More contests this week">
+              {secondary.map((contest) => {
+                const status = getContestStatus(contest, nowMs);
+                const category = classifyContestCategory(contest, nowMs);
+                const dateTime = formatCompactContestScheduleIst(contest.starts_at, nowMs);
+                const duration = formatContestDuration(contest.duration_seconds);
+                const safeUrl = sanitizeExternalContestUrl(contest.contest_url, contest.platform);
+                const platformMeta = PLATFORM_META[contest.platform];
+
+                return (
+                  <li key={contest.id} className="dash-agenda-row">
+                    <div className="dash-agenda-date">
+                      <span>{dateTime}</span>
+                    </div>
+
+                    <div className="dash-agenda-main">
+                      <div className="dash-agenda-title-line">
+                        {safeUrl ? (
+                          <a
+                            href={safeUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="dash-agenda-title-link"
+                          >
+                            {contest.title}
+                          </a>
+                        ) : (
+                          <span className="dash-agenda-title-link">{contest.title}</span>
+                        )}
+                      </div>
+
+                      <div className="dash-agenda-submeta">
+                        <span>{platformMeta.label}</span>
+                        <span aria-hidden="true">·</span>
+                        <span className="font-mono">{duration}</span>
+                        {status === "live" && (
+                          <>
+                            <span aria-hidden="true">·</span>
+                            <span className="dash-agenda-status is-live">Live</span>
+                          </>
+                        )}
+                        {status === "starting_soon" && (
+                          <>
+                            <span aria-hidden="true">·</span>
+                            <span className="dash-agenda-status is-soon">
+                              {formatContestCountdown(contest, nowMs)}
+                            </span>
+                          </>
+                        )}
+                        {category === "practice" && (
+                          <>
+                            <span aria-hidden="true">·</span>
+                            <span className="dash-agenda-kind">Practice</span>
+                          </>
+                        )}
+                        {category === "extended" && (
+                          <>
+                            <span aria-hidden="true">·</span>
+                            <span className="dash-agenda-kind">Extended</span>
+                          </>
+                        )}
+                      </div>
+                    </div>
+
+                    {safeUrl && (
+                      <a
+                        href={safeUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="btn-icon dash-agenda-ext"
+                        title={`Open ${contest.title} on ${platformMeta.label}`}
+                        aria-label={`Open ${contest.title} on ${platformMeta.label}`}
+                      >
+                        <ExternalLink size={12} aria-hidden="true" />
+                      </a>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
         </div>
       ) : (
         <div className="contest-inline-empty">
           <p className="contest-inline-empty-text">
             {completedCount > 0
-              ? `No upcoming contests left this week (${completedCount} already completed).`
+              ? `No upcoming contests left this week (${completedCount} completed).`
               : "No upcoming contests scheduled for this week."}
           </p>
           <button
@@ -102,20 +303,18 @@ export const ContestPreview: React.FC = () => {
             onClick={() => setActiveTab("contests")}
           >
             <span>
-              {nextWeekCount > 0
-                ? `See ${nextWeekCount} next week`
-                : "Open contest calendar"}
+              {nextWeekUpcomingCount > 0
+                ? `See ${nextWeekUpcomingCount} next week`
+                : "Open calendar"}
             </span>
             <ArrowRight size={12} aria-hidden="true" />
           </button>
         </div>
       )}
 
-      <div className="contest-preview-footer">
+      <div className="dash-contest-footer">
         <div className="contest-footer-meta">
-          <span>LeetCode · CodeChef · Codeforces</span>
-          <span aria-hidden="true">·</span>
-          <span>All times IST</span>
+          <span>IST</span>
           {freshnessLabel && (
             <>
               <span aria-hidden="true">·</span>
@@ -139,7 +338,7 @@ export const ContestPreview: React.FC = () => {
             className="section-action"
             onClick={() => setActiveTab("contests")}
           >
-            <span>View all {totalActiveCount}</span>
+            <span>View all ({totalActiveCount})</span>
             <ArrowRight size={12} aria-hidden="true" />
           </button>
         )}

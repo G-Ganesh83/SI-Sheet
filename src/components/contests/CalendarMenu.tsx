@@ -6,9 +6,14 @@ import { buildGoogleCalendarUrl, downloadContestIcs } from "../../utils/contestU
 interface CalendarMenuProps {
   contest: Contest;
   compact?: boolean;
+  iconOnly?: boolean;
 }
 
-export const CalendarMenu: React.FC<CalendarMenuProps> = ({ contest, compact = false }) => {
+export const CalendarMenu: React.FC<CalendarMenuProps> = ({
+  contest,
+  compact = false,
+  iconOnly = false,
+}) => {
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement | null>(null);
 
@@ -45,7 +50,9 @@ export const CalendarMenu: React.FC<CalendarMenuProps> = ({ contest, compact = f
     >
       <button
         type="button"
-        className={`contest-calendar-trigger ${compact ? "is-compact" : ""}`}
+        className={`contest-calendar-trigger ${compact ? "is-compact" : ""} ${
+          iconOnly ? "is-icon-only" : ""
+        }`}
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label={`Add ${contest.title} to calendar`}
@@ -53,8 +60,8 @@ export const CalendarMenu: React.FC<CalendarMenuProps> = ({ contest, compact = f
         onClick={() => setOpen((prev) => !prev)}
       >
         <CalendarPlus size={13} aria-hidden="true" />
-        <span className="contest-calendar-trigger-label">Calendar</span>
-        <ChevronDown size={11} aria-hidden="true" />
+        {!iconOnly && <span className="contest-calendar-trigger-label">Calendar</span>}
+        {!iconOnly && <ChevronDown size={11} aria-hidden="true" />}
       </button>
 
       {open && (

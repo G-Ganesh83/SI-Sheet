@@ -1,5 +1,6 @@
 import type {
   Contest,
+  ContestCategory,
   ContestPlatform,
   ContestStatus,
   ContestWeekRange,
@@ -175,6 +176,51 @@ const STATUS_PRIORITY: Record<ContestStatus, number> = {
   cancelled: 4,
 };
 
+const PRACTICE_TITLE_REGEX = /\b(practice|unrated practice|warm[- ]?up|virtual practice|training|mock)\b/i;
+const EXTENDED_CHALLENGE_TITLE_REGEX =
+  /\b(challenge|marathon|long|camp|cup|series|open|hackathon|season|stage)\b/i;
+
+/**
+ * Conservatively classify active contests into regular timed rounds, practice
+ * sessions, or extended multi-day challenges without fabricating provider fields
+ * or classifying solely by duration (e.g. 3h Rated Monday Munch stays regular).
+ */
+export function classifyContestCategory(
+  contest: Pick<Contest, "title" | "starts_at" | "ends_at" | "duration_seconds" | "is_cancelled">,
+  nowMs = Date.now()
+): ContestCategory {
+  const status = getContestStatus(contest, nowMs);
+  if (status === "cancelled") return "cancelled";
+  if (status === "completed") return "completed";
+
+  const title = contest.title ?? "";
+  if (PRACTICE_TITLE_REGEX.test(title)) {
+    return "practice";
+  }
+
+  const durationSeconds = Number.isFinite(contest.duration_seconds) ? contest.duration_seconds : 0;
+  if (
+    (durationSeconds >= 24 * 3600 && EXTENDED_CHALLENGE_TITLE_REGEX.test(title)) ||
+    durationSeconds >= 72 * 3600
+  ) {
+    return "extended";
+  }
+
+  return "regular";
+}
+
+function getDashboardPriorityRank(contest: Contest, nowMs = Date.now()): number {
+  const status = getContestStatus(contest, nowMs);
+  const category = classifyContestCategory(contest, nowMs);
+
+  const statusTier = status === "live" ? 0 : status === "starting_soon" ? 1 : status === "upcoming" ? 2 : 3;
+  if (statusTier === 3) return 99;
+
+  const categoryTier = category === "regular" ? 0 : category === "extended" ? 1 : 2;
+  // Regular contests (live -> starting soon -> upcoming) outrank extended and practice events
+  return categoryTier * 3 + statusTier;
+}
+
 export function compareActiveContests(a: Contest, b: Contest, nowMs = Date.now()): number {
   const statusA = getContestStatus(a, nowMs);
   const statusB = getContestStatus(b, nowMs);
@@ -186,6 +232,56 @@ export function compareActiveContests(a: Contest, b: Contest, nowMs = Date.now()
 
   if (a.platform !== b.platform) return a.platform.localeCompare(b.platform);
   return a.title.localeCompare(b.title);
+}
+
+export function compareDashboardContests(a: Contest, b: Contest, nowMs = Date.now()): number {
+  const rankDiff = getDashboardPriorityRank(a, nowMs) - getDashboardPriorityRank(b, nowMs);
+  if (rankDiff !== 0) return rankDiff;
+
+  const startDiff = Date.parse(a.starts_at) - Date.parse(b.starts_at);
+  if (startDiff !== 0) return startDiff;
+
+  if (a.platform !== b.platform) return a.platform.localeCompare(b.platform);
+  return a.title.localeCompare(b.title);
+}
+
+export interface WeekContestBreakdown {
+  upcomingCount: number;
+  liveCount: number;
+  completedCount: number;
+  cancelledCount: number;
+  activeCount: number;
+}
+
+export function getWeekContestBreakdown(
+  weekContests: readonly Contest[],
+  nowMs = Date.now()
+): WeekContestBreakdown {
+  let upcomingCount = 0;
+  let liveCount = 0;
+  let completedCount = 0;
+  let cancelledCount = 0;
+
+  for (const contest of weekContests) {
+    const status = getContestStatus(contest, nowMs);
+    if (status === "live") {
+      liveCount += 1;
+    } else if (status === "starting_soon" || status === "upcoming") {
+      upcomingCount += 1;
+    } else if (status === "completed") {
+      completedCount += 1;
+    } else if (status === "cancelled") {
+      cancelledCount += 1;
+    }
+  }
+
+  return {
+    upcomingCount,
+    liveCount,
+    completedCount,
+    cancelledCount,
+    activeCount: liveCount + upcomingCount,
+  };
 }
 
 export function splitAndSortWeekContests(
@@ -221,18 +317,36 @@ export function pickDashboardPreviewContests(
   highlighted: Contest | null;
   secondary: Contest[];
   totalActiveCount: number;
+  upcomingCount: number;
+  liveCount: number;
   completedCount: number;
 } {
-  const { activeOrUpcoming, completedOrCancelled } = splitAndSortWeekContests(weekContests, nowMs);
-  const highlighted = activeOrUpcoming[0] ?? null;
-  const secondary = activeOrUpcoming.slice(1, Math.max(1, maxTotal));
+  const breakdown = getWeekContestBreakdown(weekContests, nowMs);
+  const { activeOrUpcoming } = splitAndSortWeekContests(weekContests, nowMs);
+  const ranked = [...activeOrUpcoming].sort((a, b) => compareDashboardContests(a, b, nowMs));
+  const highlighted = ranked[0] ?? null;
+  const secondary = ranked.slice(1, Math.max(1, maxTotal));
 
   return {
     highlighted,
     secondary,
-    totalActiveCount: activeOrUpcoming.length,
-    completedCount: completedOrCancelled.length,
+    totalActiveCount: breakdown.activeCount,
+    upcomingCount: breakdown.upcomingCount,
+    liveCount: breakdown.liveCount,
+    completedCount: breakdown.completedCount,
   };
+}
+
+export function formatCompactContestScheduleIst(startsAt: string, nowMs = Date.now()): string {
+  const startDate = new Date(startsAt);
+  const startIsoDate = getIstDateParts(startDate).isoDate;
+  const todayIso = getIstDateParts(nowMs).isoDate;
+  const tomorrowIso = getIstDateParts(nowMs + DAY_MS).isoDate;
+  const timePart = istTimeFormatter.format(startDate);
+
+  if (startIsoDate === todayIso) return `Today, ${timePart}`;
+  if (startIsoDate === tomorrowIso) return `Tomorrow, ${timePart}`;
+  return `${istMonthDayFormatter.format(startDate)}, ${timePart}`;
 }
 
 export function formatContestCountdown(

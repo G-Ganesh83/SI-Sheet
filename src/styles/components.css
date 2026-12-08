@@ -188,6 +188,8 @@
   gap: 4px;
   padding: 2px 4px;
   border-radius: var(--radius-xs);
+  white-space: nowrap;
+  flex-shrink: 0;
   transition: color var(--transition-fast), background-color var(--transition-fast);
 }
 

@@ -1,29 +1,38 @@
-import React, { useState, useMemo } from "react";
-import { useTracker } from "../../context/useTracker";
-import { useAuth } from "../../context/useAuth";
-import { ContestPreview } from "../contests/ContestPreview";
-import { StatusBadge } from "../common/StatusBadge";
-import { RevisionCheckbox } from "../common/RevisionCheckbox";
-import type { ProblemStatus } from "../../types/tracker";
+import React, { useMemo, useState } from "react";
 import {
   ArrowRight,
   BookOpen,
-  RotateCcw,
-  Tags,
+  ChevronRight,
   Circle,
   ExternalLink,
-  Sparkles,
   LogIn,
+  RotateCcw,
+  Tags,
 } from "lucide-react";
+import { useAuth } from "../../context/useAuth";
+import { useTracker } from "../../context/useTracker";
+import { useContests } from "../../hooks/useContests";
+import type { ProblemStatus } from "../../types/tracker";
+import {
+  doesContestOverlapRange,
+  getIstWeekRange,
+  getWeekContestBreakdown,
+} from "../../utils/contestUtils";
+import {
+  selectDashboardPracticeProblems,
+  selectDashboardTopics,
+} from "../../utils/dashboardUtils";
+import { RevisionCheckbox } from "../common/RevisionCheckbox";
+import { StatusBadge } from "../common/StatusBadge";
+import { ContestPreview } from "../contests/ContestPreview";
 
 export const DashboardView: React.FC = () => {
   const [openStatusProblemId, setOpenStatusProblemId] = useState<string | null>(null);
-  const { user, profile, signInWithGoogle, showAuthPrompt } = useAuth();
+  const { user, signInWithGoogle, showAuthPrompt } = useAuth();
   const {
     totalProblems,
     completedCount,
     inProgressCount,
-    notStartedCount,
     revisionCount,
     completionPercentage,
     inProgressProblems,
@@ -42,49 +51,37 @@ export const DashboardView: React.FC = () => {
     isLoadingCatalog,
   } = useTracker();
 
-  // Time-of-day greeting for authenticated users
-  const greeting = useMemo(() => {
-    const hour = new Date().getHours();
-    const timeOfDay = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
-    const name =
-      profile?.display_name?.split(" ")[0] ||
-      (user?.user_metadata?.full_name as string)?.split(" ")[0] ||
-      (user?.user_metadata?.name as string)?.split(" ")[0] ||
-      "";
-    return name ? `${timeOfDay}, ${name}` : timeOfDay;
-  }, [profile, user]);
+  const contestStore = useContests();
 
-  const isNewUser = Boolean(
-    user && completedCount === 0 && inProgressCount === 0 && revisionCount === 0
+  const currentWeek = useMemo(
+    () => getIstWeekRange(contestStore.nowMs, 0),
+    [contestStore.nowMs]
   );
 
-  // Combine in-progress, recently worked, or initial problems for Continue Learning
-  const continueLearningProblems = useMemo(() => {
-    if (!user) {
-      // Anonymous users see the first 4 problems of the catalog to explore
-      return problems.slice(0, 4);
-    }
+  const contestBreakdown = useMemo(() => {
+    const weekContests = contestStore.contests.filter((contest) =>
+      doesContestOverlapRange(contest, currentWeek.weekStartMs, currentWeek.weekEndMs)
+    );
+    return getWeekContestBreakdown(weekContests, contestStore.nowMs);
+  }, [contestStore.contests, contestStore.nowMs, currentWeek.weekStartMs, currentWeek.weekEndMs]);
 
-    const list = [...inProgressProblems];
-    for (const p of recentWorkedProblems) {
-      if (!list.some((item) => item.id === p.id)) {
-        list.push(p);
-      }
-    }
+  const practiceProblems = useMemo(
+    () =>
+      selectDashboardPracticeProblems({
+        isAuthenticated: Boolean(user),
+        problems,
+        inProgressProblems,
+        recentWorkedProblems,
+        getProgress,
+        limit: 4,
+      }),
+    [user, problems, inProgressProblems, recentWorkedProblems, getProgress]
+  );
 
-    // If new user or no active/recent problems, suggest first few not-started problems
-    if (list.length === 0) {
-      for (const p of problems) {
-        const prog = getProgress(p.id);
-        if (prog.status === "not-started") {
-          list.push(p);
-          if (list.length >= 4) break;
-        }
-      }
-    }
-
-    return list.slice(0, 5);
-  }, [user, inProgressProblems, recentWorkedProblems, problems, getProgress]);
+  const visibleTopics = useMemo(
+    () => selectDashboardTopics(topicStats, Boolean(user), 8),
+    [topicStats, user]
+  );
 
   const handleStatusChange = (problemId: string, status: ProblemStatus) => {
     if (!user) {
@@ -102,430 +99,457 @@ export const DashboardView: React.FC = () => {
     toggleRevision(problemId);
   };
 
+  const upcomingContestSublabel =
+    contestStore.loading && contestStore.contests.length === 0
+      ? "Syncing schedule"
+      : contestBreakdown.liveCount > 0
+        ? `${contestBreakdown.liveCount} live now · IST`
+        : "This week · IST";
+
+  const upcomingContestMetricValue =
+    contestStore.loading && contestStore.contests.length === 0
+      ? "—"
+      : String(contestBreakdown.upcomingCount);
+
   return (
     <div className="view-container">
       <div className="dashboard-content-shell">
-      {/* Top Header */}
-      <div className="view-header">
-        <div className="view-title-row">
-          <h1 className="view-title">{user ? greeting : "Dashboard"}</h1>
-          <button
-            type="button"
-            className="btn-secondary"
-            onClick={() => setActiveTab("problems")}
-          >
-            <span>All Problems</span>
-            <ArrowRight size={13} />
-          </button>
-        </div>
-        <p className="view-subtitle">
-          {user
-            ? "Keep building your DSA consistency."
-            : "Personal DSA lab problem tracker & revision manager"}
-        </p>
-      </div>
-
-      {/* Anonymous Catalog Overview & Sign-In Callout */}
-      {!user && (
-        <div className="stats-banner banner-callout">
-          <div className="stats-row">
-            <div>
-              <div className="stats-tag-row" style={{ marginBottom: 4 }}>
-                <span className="stats-section-label">DSA CATALOG</span>
-                <span style={{ color: "var(--border-strong)" }}>•</span>
-                <span className="stats-count-label">{totalProblems} PROBLEMS</span>
-              </div>
-              <p style={{ fontSize: "12px", color: "var(--text-secondary)", margin: 0 }}>
-                Sign in with Google to track your solved problems, save personal notes, and build your revision queue.
-              </p>
+        {/* Compact Command Header */}
+        <header className="view-header dash-header">
+          <div className="view-title-row">
+            <div className="dash-heading-stack">
+              <h1 className="view-title">Dashboard</h1>
+              <p className="view-subtitle">Your coding workspace</p>
             </div>
-
             <button
               type="button"
-              className="btn-primary"
-              onClick={() => void signInWithGoogle()}
-            >
-              <LogIn size={13} />
-              <span>Sign in with Google</span>
-            </button>
-          </div>
-
-          <div className="stats-meta" style={{ paddingTop: 4 }}>
-            <div className="stat-chip">
-              <span className="stat-chip-count">{totalProblems}</span>
-              <span>Curated Problems</span>
-            </div>
-            <div className="stat-chip">
-              <span className="stat-chip-count">{allTopics.length}</span>
-              <span>Topics</span>
-            </div>
-            <div className="stat-chip">
-              <span className="stat-chip-count">{allLabDates.length}</span>
-              <span>Lab Sessions</span>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* New User Encouraging Welcome State */}
-      {user && isNewUser && (
-        <div className="stats-banner banner-callout">
-          <div className="stats-row">
-            <div>
-              <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
-                <Sparkles size={14} style={{ color: "var(--text-muted)" }} />
-                <span style={{ fontSize: "13px", fontWeight: 600, color: "var(--text-primary)" }}>
-                  Start your DSA journey
-                </span>
-              </div>
-              <p style={{ fontSize: "12px", color: "var(--text-secondary)", margin: 0 }}>
-                Choose a problem and mark your progress as you go. Your status and notes will sync automatically.
-              </p>
-            </div>
-
-            <button
-              type="button"
-              className="btn-primary"
+              className="btn-secondary"
               onClick={() => setActiveTab("problems")}
             >
               <span>Browse Problems</span>
-              <ArrowRight size={13} />
+              <ArrowRight size={13} aria-hidden="true" />
             </button>
           </div>
+        </header>
 
-          <div className="stats-meta" style={{ paddingTop: 4 }}>
-            <div className="stat-chip">
-              <span className="stat-chip-count">{totalProblems}</span>
-              <span>Total Problems</span>
-            </div>
-            <div className="stat-chip">
-              <span className="stat-chip-count">{allTopics.length}</span>
-              <span>Topics</span>
-            </div>
-            <div className="stat-chip">
-              <span className="stat-chip-count">{allLabDates.length}</span>
-              <span>Labs</span>
-            </div>
-          </div>
-        </div>
-      )}
+        {/* Level 1: Compact Overview Metrics Strip */}
+        <section className="dash-metrics-container" aria-label="Workspace metrics">
+          <div className="dash-metrics-strip">
+            {user ? (
+              <>
+                <div className="dash-metric-cell">
+                  <span className="dash-metric-label">Solved</span>
+                  <div className="dash-metric-value-row">
+                    <span className="dash-metric-value">
+                      {completedCount}
+                      <span className="dash-metric-denom"> / {totalProblems}</span>
+                    </span>
+                  </div>
+                  <span className="dash-metric-sub">{inProgressCount} in progress</span>
+                </div>
 
-      {/* Authenticated Progress Overview Banner */}
-      {user && (
-        <div className="stats-banner">
-          <div className="stats-row">
-            <div className="stats-tag-row">
-              <span className="stats-section-label">SI SHEET</span>
-              <span style={{ color: "var(--border-strong)" }}>•</span>
-              <span className="stats-count-label">{totalProblems} PROBLEMS</span>
-            </div>
+                <div className="dash-metric-cell">
+                  <span className="dash-metric-label">Completion</span>
+                  <div className="dash-metric-value-row">
+                    <span className="dash-metric-value">{completionPercentage}%</span>
+                  </div>
+                  <div
+                    className="dash-metric-progress-track"
+                    role="progressbar"
+                    aria-valuenow={completionPercentage}
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-label="Overall problem completion"
+                  >
+                    <div
+                      className="dash-metric-progress-fill"
+                      style={{ width: `${completionPercentage}%` }}
+                    />
+                  </div>
+                </div>
 
-            <div className="stats-meta">
-              <div className="stat-chip" title="Completed problems">
-                <span className="stat-dot completed" />
-                <span className="stat-chip-count">{completedCount}</span>
-                <span>Completed</span>
-              </div>
+                <div className="dash-metric-cell">
+                  <span className="dash-metric-label">Revision Queue</span>
+                  <div className="dash-metric-value-row">
+                    <span className="dash-metric-value">{revisionCount}</span>
+                  </div>
+                  <span className="dash-metric-sub">
+                    {revisionCount === 1 ? "Flagged problem" : "Flagged problems"}
+                  </span>
+                </div>
 
-              <div className="stat-chip" title="Problems in progress">
-                <span className="stat-dot in-progress" />
-                <span className="stat-chip-count">{inProgressCount}</span>
-                <span>In Progress</span>
-              </div>
+                <div className="dash-metric-cell">
+                  <span className="dash-metric-label">Upcoming Contests</span>
+                  <div className="dash-metric-value-row">
+                    <span className="dash-metric-value">{upcomingContestMetricValue}</span>
+                  </div>
+                  <span className="dash-metric-sub">{upcomingContestSublabel}</span>
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="dash-metric-cell">
+                  <span className="dash-metric-label">Total Problems</span>
+                  <div className="dash-metric-value-row">
+                    <span className="dash-metric-value">{totalProblems}</span>
+                  </div>
+                  <span className="dash-metric-sub">Curated catalog</span>
+                </div>
 
-              <div className="stat-chip" title="Problems not yet started">
-                <span className="stat-dot not-started" />
-                <span className="stat-chip-count">{notStartedCount}</span>
-                <span>Not Started</span>
-              </div>
+                <div className="dash-metric-cell">
+                  <span className="dash-metric-label">Available Topics</span>
+                  <div className="dash-metric-value-row">
+                    <span className="dash-metric-value">{allTopics.length}</span>
+                  </div>
+                  <span className="dash-metric-sub">DSA categories</span>
+                </div>
 
-              <div className="stat-chip" title="Problems marked for revision">
-                <span className="stat-dot revision" />
-                <span className="stat-chip-count">{revisionCount}</span>
-                <span>Need Revision</span>
-              </div>
-            </div>
-          </div>
+                <div className="dash-metric-cell">
+                  <span className="dash-metric-label">Lab Sessions</span>
+                  <div className="dash-metric-value-row">
+                    <span className="dash-metric-value">{allLabDates.length}</span>
+                  </div>
+                  <span className="dash-metric-sub">Assigned sets</span>
+                </div>
 
-          {/* Dynamic Progress Bar */}
-          <div className="progress-track-wrapper">
-            <div className="progress-track">
-              <div
-                className="progress-fill completed"
-                style={{
-                  width: `${totalProblems > 0 ? (completedCount / totalProblems) * 100 : 0}%`,
-                }}
-                title={`Completed: ${completionPercentage}%`}
-              />
-              <div
-                className="progress-fill in-progress"
-                style={{
-                  width: `${totalProblems > 0 ? (inProgressCount / totalProblems) * 100 : 0}%`,
-                }}
-                title={`In Progress: ${
-                  totalProblems > 0 ? Math.round((inProgressCount / totalProblems) * 100) : 0
-                }%`}
-              />
-            </div>
-            <span className="progress-percentage">
-              {completionPercentage}%
-            </span>
-          </div>
-        </div>
-      )}
-
-      {/* Weekly Contest Calendar Preview */}
-      <ContestPreview />
-
-      {/* Dashboard Sections Grid */}
-      <div className="dashboard-grid">
-        {/* Continue Learning */}
-        <section className="dashboard-section">
-          <div className="section-title-row">
-            <h2 className="section-title">
-              <BookOpen size={13} style={{ color: "var(--status-in-progress)" }} />
-              <span>{user && !isNewUser ? "Continue Learning" : "Suggested to Start"}</span>
-            </h2>
-            {continueLearningProblems.length > 0 && user && (
-              <span className="section-count-badge">
-                {continueLearningProblems.length} Active
-              </span>
+                <div className="dash-metric-cell">
+                  <span className="dash-metric-label">Upcoming Contests</span>
+                  <div className="dash-metric-value-row">
+                    <span className="dash-metric-value">{upcomingContestMetricValue}</span>
+                  </div>
+                  <span className="dash-metric-sub">{upcomingContestSublabel}</span>
+                </div>
+              </>
             )}
           </div>
 
-          {isLoadingCatalog && problems.length === 0 ? (
-            <div className="compact-list" aria-busy="true" aria-label="Loading problems">
-              {Array.from({ length: 4 }).map((_, idx) => (
-                <div key={idx} className="skeleton-row" />
-              ))}
-            </div>
-          ) : continueLearningProblems.length > 0 ? (
-            <div className="compact-list">
-              {continueLearningProblems.map((p, index) => {
-                const progress = getProgress(p.id);
-                const isDropdownOpen = openStatusProblemId === p.id;
-                return (
-                  <div
-                    key={p.id}
-                    className={`compact-item ${isDropdownOpen ? "dropdown-open" : ""}`}
-                    data-tour-id={index === 0 ? "progress-controls" : undefined}
-                    onClick={() => setSelectedProblemId(p.id)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" || e.key === " ") {
-                        e.preventDefault();
-                        setSelectedProblemId(p.id);
-                      }
-                    }}
-                    role="button"
-                    tabIndex={0}
-                    title="Click to view details & notes"
-                  >
-                    <div className="compact-item-left">
-                      {user ? (
-                        <div
-                          className="compact-status-control"
-                          onClick={(e) => e.stopPropagation()}
-                        >
-                          <StatusBadge
-                            status={progress.status}
-                            onChange={(s) => handleStatusChange(p.id, s)}
-                            compact={true}
-                            onOpenChange={(isOpen) =>
-                              setOpenStatusProblemId(isOpen ? p.id : null)
-                            }
-                          />
-                        </div>
-                      ) : (
-                        <Circle size={13} style={{ color: "var(--text-muted)", flexShrink: 0 }} />
-                      )}
-                      <span className="compact-item-title">{p.title}</span>
-                    </div>
-
-                    <div className="compact-item-right">
-                      <span className="compact-item-tag">{p.topics[0]}</span>
-                      {user && (
-                        <div onClick={(e) => e.stopPropagation()} style={{ display: "inline-flex" }}>
-                          <RevisionCheckbox
-                            checked={progress.revision}
-                            onChange={() => handleRevisionToggle(p.id)}
-                            compact={true}
-                          />
-                        </div>
-                      )}
-                      <a
-                        href={p.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="btn-icon"
-                        onClick={(e) => e.stopPropagation()}
-                        title={`Open on ${p.platform}`}
-                        aria-label={`Open ${p.title} on ${p.platform}`}
-                      >
-                        <ExternalLink size={12} />
-                      </a>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          ) : (
-            <div className="empty-state">
-              <span className="empty-state-title">
-                No active problems
+          {!user && (
+            <div className="dash-auth-bar">
+              <span className="dash-auth-bar-text">
+                Sign in with Google to track solved problems, personal notes, and revisions.
               </span>
-              <p className="empty-state-desc">
-                {user
-                  ? "Mark problems as In Progress to track active solutions here."
-                  : "Sign in to track problems you're actively working on."}
-              </p>
-            </div>
-          )}
-        </section>
-
-        {/* Revision Queue */}
-        <section className="dashboard-section">
-          <div className="section-title-row">
-            <h2 className="section-title">
-              <RotateCcw size={13} style={{ color: "var(--revision-color)" }} />
-              <span>Revision Queue</span>
-            </h2>
-            {revisionProblems.length > 0 && user && (
               <button
                 type="button"
-                className="section-action"
-                onClick={() => setActiveTab("revision")}
+                className="btn-secondary dash-auth-btn"
+                onClick={() => void signInWithGoogle()}
               >
-                <span>View all ({revisionProblems.length})</span>
-                <ArrowRight size={11} />
+                <LogIn size={12} aria-hidden="true" />
+                <span>Sign in</span>
               </button>
-            )}
-          </div>
-
-          {user && revisionProblems.length > 0 ? (
-            <div className="compact-list">
-              {revisionProblems.slice(0, 5).map((p) => {
-                const progress = getProgress(p.id);
-                const isDropdownOpen = openStatusProblemId === p.id;
-                return (
-                  <div
-                    key={p.id}
-                    className={`compact-item ${isDropdownOpen ? "dropdown-open" : ""}`}
-                    onClick={() => setSelectedProblemId(p.id)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" || e.key === " ") {
-                        e.preventDefault();
-                        setSelectedProblemId(p.id);
-                      }
-                    }}
-                    role="button"
-                    tabIndex={0}
-                    title="Click to inspect problem & notes"
-                  >
-                    <div className="compact-item-left">
-                      <div
-                        className="compact-status-control"
-                        onClick={(e) => e.stopPropagation()}
-                      >
-                        <StatusBadge
-                          status={progress.status}
-                          onChange={(s) => handleStatusChange(p.id, s)}
-                          compact={true}
-                          onOpenChange={(isOpen) =>
-                            setOpenStatusProblemId(isOpen ? p.id : null)
-                          }
-                        />
-                      </div>
-                      <span className="compact-item-title">{p.title}</span>
-                    </div>
-
-                    <div className="compact-item-right">
-                      <span className="compact-item-tag">{p.topics[0]}</span>
-                      <a
-                        href={p.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="btn-icon"
-                        onClick={(e) => e.stopPropagation()}
-                        title={`Open on ${p.platform}`}
-                        aria-label={`Open ${p.title} on ${p.platform}`}
-                      >
-                        <ExternalLink size={12} />
-                      </a>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          ) : (
-            <div className="empty-state">
-              <span className="empty-state-title">
-                {user ? "No problems marked for revision" : "Revision tracking"}
-              </span>
-              <p className="empty-state-desc">
-                {user
-                  ? "Flag tricky problems or alternate approaches to review them here."
-                  : "Sign in to bookmark tricky problems for targeted interview review."}
-              </p>
             </div>
           )}
         </section>
 
-        {/* Topic Progress */}
-        <section className="dashboard-section dashboard-section-wide">
+        {/* Level 2: Asymmetric Two-Column Workspace Grid */}
+        <div className="dash-workspace-grid">
+          {/* Left Column (~58%): Weekly Contests */}
+          <div className="dash-primary-col">
+            <ContestPreview
+              contests={contestStore.contests}
+              syncStatus={contestStore.syncStatus}
+              loading={contestStore.loading}
+              error={contestStore.error}
+              nowMs={contestStore.nowMs}
+              onRefresh={contestStore.refresh}
+            />
+          </div>
+
+          {/* Right Column (~42%): Practice & Revision Queue */}
+          <div className="dash-secondary-col">
+            {/* Practice Panel */}
+            <section
+              className="dashboard-section dash-list-section"
+              aria-labelledby="dash-practice-heading"
+            >
+              <div className="section-title-row">
+                <h2 className="section-title" id="dash-practice-heading">
+                  <BookOpen
+                    size={13}
+                    style={{ color: "var(--status-in-progress)" }}
+                    aria-hidden="true"
+                  />
+                  <span>{user ? "Continue practicing" : "Suggested to start"}</span>
+                </h2>
+                <button
+                  type="button"
+                  className="section-action"
+                  onClick={() => setActiveTab("problems")}
+                >
+                  <span>All problems</span>
+                  <ArrowRight size={12} aria-hidden="true" />
+                </button>
+              </div>
+
+              {isLoadingCatalog && problems.length === 0 ? (
+                <div className="dash-list-skeletons" aria-busy="true" aria-label="Loading problems">
+                  {Array.from({ length: 4 }).map((_, idx) => (
+                    <div key={idx} className="skeleton-row" />
+                  ))}
+                </div>
+              ) : practiceProblems.length > 0 ? (
+                <div className="dash-hairline-list">
+                  {practiceProblems.map((p, index) => {
+                    const progress = getProgress(p.id);
+                    const isDropdownOpen = openStatusProblemId === p.id;
+                    return (
+                      <div
+                        key={p.id}
+                        className={`dash-problem-row ${isDropdownOpen ? "dropdown-open" : ""}`}
+                        data-tour-id={index === 0 ? "progress-controls" : undefined}
+                        onClick={() => setSelectedProblemId(p.id)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" || e.key === " ") {
+                            e.preventDefault();
+                            setSelectedProblemId(p.id);
+                          }
+                        }}
+                        role="button"
+                        tabIndex={0}
+                        title="Open problem details & notes"
+                      >
+                        <div className="dash-problem-left">
+                          {user ? (
+                            <div
+                              className="compact-status-control"
+                              onClick={(e) => e.stopPropagation()}
+                            >
+                              <StatusBadge
+                                status={progress.status}
+                                onChange={(s) => handleStatusChange(p.id, s)}
+                                compact={true}
+                                onOpenChange={(isOpen) =>
+                                  setOpenStatusProblemId(isOpen ? p.id : null)
+                                }
+                              />
+                            </div>
+                          ) : (
+                            <Circle
+                              size={12}
+                              className="dash-anon-bullet"
+                              aria-hidden="true"
+                            />
+                          )}
+                          <span className="dash-problem-title">{p.title}</span>
+                        </div>
+
+                        <div className="dash-problem-right">
+                          {p.topics[0] && (
+                            <span className="compact-item-tag">{p.topics[0]}</span>
+                          )}
+                          {user && (
+                            <div
+                              onClick={(e) => e.stopPropagation()}
+                              style={{ display: "inline-flex" }}
+                            >
+                              <RevisionCheckbox
+                                checked={progress.revision}
+                                onChange={() => handleRevisionToggle(p.id)}
+                                compact={true}
+                              />
+                            </div>
+                          )}
+                          <a
+                            href={p.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="btn-icon dash-row-ext"
+                            onClick={(e) => e.stopPropagation()}
+                            title={`Open ${p.title} on ${p.platform}`}
+                            aria-label={`Open ${p.title} on ${p.platform}`}
+                          >
+                            <ExternalLink size={12} aria-hidden="true" />
+                          </a>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : (
+                <div className="dash-compact-empty">
+                  <span>All catalog problems are completed.</span>
+                  <button
+                    type="button"
+                    className="section-action"
+                    onClick={() => setActiveTab("problems")}
+                  >
+                    Review catalog
+                  </button>
+                </div>
+              )}
+            </section>
+
+            {/* Revision Queue Panel */}
+            <section
+              className="dashboard-section dash-list-section"
+              aria-labelledby="dash-revision-heading"
+            >
+              <div className="section-title-row">
+                <div className="dash-section-heading-group">
+                  <h2 className="section-title" id="dash-revision-heading">
+                    <RotateCcw
+                      size={13}
+                      style={{ color: "var(--revision-color)" }}
+                      aria-hidden="true"
+                    />
+                    <span>Revision Queue</span>
+                  </h2>
+                  {user && (
+                    <span className="section-count-badge">{revisionCount}</span>
+                  )}
+                </div>
+
+                {user && (
+                  <button
+                    type="button"
+                    className="section-action"
+                    onClick={() => setActiveTab("revision")}
+                  >
+                    <span>Open queue</span>
+                    <ArrowRight size={12} aria-hidden="true" />
+                  </button>
+                )}
+              </div>
+
+              {user && revisionProblems.length > 0 ? (
+                <div className="dash-hairline-list">
+                  {revisionProblems.slice(0, 3).map((p) => {
+                    const progress = getProgress(p.id);
+                    const isDropdownOpen = openStatusProblemId === p.id;
+                    return (
+                      <div
+                        key={p.id}
+                        className={`dash-problem-row ${isDropdownOpen ? "dropdown-open" : ""}`}
+                        onClick={() => setSelectedProblemId(p.id)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" || e.key === " ") {
+                            e.preventDefault();
+                            setSelectedProblemId(p.id);
+                          }
+                        }}
+                        role="button"
+                        tabIndex={0}
+                        title="Inspect problem & notes"
+                      >
+                        <div className="dash-problem-left">
+                          <div
+                            className="compact-status-control"
+                            onClick={(e) => e.stopPropagation()}
+                          >
+                            <StatusBadge
+                              status={progress.status}
+                              onChange={(s) => handleStatusChange(p.id, s)}
+                              compact={true}
+                              onOpenChange={(isOpen) =>
+                                setOpenStatusProblemId(isOpen ? p.id : null)
+                              }
+                            />
+                          </div>
+                          <span className="dash-problem-title">{p.title}</span>
+                        </div>
+
+                        <div className="dash-problem-right">
+                          {p.topics[0] && (
+                            <span className="compact-item-tag">{p.topics[0]}</span>
+                          )}
+                          <a
+                            href={p.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="btn-icon dash-row-ext"
+                            onClick={(e) => e.stopPropagation()}
+                            title={`Open ${p.title} on ${p.platform}`}
+                            aria-label={`Open ${p.title} on ${p.platform}`}
+                          >
+                            <ExternalLink size={12} aria-hidden="true" />
+                          </a>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : (
+                <div className="dash-compact-empty">
+                  <span>
+                    {user
+                      ? "No problems flagged yet. Bookmark tricky problems from any row to review them here."
+                      : "Sign in to bookmark tricky problems and keep a targeted revision queue."}
+                  </span>
+                </div>
+              )}
+            </section>
+          </div>
+        </div>
+
+        {/* Level 3: Compact Topic Overview */}
+        <section
+          className="dashboard-section dash-topics-section"
+          aria-labelledby="dash-topics-heading"
+        >
           <div className="section-title-row">
-            <h2 className="section-title">
-              <Tags size={13} style={{ color: "var(--text-secondary)" }} />
-              <span>Topic Progress</span>
+            <h2 className="section-title" id="dash-topics-heading">
+              <Tags size={13} style={{ color: "var(--text-secondary)" }} aria-hidden="true" />
+              <span>Topics Overview</span>
             </h2>
             <button
               type="button"
               className="section-action"
               onClick={() => setActiveTab("topics")}
             >
-              <span>Explore All ({topicStats.length})</span>
-              <ArrowRight size={11} />
+              <span>Explore All Topics ({topicStats.length})</span>
+              <ArrowRight size={12} aria-hidden="true" />
             </button>
           </div>
 
-          <div className="topic-progress-grid">
-            {isLoadingCatalog && problems.length === 0
-              ? Array.from({ length: 8 }).map((_, idx) => (
-                  <div key={idx} className="skeleton-card" />
-                ))
-              : topicStats.slice(0, 8).map((t) => {
-              const pct = t.total > 0 ? Math.round((t.completed / t.total) * 100) : 0;
-              return (
-                <div
-                  key={t.topic}
-                  className="topic-progress-item"
-                  onClick={() => selectTopicFilter(t.topic)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" || e.key === " ") {
-                      e.preventDefault();
-                      selectTopicFilter(t.topic);
-                    }
-                  }}
-                  role="button"
-                  tabIndex={0}
-                  title={`Filter problems by ${t.topic}`}
-                >
-                  <div className="topic-progress-header">
-                    <span className="topic-progress-name">{t.topic}</span>
-                    <span className="topic-progress-count">
-                      {user ? `${t.completed} / ${t.total}` : `${t.total} problems`}
-                    </span>
-                  </div>
-                  {user && (
-                    <div className="mini-bar">
-                      <div className="mini-bar-fill" style={{ width: `${pct}%` }} />
+          {isLoadingCatalog && problems.length === 0 ? (
+            <div className="dash-topic-grid" aria-busy="true" aria-label="Loading topics">
+              {Array.from({ length: 8 }).map((_, idx) => (
+                <div key={idx} className="skeleton-row" />
+              ))}
+            </div>
+          ) : (
+            <div className="dash-topic-grid">
+              {visibleTopics.map((t) => {
+                const pct = t.total > 0 ? Math.round((t.completed / t.total) * 100) : 0;
+                return (
+                  <button
+                    key={t.topic}
+                    type="button"
+                    className="dash-topic-row"
+                    onClick={() => selectTopicFilter(t.topic)}
+                    title={`Filter problems by ${t.topic}`}
+                  >
+                    <span className="dash-topic-name">{t.topic}</span>
+
+                    <div className="dash-topic-meta">
+                      {user ? (
+                        <>
+                          <span className="dash-topic-count">
+                            {t.completed} / {t.total}
+                          </span>
+                          <span className="dash-topic-bar" aria-hidden="true">
+                            <span
+                              className="dash-topic-bar-fill"
+                              style={{ width: `${pct}%` }}
+                            />
+                          </span>
+                        </>
+                      ) : (
+                        <>
+                          <span className="dash-topic-count">{t.total} problems</span>
+                          <ChevronRight
+                            size={13}
+                            className="dash-topic-chevron"
+                            aria-hidden="true"
+                          />
+                        </>
+                      )}
                     </div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </section>
-      </div>
       </div>
     </div>
   );

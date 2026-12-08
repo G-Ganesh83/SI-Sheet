@@ -44,3 +44,6 @@
 
 /* 13. Contest Calendar & Dashboard Preview */
 @import "./styles/contests.css";
+
+/* 14. Dashboard Command Center Layout */
+@import "./styles/dashboard.css";
