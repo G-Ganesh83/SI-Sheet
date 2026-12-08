@@ -1,5 +1,5 @@
 import React from "react";
-import { ArrowRight, CalendarClock, Clock, ExternalLink, RefreshCw } from "lucide-react";
+import { ArrowRight, CalendarClock, ExternalLink, RefreshCw } from "lucide-react";
 import { useTracker } from "../../context/useTracker";
 import { useContests } from "../../hooks/useContests";
 import type { Contest, ContestSyncStatus } from "../../types/contest";
@@ -18,7 +18,7 @@ import {
   sanitizeExternalContestUrl,
 } from "../../utils/contestUtils";
 import { CalendarMenu } from "./CalendarMenu";
-import { PlatformBadge } from "./PlatformBadge";
+import { PlatformIcon } from "./PlatformIcon";
 
 const MAX_DASHBOARD_CONTESTS = 4;
 
@@ -75,12 +75,25 @@ export const ContestPreview: React.FC<ContestPreviewProps> = (props) => {
     const duration = formatContestDuration(contest.duration_seconds);
     const schedule = formatContestDateTimeIst(contest.starts_at);
     const safeUrl = sanitizeExternalContestUrl(contest.contest_url, contest.platform);
+    const platformLabel = PLATFORM_META[contest.platform].label;
+
+    const statusText =
+      status === "live"
+        ? "Live"
+        : status === "starting_soon"
+          ? "Starting soon"
+          : "Next up";
 
     return (
       <div className="dash-contest-featured">
+        <PlatformIcon platform={contest.platform} size="featured" />
+
         <div className="dash-contest-featured-main">
-          <div className="dash-contest-featured-badges">
-            <PlatformBadge platform={contest.platform} />
+          <div className="dash-contest-featured-label-row">
+            <span className="dash-contest-platform-label">{platformLabel}</span>
+            <span className="dash-contest-meta-dot" aria-hidden="true">
+              ·
+            </span>
             {status === "live" ? (
               <span className="contest-status-pill is-live">
                 <span className="contest-live-dot" aria-hidden="true" />
@@ -89,12 +102,17 @@ export const ContestPreview: React.FC<ContestPreviewProps> = (props) => {
             ) : status === "starting_soon" ? (
               <span className="contest-status-pill is-starting-soon">Starting soon</span>
             ) : (
-              <span className="contest-highlight-tag">Next up</span>
+              <span className="dash-contest-secondary-label">{statusText}</span>
             )}
             {category !== "regular" && category !== "completed" && category !== "cancelled" && (
-              <span className="dash-contest-kind-label">
-                {category === "practice" ? "Practice" : "Extended"}
-              </span>
+              <>
+                <span className="dash-contest-meta-dot" aria-hidden="true">
+                  ·
+                </span>
+                <span className="dash-contest-secondary-label">
+                  {category === "practice" ? "Practice" : "Extended"}
+                </span>
+              </>
             )}
           </div>
 
@@ -114,11 +132,8 @@ export const ContestPreview: React.FC<ContestPreviewProps> = (props) => {
           </div>
 
           <div className="dash-contest-featured-meta">
-            <span className="dash-contest-meta-datum">
-              <Clock size={12} aria-hidden="true" />
-              <span>{schedule}</span>
-            </span>
-            <span className="dash-contest-meta-duration font-mono">{duration}</span>
+            <span className="dash-contest-meta-datum">{schedule}</span>
+            <span className="dash-contest-meta-duration">{duration}</span>
             <span
               className={`dash-contest-countdown ${
                 status === "live"
@@ -141,8 +156,8 @@ export const ContestPreview: React.FC<ContestPreviewProps> = (props) => {
               target="_blank"
               rel="noopener noreferrer"
               className="btn-icon dash-icon-action"
-              title={`Open ${contest.title} on ${PLATFORM_META[contest.platform].label}`}
-              aria-label={`Open ${contest.title} on ${PLATFORM_META[contest.platform].label}`}
+              title={`Open ${contest.title} on ${platformLabel}`}
+              aria-label={`Open ${contest.title} on ${platformLabel}`}
             >
               <ExternalLink size={13} aria-hidden="true" />
             </a>
@@ -160,19 +175,22 @@ export const ContestPreview: React.FC<ContestPreviewProps> = (props) => {
       <div className="section-title-row">
         <div className="dash-contest-heading-group">
           <h2 className="section-title" id="dashboard-contests-heading">
-            <CalendarClock size={13} aria-hidden="true" />
+            <CalendarClock size={14} aria-hidden="true" />
             <span>This week&apos;s contests</span>
           </h2>
-          <span className="contest-week-chip">{currentWeek.label}</span>
-          {!loading && (liveCount > 0 || upcomingCount > 0) && (
-            <span className="section-count-badge">
-              {liveCount > 0 && upcomingCount > 0
-                ? `${liveCount} live · ${upcomingCount} upcoming`
-                : liveCount > 0
-                  ? `${liveCount} live`
-                  : `${upcomingCount} upcoming`}
-            </span>
-          )}
+          <span className="dash-contest-header-meta">
+            {currentWeek.label}
+            {!loading && (liveCount > 0 || upcomingCount > 0) && (
+              <>
+                {" · "}
+                {liveCount > 0 && upcomingCount > 0
+                  ? `${liveCount} live, ${upcomingCount} upcoming`
+                  : liveCount > 0
+                    ? `${liveCount} live`
+                    : `${upcomingCount} upcoming`}
+              </>
+            )}
+          </span>
         </div>
 
         <button
@@ -215,13 +233,11 @@ export const ContestPreview: React.FC<ContestPreviewProps> = (props) => {
                 const dateTime = formatCompactContestScheduleIst(contest.starts_at, nowMs);
                 const duration = formatContestDuration(contest.duration_seconds);
                 const safeUrl = sanitizeExternalContestUrl(contest.contest_url, contest.platform);
-                const platformMeta = PLATFORM_META[contest.platform];
+                const platformLabel = PLATFORM_META[contest.platform].label;
 
                 return (
                   <li key={contest.id} className="dash-agenda-row">
-                    <div className="dash-agenda-date">
-                      <span>{dateTime}</span>
-                    </div>
+                    <PlatformIcon platform={contest.platform} size="row" />
 
                     <div className="dash-agenda-main">
                       <div className="dash-agenda-title-line">
@@ -240,9 +256,11 @@ export const ContestPreview: React.FC<ContestPreviewProps> = (props) => {
                       </div>
 
                       <div className="dash-agenda-submeta">
-                        <span>{platformMeta.label}</span>
+                        <span className="dash-agenda-date">{dateTime}</span>
                         <span aria-hidden="true">·</span>
-                        <span className="font-mono">{duration}</span>
+                        <span>{platformLabel}</span>
+                        <span aria-hidden="true">·</span>
+                        <span>{duration}</span>
                         {status === "live" && (
                           <>
                             <span aria-hidden="true">·</span>
@@ -257,16 +275,10 @@ export const ContestPreview: React.FC<ContestPreviewProps> = (props) => {
                             </span>
                           </>
                         )}
-                        {category === "practice" && (
+                        {category !== "regular" && (
                           <>
                             <span aria-hidden="true">·</span>
-                            <span className="dash-agenda-kind">Practice</span>
-                          </>
-                        )}
-                        {category === "extended" && (
-                          <>
-                            <span aria-hidden="true">·</span>
-                            <span className="dash-agenda-kind">Extended</span>
+                            <span>{category === "practice" ? "Practice" : "Extended"}</span>
                           </>
                         )}
                       </div>
@@ -278,10 +290,10 @@ export const ContestPreview: React.FC<ContestPreviewProps> = (props) => {
                         target="_blank"
                         rel="noopener noreferrer"
                         className="btn-icon dash-agenda-ext"
-                        title={`Open ${contest.title} on ${platformMeta.label}`}
-                        aria-label={`Open ${contest.title} on ${platformMeta.label}`}
+                        title={`Open ${contest.title} on ${platformLabel}`}
+                        aria-label={`Open ${contest.title} on ${platformLabel}`}
                       >
-                        <ExternalLink size={12} aria-hidden="true" />
+                        <ExternalLink size={13} aria-hidden="true" />
                       </a>
                     )}
                   </li>
@@ -314,7 +326,7 @@ export const ContestPreview: React.FC<ContestPreviewProps> = (props) => {
 
       <div className="dash-contest-footer">
         <div className="contest-footer-meta">
-          <span>IST</span>
+          <span>IST (UTC+05:30)</span>
           {freshnessLabel && (
             <>
               <span aria-hidden="true">·</span>

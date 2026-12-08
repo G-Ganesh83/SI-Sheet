@@ -1,23 +1,23 @@
 /* ==========================================================================
    SI SHEET — DESIGN TOKENS & THEME VARIABLES
-   Aesthetic: Linear / Raycast / Vercel developer tool interface.
-   Coherent neutral palette, signature red accent, crisp typography, no noise.
+   Restrained developer-tool aesthetic: Geist Sans / Geist Mono,
+   deliberate 1px borders, calibrated semantic color tokens.
    ========================================================================== */
 
 :root {
   color-scheme: dark;
-  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --font-sans: "Geist Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
   /* Typography Scale */
-  --text-2xs: 10px;
-  --text-xs: 11px;
+  --text-2xs: 10.5px;
+  --text-xs: 11.5px;
   --text-sm: 12px;
-  --text-base: 13px;
-  --text-md: 14px;
+  --text-base: 13.5px;
+  --text-md: 14.5px;
   --text-lg: 16px;
-  --text-xl: 18px;
-  --text-2xl: 20px;
+  --text-xl: 19px;
+  --text-2xl: 23px;
 
   /* Spacing Rhythm */
   --space-1: 4px;
@@ -28,44 +28,45 @@
   --space-6: 24px;
   --space-8: 32px;
 
-  /* Controlled Developer Radii */
-  --radius-xs: 3px;
-  --radius-sm: 4px;
+  /* Controlled Radii (~6px primary panel geometry) */
+  --radius-xs: 4px;
+  --radius-sm: 5px;
   --radius-md: 6px;
   --radius-lg: 8px;
   --radius-xl: 10px;
   --radius-full: 9999px;
 
-  /* Polished Dark Mode (Linear / Raycast deep neutral slate) */
-  --bg-app: #090a0d;
-  --bg-sidebar: #060709;
-  --bg-card: #101115;
-  --bg-card-hover: #15171d;
-  --bg-elevated: #181a21;
-  --bg-subtle: #13141a;
-  --bg-input: #0c0d10;
+  /* Dark Mode Palette (Neutral Obsidian / Graphite) */
+  --bg-app: #0a0a0b;
+  --bg-sidebar: #09090b;
+  --bg-card: #111113;
+  --bg-card-hover: #18181b;
+  --bg-elevated: #18181b;
+  --bg-subtle: #161618;
+  --bg-input: #0d0d0f;
 
-  --border-subtle: #1c1e26;
-  --border-default: #262935;
-  --border-strong: #383d4e;
+  --border-subtle: #242428;
+  --border-default: #2e2e33;
+  --border-strong: #46464e;
+  --border-emphasis: #d4d4d8;
 
-  --text-primary: #f4f4f6;
-  --text-secondary: #9da3af;
-  --text-muted: #6b7280;
-  --text-faint: #4b5262;
+  --text-primary: #f4f4f5;
+  --text-secondary: #a1a1aa;
+  --text-muted: #71717a;
+  --text-faint: #52525b;
 
-  /* Signature Red Accent (Dark Mode: calibrated crimson rose) */
+  /* Selective Brand Accent */
   --accent: #e11d48;
   --accent-hover: #be123c;
-  --accent-subtle: rgba(225, 29, 72, 0.12);
+  --accent-subtle: rgba(225, 29, 72, 0.1);
   --accent-text: #fb7185;
-  --accent-border: rgba(225, 29, 72, 0.28);
+  --accent-border: rgba(225, 29, 72, 0.25);
   --accent-primary: var(--accent);
   --accent-primary-bg: var(--accent-subtle);
   --accent-gradient-from: #e11d48;
   --accent-gradient-to: #be123c;
 
-  /* Functional Status Colors — strictly restrained */
+  /* Semantic Status Colors */
   --status-not-started: #f43f5e;
   --status-not-started-bg: rgba(244, 63, 94, 0.08);
   --status-not-started-border: rgba(244, 63, 94, 0.22);
@@ -78,21 +79,31 @@
   --status-completed-bg: rgba(16, 185, 129, 0.08);
   --status-completed-border: rgba(16, 185, 129, 0.22);
 
-  --revision-color: #a855f7;
-  --revision-bg: rgba(168, 85, 247, 0.08);
-  --revision-border: rgba(168, 85, 247, 0.22);
+  --revision-color: #a1a1aa;
+  --revision-bg: rgba(161, 161, 170, 0.08);
+  --revision-border: rgba(161, 161, 170, 0.22);
 
-  /* Unified Neutral Platform Badges (No rainbow colors) */
-  --platform-text: #9da3af;
-  --platform-bg: #14151b;
-  --platform-border: #22242e;
+  /* Unified Neutral Platform Metadata */
+  --platform-text: #a1a1aa;
+  --platform-bg: #161618;
+  --platform-border: #27272a;
 
-  /* Restrained Shadows & Elevation */
+  /* Tactile App Icon Tile Surfaces (Dark) */
+  --tile-bg-top: #1d1d21;
+  --tile-bg-bottom: #141417;
+  --tile-border: #2c2c32;
+  --tile-inner-highlight: rgba(255, 255, 255, 0.08);
+  --tile-shadow: 0 1px 2px rgba(0, 0, 0, 0.45), 0 1px 1px rgba(0, 0, 0, 0.25);
+  --lc-bar-color: #d4d4d8;
+  --lc-accent-color: #9ca3af;
+  --cc-brand-color: #d49b6a;
+
+  /* Restrained Elevation */
   --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.25);
   --shadow-md: 0 4px 12px -2px rgba(0, 0, 0, 0.35);
   --shadow-lg: 0 12px 28px -4px rgba(0, 0, 0, 0.5);
 
-  /* Interaction Motion */
+  /* Synchronized Interaction Motion */
   --transition-fast: 120ms cubic-bezier(0.4, 0, 0.2, 1);
   --transition-normal: 180ms cubic-bezier(0.4, 0, 0.2, 1);
   --transition-theme: 200ms cubic-bezier(0.4, 0, 0.2, 1);
@@ -100,56 +111,63 @@
 
 [data-theme="light"] {
   color-scheme: light;
-  /* Clean white / very soft neutral backgrounds */
-  --bg-app: #fcfcfd;
-  --bg-sidebar: #f4f4f6;
+  --bg-app: #fafafa;
+  --bg-sidebar: #f4f4f5;
   --bg-card: #ffffff;
-  --bg-card-hover: #f8f8fa;
+  --bg-card-hover: #f5f5f5;
   --bg-elevated: #ffffff;
-  --bg-subtle: #f0f1f4;
+  --bg-subtle: #f4f4f5;
   --bg-input: #ffffff;
 
-  /* Subtle borders */
-  --border-subtle: #eaebee;
-  --border-default: #d6d8df;
-  --border-strong: #a6abb8;
+  --border-subtle: #e5e5e5;
+  --border-default: #d4d4d8;
+  --border-strong: #a3a3a3;
+  --border-emphasis: #171717;
 
-  /* Near-black primary text & restrained gray secondary text */
-  --text-primary: #0f1115;
-  --text-secondary: #4b5262;
-  --text-muted: #6b7280;
-  --text-faint: #9ca3af;
+  --text-primary: #171717;
+  --text-secondary: #525252;
+  --text-muted: #737373;
+  --text-faint: #a3a3a3;
 
-  /* Signature Red Accent (Light Mode) */
-  --accent: #e11d48;
-  --accent-hover: #be123c;
-  --accent-subtle: rgba(225, 29, 72, 0.08);
-  --accent-text: #be123c;
-  --accent-border: rgba(225, 29, 72, 0.24);
+  --accent: #dc2626;
+  --accent-hover: #b91c1c;
+  --accent-subtle: rgba(220, 38, 38, 0.07);
+  --accent-text: #b91c1c;
+  --accent-border: rgba(220, 38, 38, 0.22);
   --accent-primary: var(--accent);
   --accent-primary-bg: var(--accent-subtle);
-  --accent-gradient-from: #e11d48;
-  --accent-gradient-to: #be123c;
+  --accent-gradient-from: #dc2626;
+  --accent-gradient-to: #b91c1c;
 
-  --status-not-started: #e11d48;
-  --status-not-started-bg: rgba(225, 29, 72, 0.06);
-  --status-not-started-border: rgba(225, 29, 72, 0.18);
+  --status-not-started: #dc2626;
+  --status-not-started-bg: rgba(220, 38, 38, 0.06);
+  --status-not-started-border: rgba(220, 38, 38, 0.18);
 
   --status-in-progress: #d97706;
-  --status-in-progress-bg: rgba(217, 119, 6, 0.06);
-  --status-in-progress-border: rgba(217, 119, 6, 0.18);
+  --status-in-progress-bg: rgba(217, 119, 6, 0.07);
+  --status-in-progress-border: rgba(217, 119, 6, 0.2);
 
   --status-completed: #059669;
-  --status-completed-bg: rgba(5, 150, 105, 0.06);
-  --status-completed-border: rgba(5, 150, 105, 0.18);
+  --status-completed-bg: rgba(5, 150, 105, 0.07);
+  --status-completed-border: rgba(5, 150, 105, 0.2);
 
-  --revision-color: #7e22ce;
-  --revision-bg: rgba(126, 34, 206, 0.06);
-  --revision-border: rgba(126, 34, 206, 0.18);
+  --revision-color: #525252;
+  --revision-bg: rgba(82, 82, 82, 0.06);
+  --revision-border: rgba(82, 82, 82, 0.18);
 
-  --platform-text: #4b5262;
-  --platform-bg: #f4f4f7;
-  --platform-border: #e3e4ea;
+  --platform-text: #525252;
+  --platform-bg: #f4f4f5;
+  --platform-border: #e5e5e5;
+
+  /* Tactile App Icon Tile Surfaces (Light) */
+  --tile-bg-top: #ffffff;
+  --tile-bg-bottom: #f6f6f8;
+  --tile-border: #e2e2e6;
+  --tile-inner-highlight: rgba(255, 255, 255, 0.95);
+  --tile-shadow: 0 1px 2px rgba(0, 0, 0, 0.06), 0 0 0 0.5px rgba(0, 0, 0, 0.02);
+  --lc-bar-color: #3f3f46;
+  --lc-accent-color: #52525b;
+  --cc-brand-color: #7c4a21;
 
   --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.03);
   --shadow-md: 0 3px 8px -1px rgba(0, 0, 0, 0.05), 0 1px 3px 0 rgba(0, 0, 0, 0.03);

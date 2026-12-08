@@ -7,10 +7,11 @@ import {
   formatContestDuration,
   formatContestTimeRangeIst,
   getContestStatus,
+  PLATFORM_META,
   sanitizeExternalContestUrl,
 } from "../../utils/contestUtils";
 import { CalendarMenu } from "./CalendarMenu";
-import { PlatformBadge } from "./PlatformBadge";
+import { PlatformIcon } from "./PlatformIcon";
 
 interface ContestRowProps {
   contest: Contest;
@@ -50,6 +51,7 @@ export const ContestRow: React.FC<ContestRowProps> = ({
   const safeUrl = sanitizeExternalContestUrl(contest.contest_url, contest.platform);
   const canAddToCalendar = status !== "completed" && status !== "cancelled";
   const isCompletedOrCancelled = status === "completed" || status === "cancelled";
+  const platformLabel = PLATFORM_META[contest.platform].label;
 
   return (
     <article
@@ -57,45 +59,43 @@ export const ContestRow: React.FC<ContestRowProps> = ({
         isCompletedOrCancelled ? "is-muted-row" : ""
       }`}
     >
-      <div className="contest-row-main">
-        <div className="contest-row-top">
-          <PlatformBadge platform={contest.platform} />
-          {variant === "preview-highlight" && status === "upcoming" && (
-            <span className="contest-highlight-tag">Next up</span>
-          )}
-          {statusPill && (
-            <span className={statusPill.className}>
-              {status === "live" && <span className="contest-live-dot" aria-hidden="true" />}
-              <span>{statusPill.label}</span>
+      <div className="contest-row-identity">
+        <PlatformIcon platform={contest.platform} size="agenda" />
+
+        <div className="contest-row-main">
+          <div className="contest-row-top">
+            <span className="contest-row-platform-name">{platformLabel}</span>
+            {statusPill && (
+              <span className={statusPill.className}>
+                {status === "live" && <span className="contest-live-dot" aria-hidden="true" />}
+                <span>{statusPill.label}</span>
+              </span>
+            )}
+          </div>
+
+          <div className="contest-row-title-wrap">
+            {safeUrl ? (
+              <a
+                href={safeUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="contest-row-title-link"
+              >
+                <span>{contest.title}</span>
+                <ArrowUpRight size={13} className="contest-external-arrow" aria-hidden="true" />
+              </a>
+            ) : (
+              <span className="contest-row-title-text">{contest.title}</span>
+            )}
+          </div>
+
+          <div className="contest-row-meta">
+            <span className="contest-meta-item">
+              <Clock size={12} aria-hidden="true" />
+              <span>{scheduleLabel}</span>
             </span>
-          )}
-        </div>
-
-        <div className="contest-row-title-wrap">
-          {safeUrl ? (
-            <a
-              href={safeUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="contest-row-title-link"
-            >
-              <span>{contest.title}</span>
-              <ArrowUpRight size={13} className="contest-external-arrow" aria-hidden="true" />
-            </a>
-          ) : (
-            <span className="contest-row-title-text">{contest.title}</span>
-          )}
-        </div>
-
-        <div className="contest-row-meta">
-          <span className="contest-meta-item">
-            <Clock size={12} aria-hidden="true" />
-            <span>{scheduleLabel}</span>
-          </span>
-          <span className="contest-meta-sep" aria-hidden="true">
-            ·
-          </span>
-          <span className="contest-meta-item font-mono">{durationLabel}</span>
+            <span className="contest-meta-duration">{durationLabel}</span>
+          </div>
         </div>
       </div>
 
@@ -122,7 +122,7 @@ export const ContestRow: React.FC<ContestRowProps> = ({
               target="_blank"
               rel="noopener noreferrer"
               className="contest-open-link"
-              aria-label={`Open ${contest.title} on platform`}
+              aria-label={`Open ${contest.title} on ${platformLabel}`}
             >
               <span>Open</span>
               <ArrowUpRight size={12} aria-hidden="true" />

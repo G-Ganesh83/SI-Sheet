@@ -3,8 +3,8 @@
    Modular Architecture
    ========================================================================== */
 
-/* Web Fonts */
-@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap");
+/* Self-hosted Geist Fonts */
+@import "./styles/fonts.css";
 
 /* 1. Design Tokens & Theme Variables */
 @import "./styles/tokens.css";

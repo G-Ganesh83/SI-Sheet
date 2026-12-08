@@ -264,8 +264,8 @@ export const DashboardView: React.FC = () => {
               <div className="section-title-row">
                 <h2 className="section-title" id="dash-practice-heading">
                   <BookOpen
-                    size={13}
-                    style={{ color: "var(--status-in-progress)" }}
+                    size={14}
+                    style={{ color: "var(--text-muted)" }}
                     aria-hidden="true"
                   />
                   <span>{user ? "Continue practicing" : "Suggested to start"}</span>
@@ -334,7 +334,7 @@ export const DashboardView: React.FC = () => {
 
                         <div className="dash-problem-right">
                           {p.topics[0] && (
-                            <span className="compact-item-tag">{p.topics[0]}</span>
+                            <span className="dash-problem-topic">{p.topics[0]}</span>
                           )}
                           {user && (
                             <div
@@ -387,11 +387,11 @@ export const DashboardView: React.FC = () => {
                 <div className="dash-section-heading-group">
                   <h2 className="section-title" id="dash-revision-heading">
                     <RotateCcw
-                      size={13}
-                      style={{ color: "var(--revision-color)" }}
+                      size={14}
+                      style={{ color: "var(--text-muted)" }}
                       aria-hidden="true"
                     />
-                    <span>Revision Queue</span>
+                    <span>Revision queue</span>
                   </h2>
                   {user && (
                     <span className="section-count-badge">{revisionCount}</span>
@@ -449,7 +449,7 @@ export const DashboardView: React.FC = () => {
 
                         <div className="dash-problem-right">
                           {p.topics[0] && (
-                            <span className="compact-item-tag">{p.topics[0]}</span>
+                            <span className="dash-problem-topic">{p.topics[0]}</span>
                           )}
                           <a
                             href={p.url}
@@ -487,8 +487,8 @@ export const DashboardView: React.FC = () => {
         >
           <div className="section-title-row">
             <h2 className="section-title" id="dash-topics-heading">
-              <Tags size={13} style={{ color: "var(--text-secondary)" }} aria-hidden="true" />
-              <span>Topics Overview</span>
+              <Tags size={14} style={{ color: "var(--text-muted)" }} aria-hidden="true" />
+              <span>Topics overview</span>
             </h2>
             <button
               type="button"

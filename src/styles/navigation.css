@@ -90,11 +90,12 @@
 
 .nav-badge {
   margin-left: auto;
-  font-size: 11px;
-  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
   font-weight: 500;
   padding: 1px 6px;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-xs);
   background: var(--bg-subtle);
   color: var(--text-muted);
   border: 1px solid var(--border-subtle);
@@ -122,12 +123,11 @@
 
 .sidebar-section-header {
   padding: 0 11px 6px 11px;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--text-faint);
-  font-family: var(--font-mono);
+  letter-spacing: 0.01em;
+  color: var(--text-muted);
+  font-family: var(--font-sans);
 }
 
 /* Mobile top header & bottom nav */

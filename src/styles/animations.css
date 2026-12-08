@@ -89,11 +89,13 @@
 .is-theme-transitioning .dash-metrics-container,
 .is-theme-transitioning .dash-metric-cell,
 .is-theme-transitioning .dash-auth-bar,
+.is-theme-transitioning .dash-contest-card,
 .is-theme-transitioning .dash-contest-featured,
 .is-theme-transitioning .dash-agenda-row,
 .is-theme-transitioning .dash-problem-row,
 .is-theme-transitioning .dash-topic-row,
-.is-theme-transitioning .dash-icon-action {
+.is-theme-transitioning .dash-icon-action,
+.is-theme-transitioning .platform-app-icon {
   transition:
     background-color var(--transition-theme),
     border-color var(--transition-theme),
