@@ -237,7 +237,7 @@
   display: flex;
   flex-direction: column;
   border: var(--dash-contest-border) solid var(--border-contest);
-  background-color: var(--bg-card);
+  background-color: var(--bg-contest-panel);
   border-radius: 18px;
   padding: var(--dash-contest-pad);
   box-shadow: none;
@@ -247,15 +247,25 @@
 .dash-contest-card .section-title-row {
   padding-bottom: var(--dash-section-header-pb);
   min-height: 29px;
+  border-bottom-color: var(--border-contest-divider);
 }
 
 .dash-contest-card .section-title {
   line-height: 1.35;
+  color: var(--text-contest-primary);
+}
+
+.dash-contest-card .section-action {
+  color: var(--text-contest-secondary);
+}
+
+.dash-contest-card .section-action:hover {
+  color: var(--text-contest-primary);
 }
 
 .dash-contest-header-meta {
   font-size: 12px;
-  color: var(--text-muted);
+  color: var(--text-contest-muted);
   font-variant-numeric: tabular-nums;
 }
 
@@ -273,7 +283,7 @@
   align-items: center;
   gap: 14px;
   padding: 8px 0 15px 0;
-  border-bottom: 1px solid var(--border-subtle);
+  border-bottom: 1px solid var(--border-contest-divider);
   min-width: 0;
 }
 
@@ -299,15 +309,15 @@
 
 .dash-contest-platform-label {
   font-weight: 500;
-  color: var(--text-secondary);
+  color: var(--text-contest-secondary);
 }
 
 .dash-contest-secondary-label {
-  color: var(--text-muted);
+  color: var(--text-contest-muted);
 }
 
 .dash-contest-meta-dot {
-  color: var(--text-faint);
+  color: var(--text-contest-muted);
 }
 
 .dash-contest-featured-title-row {
@@ -323,7 +333,7 @@
   font-weight: 600;
   letter-spacing: -0.02em;
   line-height: 1.3;
-  color: var(--text-primary);
+  color: var(--text-contest-primary);
   text-decoration: none;
   transition: color var(--transition-fast);
 }
@@ -346,17 +356,17 @@ a.dash-contest-featured-title:focus-visible {
   flex-wrap: wrap;
   gap: 4px 7px;
   font-size: 12px;
-  color: var(--text-muted);
+  color: var(--text-contest-muted);
   margin-top: 1px;
 }
 
 .dash-contest-meta-datum {
-  color: var(--text-secondary);
+  color: var(--text-contest-secondary);
 }
 
 .dash-contest-meta-duration {
   font-size: 12px;
-  color: var(--text-muted);
+  color: var(--text-contest-muted);
   font-variant-numeric: tabular-nums;
 }
 
@@ -379,7 +389,7 @@ a.dash-contest-featured-title:focus-visible {
   font-family: var(--font-sans);
   font-size: 11px;
   font-weight: 500;
-  color: var(--text-muted);
+  color: var(--text-contest-muted);
   line-height: 1.2;
 }
 
@@ -390,7 +400,7 @@ a.dash-contest-featured-title:focus-visible {
   font-weight: 600;
   letter-spacing: -0.025em;
   line-height: 1.2;
-  color: var(--text-primary);
+  color: var(--text-contest-primary);
   white-space: nowrap;
 }
 
@@ -412,15 +422,15 @@ a.dash-contest-featured-title:focus-visible {
 .dash-icon-action {
   width: 28px;
   height: 28px;
-  border: 1px solid var(--border-subtle);
-  background-color: var(--bg-card);
-  color: var(--text-secondary);
+  border: 1px solid var(--border-contest-divider);
+  background-color: var(--bg-contest-panel);
+  color: var(--text-contest-secondary);
 }
 
 .dash-icon-action:hover {
-  border-color: var(--border-default);
+  border-color: var(--border-contest);
   background-color: var(--bg-subtle);
-  color: var(--text-primary);
+  color: var(--text-contest-primary);
 }
 
 /* Compact Agenda Rows inside Contest Panel */
@@ -441,7 +451,7 @@ a.dash-contest-featured-title:focus-visible {
   align-items: center;
   gap: 12px;
   padding: 10px 2px;
-  border-bottom: 1px solid var(--border-subtle);
+  border-bottom: 1px solid var(--border-contest-divider);
   min-width: 0;
 }
 
@@ -468,7 +478,7 @@ a.dash-contest-featured-title:focus-visible {
   white-space: nowrap;
   font-size: 13.5px;
   font-weight: 500;
-  color: var(--text-primary);
+  color: var(--text-contest-primary);
   text-decoration: none;
   transition: color var(--transition-fast);
 }
@@ -491,12 +501,12 @@ a.dash-agenda-title-link:focus-visible {
   flex-wrap: wrap;
   gap: 5px;
   font-size: 12px;
-  color: var(--text-muted);
+  color: var(--text-contest-muted);
   font-variant-numeric: tabular-nums;
 }
 
 .dash-agenda-date {
-  color: var(--text-secondary);
+  color: var(--text-contest-secondary);
 }
 
 .dash-agenda-status.is-live {
@@ -525,7 +535,7 @@ a.dash-agenda-title-link:focus-visible {
   flex-wrap: wrap;
   gap: 8px;
   padding-top: 8px;
-  border-top: 1px solid var(--border-subtle);
+  border-top: 1px solid var(--border-contest-divider);
 }
 
 .dash-contest-skeletons,
