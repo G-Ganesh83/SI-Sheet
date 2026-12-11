@@ -3,6 +3,7 @@ import { useTracker } from "../../context/useTracker";
 import { useAuth } from "../../context/useAuth";
 import { Sidebar } from "./Sidebar";
 import { ProblemDrawer } from "../common/ProblemDrawer";
+import { UserAvatar } from "../common/UserAvatar";
 import { SignOutConfirmModal } from "../auth/SignOutConfirmModal";
 import type { ViewTab } from "../../types/tracker";
 import {
@@ -133,11 +134,11 @@ export const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children })
                   title={user.email || profile?.display_name || "Signed in"}
                   aria-label={user.email || profile?.display_name || "Signed in"}
                 >
-                  {profile?.avatar_url ? (
-                    <img src={profile.avatar_url} alt={profile.display_name || "User"} />
-                  ) : (
-                    <span>{(profile?.display_name || user.email || "U").charAt(0).toUpperCase()}</span>
-                  )}
+                  <UserAvatar
+                    src={profile?.avatar_url}
+                    name={profile?.display_name}
+                    email={user.email}
+                  />
                 </div>
                 <button
                   type="button"

@@ -1,5 +1,10 @@
 import type { Contest, ContestSyncStatus } from "../types/contest";
 import type { FilterState, ImportHistoryEntry, Problem } from "../types/tracker";
+import {
+  DEFAULT_DASHBOARD_LAYOUT,
+  normalizeDashboardLayout,
+  type DashboardLayoutConfig,
+} from "./dashboardLayout";
 
 export const STORAGE_KEYS = {
   PREFS: "si-sheet:prefs:v1",
@@ -23,6 +28,7 @@ export interface UserPreferences {
   sidebarCollapsed: boolean;
   problemSort: FilterState["sortBy"];
   tableDensity: TableDensity;
+  dashboardLayout: DashboardLayoutConfig;
 }
 
 export interface OnboardingState {
@@ -65,6 +71,7 @@ export const DEFAULT_PREFERENCES: UserPreferences = {
   sidebarCollapsed: false,
   problemSort: "date-asc",
   tableDensity: "comfortable",
+  dashboardLayout: DEFAULT_DASHBOARD_LAYOUT,
 };
 
 function getStorage(kind: "local" | "session"): Storage | null {
@@ -139,12 +146,14 @@ export function loadPreferences(): UserPreferences {
       parsed.tableDensity === "compact" || parsed.tableDensity === "comfortable"
         ? parsed.tableDensity
         : DEFAULT_PREFERENCES.tableDensity;
+    const dashboardLayout = normalizeDashboardLayout(parsed.dashboardLayout);
     return {
       version: 1,
       theme,
       sidebarCollapsed: Boolean(parsed.sidebarCollapsed),
       problemSort,
       tableDensity,
+      dashboardLayout,
     };
   }
 

@@ -37,6 +37,22 @@ import {
   parseRouteFromLocation,
 } from "../src/utils/routing.ts";
 import type { Contest } from "../src/types/contest.ts";
+import {
+  areDashboardLayoutsEqual,
+  DEFAULT_DASHBOARD_LAYOUT,
+  DEFAULT_SPLIT_RATIO,
+  getOrderedDashboardWidgets,
+  MAX_SPLIT_RATIO,
+  MIN_FULL_WIDTH_PCT,
+  MIN_SPLIT_RATIO,
+  moveDashboardWidget,
+  normalizeDashboardLayout,
+  resetDashboardSectionSize,
+  setDashboardFullWidthPct,
+  setDashboardSplitRatio,
+  stepDashboardWidget,
+  toggleDashboardFullWidth,
+} from "../src/utils/dashboardLayout.ts";
 
 let passed = 0;
 let failed = 0;
@@ -515,6 +531,81 @@ runTest("Utility formatters and routing integration handle /contests cleanly", (
     }),
     "/contests"
   );
+});
+
+runTest("Dashboard layout validation, migration, independent moves and reset", () => {
+  assert.equal(areDashboardLayoutsEqual(normalizeDashboardLayout(null), DEFAULT_DASHBOARD_LAYOUT), true);
+  assert.equal(areDashboardLayoutsEqual(normalizeDashboardLayout("invalid"), DEFAULT_DASHBOARD_LAYOUT), true);
+
+  // Legacy v1 migration
+  const migrated = normalizeDashboardLayout("contests-first");
+  assert.equal(migrated.contestsSide, "left");
+  assert.deepEqual(getOrderedDashboardWidgets(migrated), ["contests", "practice", "revision", "topics"]);
+
+  // Reject duplicates and unknown widget IDs while recovering missing widgets
+  const sanitized = normalizeDashboardLayout({
+    version: 2,
+    topFullWidth: ["topics", "unknown-widget", "topics"],
+    secondaryColumn: ["revision", "contests"],
+    bottomFullWidth: [],
+    contestsSide: "right",
+    contestsFullWidth: false,
+  });
+  assert.deepEqual(getOrderedDashboardWidgets(sanitized), ["topics", "practice", "revision", "contests"]);
+
+  // Independent movement: Revision Queue moved above Continue Practicing without moving Topics
+  const revAbovePractice = moveDashboardWidget(DEFAULT_DASHBOARD_LAYOUT, "revision", {
+    zone: "secondary",
+    index: 0,
+  });
+  assert.deepEqual(revAbovePractice.secondaryColumn, ["revision", "practice"]);
+  assert.deepEqual(revAbovePractice.bottomFullWidth, ["topics"]);
+
+  // Topics moved above main workspace
+  const topicsTop = moveDashboardWidget(revAbovePractice, "topics", { zone: "top", index: 0 });
+  assert.deepEqual(getOrderedDashboardWidgets(topicsTop), ["topics", "revision", "practice", "contests"]);
+
+  // Step keyboard swap-side moves Contests to left
+  const contestsLeft = stepDashboardWidget(topicsTop, "contests", "swap-side");
+  assert.equal(contestsLeft.contestsSide, "left");
+  assert.deepEqual(getOrderedDashboardWidgets(contestsLeft), ["topics", "contests", "revision", "practice"]);
+
+  // Resizing split ratio & full-width percentage with clamping and reset
+  const widenedContest = setDashboardSplitRatio(DEFAULT_DASHBOARD_LAYOUT, 0.38);
+  assert.equal(widenedContest.splitRatio, 0.38);
+  assert.equal(setDashboardSplitRatio(DEFAULT_DASHBOARD_LAYOUT, 0.1).splitRatio, MIN_SPLIT_RATIO);
+  assert.equal(setDashboardSplitRatio(DEFAULT_DASHBOARD_LAYOUT, 0.95).splitRatio, MAX_SPLIT_RATIO);
+
+  const narrowedTopics = setDashboardFullWidthPct(widenedContest, "topics", 72);
+  assert.equal(narrowedTopics.fullWidthPct.topics, 72);
+  assert.equal(setDashboardFullWidthPct(narrowedTopics, "topics", 20).fullWidthPct.topics, MIN_FULL_WIDTH_PCT);
+  assert.equal(setDashboardFullWidthPct(narrowedTopics, "topics", 100).fullWidthPct.topics, undefined);
+
+  const fullContests = toggleDashboardFullWidth(DEFAULT_DASHBOARD_LAYOUT, "contests");
+  assert.equal(fullContests.contestsFullWidth, true);
+  const restoredContests = toggleDashboardFullWidth(fullContests, "contests");
+  assert.equal(restoredContests.contestsFullWidth, false);
+  assert.equal(restoredContests.contestsSide, "right");
+
+  const resetSize = resetDashboardSectionSize(narrowedTopics, "contests");
+  assert.equal(resetSize.splitRatio, DEFAULT_SPLIT_RATIO);
+  assert.equal(resetSize.fullWidthPct.topics, 72);
+
+  // Stuck v2 accidental full-width contests recovers to asymmetric layout while preserving v3 full-width
+  const recoveredV2 = normalizeDashboardLayout({
+    version: 2,
+    topFullWidth: [],
+    secondaryColumn: ["practice", "revision"],
+    bottomFullWidth: ["contests", "topics"],
+    contestsSide: "left",
+    contestsFullWidth: true,
+  });
+  assert.equal(recoveredV2.contestsFullWidth, false);
+  assert.equal(recoveredV2.contestsSide, "left");
+  assert.deepEqual(getOrderedDashboardWidgets(recoveredV2), ["contests", "practice", "revision", "topics"]);
+
+  const preservedV3 = normalizeDashboardLayout(fullContests);
+  assert.equal(preservedV3.contestsFullWidth, true);
 });
 
 console.log(`\nSummary: ${passed} passed, ${failed} failed`);

@@ -2,6 +2,7 @@ import React, { useEffect, useState, useMemo, useCallback } from "react";
 import { useAuth } from "../../context/useAuth";
 import { fetchAdminUsers } from "../../services/adminService";
 import type { AdminUser } from "../../types/admin";
+import { UserAvatar } from "../common/UserAvatar";
 import {
   Users,
   Search,
@@ -389,13 +390,11 @@ export const UsersView: React.FC = () => {
                     <td>
                       <div className="admin-user-cell">
                         <div className="admin-avatar">
-                          {item.avatar_url ? (
-                            <img src={item.avatar_url} alt={item.display_name || "User"} />
-                          ) : (
-                            <span>
-                              {(item.display_name || item.email || "U").charAt(0).toUpperCase()}
-                            </span>
-                          )}
+                          <UserAvatar
+                            src={item.avatar_url}
+                            name={item.display_name}
+                            email={item.email}
+                          />
                         </div>
                         <div className="admin-user-meta">
                           <span className="admin-user-name">

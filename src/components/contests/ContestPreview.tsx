@@ -1,5 +1,5 @@
 import React from "react";
-import { ArrowRight, CalendarClock, ExternalLink, RefreshCw } from "lucide-react";
+import { ArrowRight, Calendar, CalendarClock, ExternalLink, RefreshCw } from "lucide-react";
 import { useTracker } from "../../context/useTracker";
 import { useContests } from "../../hooks/useContests";
 import type { Contest, ContestSyncStatus } from "../../types/contest";
@@ -31,6 +31,7 @@ interface ContestPreviewProps {
   error?: string | null;
   nowMs?: number;
   onRefresh?: () => Promise<void>;
+  dragHandle?: React.ReactNode;
 }
 
 export const ContestPreview: React.FC<ContestPreviewProps> = (props) => {
@@ -121,18 +122,25 @@ export const ContestPreview: React.FC<ContestPreviewProps> = (props) => {
           </div>
 
           <div className="dash-contest-featured-title-row">
-            {safeUrl ? (
-              <a
-                href={safeUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="dash-contest-featured-title"
-              >
-                {contest.title}
-              </a>
-            ) : (
-              <span className="dash-contest-featured-title">{contest.title}</span>
-            )}
+            <SidebarTooltip
+              label={contest.title}
+              placement="top"
+              disabled={contest.title.length <= 36}
+              inline
+            >
+              {safeUrl ? (
+                <a
+                  href={safeUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="dash-contest-featured-title"
+                >
+                  {contest.title}
+                </a>
+              ) : (
+                <span className="dash-contest-featured-title">{contest.title}</span>
+              )}
+            </SidebarTooltip>
           </div>
 
           <div className="dash-contest-featured-meta">
@@ -188,35 +196,42 @@ export const ContestPreview: React.FC<ContestPreviewProps> = (props) => {
       className="dashboard-section dash-contest-card"
       aria-labelledby="dashboard-contests-heading"
     >
-      <div className="section-title-row">
-        <div className="dash-contest-heading-group">
-          <h2 className="section-title" id="dashboard-contests-heading">
-            <CalendarClock size={14} aria-hidden="true" />
-            <span>This week&apos;s contests</span>
-          </h2>
-          <span className="dash-contest-header-meta">
-            {currentWeek.label}
-            {!loading && (liveCount > 0 || upcomingCount > 0) && (
-              <>
-                {" · "}
-                {liveCount > 0 && upcomingCount > 0
-                  ? `${liveCount} live, ${upcomingCount} upcoming`
-                  : liveCount > 0
-                    ? `${liveCount} live`
-                    : `${upcomingCount} upcoming`}
-              </>
-            )}
-          </span>
+      <div className="dash-contest-header">
+        <div className="dash-contest-header-row">
+          <div className="dash-contest-title-group">
+            {props.dragHandle}
+            <h2 className="dash-contest-title" id="dashboard-contests-heading">
+              <CalendarClock size={14} aria-hidden="true" />
+              <span>This week&apos;s contests</span>
+            </h2>
+          </div>
+
+          <button
+            type="button"
+            className="section-action dash-contest-calendar-btn"
+            onClick={() => setActiveTab("contests")}
+          >
+            <span>View calendar</span>
+            <ArrowRight size={12} aria-hidden="true" />
+          </button>
         </div>
 
-        <button
-          type="button"
-          className="section-action"
-          onClick={() => setActiveTab("contests")}
-        >
-          <span>View calendar</span>
-          <ArrowRight size={12} aria-hidden="true" />
-        </button>
+        <div className="dash-contest-header-meta-row">
+          <span className="dash-contest-header-range">{currentWeek.label}</span>
+          {!loading && (
+            <span className="dash-contest-header-counts">
+              {liveCount > 0 && upcomingCount > 0
+                ? `${liveCount} live, ${upcomingCount} upcoming`
+                : liveCount > 0
+                  ? `${liveCount} live`
+                  : upcomingCount > 0
+                    ? `${upcomingCount} upcoming`
+                    : completedCount > 0
+                      ? `${completedCount} completed`
+                      : "0 scheduled"}
+            </span>
+          )}
+        </div>
       </div>
 
       {loading && contests.length === 0 ? (
@@ -241,7 +256,7 @@ export const ContestPreview: React.FC<ContestPreviewProps> = (props) => {
         <div className="dash-contest-body">
           {renderFeaturedContest(highlighted)}
 
-          {secondary.length > 0 && (
+          {secondary.length > 0 ? (
             <ul className="dash-agenda-list" aria-label="More contests this week">
               {secondary.map((contest) => {
                 const status = getContestStatus(contest, nowMs);
@@ -257,18 +272,25 @@ export const ContestPreview: React.FC<ContestPreviewProps> = (props) => {
 
                     <div className="dash-agenda-main">
                       <div className="dash-agenda-title-line">
-                        {safeUrl ? (
-                          <a
-                            href={safeUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="dash-agenda-title-link"
-                          >
-                            {contest.title}
-                          </a>
-                        ) : (
-                          <span className="dash-agenda-title-link">{contest.title}</span>
-                        )}
+                        <SidebarTooltip
+                          label={contest.title}
+                          placement="top"
+                          disabled={contest.title.length <= 34}
+                          inline
+                        >
+                          {safeUrl ? (
+                            <a
+                              href={safeUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="dash-agenda-title-link"
+                            >
+                              {contest.title}
+                            </a>
+                          ) : (
+                            <span className="dash-agenda-title-link">{contest.title}</span>
+                          )}
+                        </SidebarTooltip>
                       </div>
 
                       <div className="dash-agenda-submeta">
@@ -317,14 +339,31 @@ export const ContestPreview: React.FC<ContestPreviewProps> = (props) => {
                 );
               })}
             </ul>
+          ) : (
+            <div className="dash-contest-single-note">
+              <span>No other contests this week.</span>
+              <button
+                type="button"
+                className="section-action"
+                onClick={() => setActiveTab("contests")}
+              >
+                <span>
+                  {nextWeekUpcomingCount > 0
+                    ? `View ${nextWeekUpcomingCount} upcoming`
+                    : "View upcoming contests"}
+                </span>
+                <ArrowRight size={12} aria-hidden="true" />
+              </button>
+            </div>
           )}
         </div>
       ) : (
-        <div className="contest-inline-empty">
-          <p className="contest-inline-empty-text">
+        <div className="dash-contest-empty-state">
+          <Calendar size={20} strokeWidth={1.6} className="dash-contest-empty-icon" aria-hidden="true" />
+          <p className="dash-contest-empty-title">
             {completedCount > 0
               ? `No upcoming contests left this week (${completedCount} completed).`
-              : "No upcoming contests scheduled for this week."}
+              : "No contests scheduled for this week."}
           </p>
           <button
             type="button"
@@ -333,8 +372,8 @@ export const ContestPreview: React.FC<ContestPreviewProps> = (props) => {
           >
             <span>
               {nextWeekUpcomingCount > 0
-                ? `See ${nextWeekUpcomingCount} next week`
-                : "Open calendar"}
+                ? `View ${nextWeekUpcomingCount} upcoming contests`
+                : "View upcoming contests"}
             </span>
             <ArrowRight size={12} aria-hidden="true" />
           </button>

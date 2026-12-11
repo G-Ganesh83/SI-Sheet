@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import { recordFooterClick } from "../../services/adminService";
 import { SidebarTooltip } from "../common/SidebarTooltip";
+import { UserAvatar } from "../common/UserAvatar";
 
 interface SidebarProps {
   onRequestSignOut?: () => void;
@@ -170,11 +171,9 @@ export const Sidebar: React.FC<SidebarProps> = ({ onRequestSignOut }) => {
         {isAdmin && (
           <div className="dual-admin-section">
             <div className="dual-section-divider" role="separator" />
-            {!sidebarCollapsed && (
-              <div className="dual-section-header">
-                <span className="dual-section-title">Admin</span>
-              </div>
-            )}
+            <div className="dual-section-header" aria-hidden={sidebarCollapsed}>
+              <span className="dual-section-title">Admin</span>
+            </div>
             {renderNavItem({
               id: "import",
               label: "Import",
@@ -245,11 +244,11 @@ export const Sidebar: React.FC<SidebarProps> = ({ onRequestSignOut }) => {
                 data-tour-id="signin-cta"
               >
                 <div className="dual-avatar">
-                  {profile?.avatar_url ? (
-                    <img src={profile.avatar_url} alt={profile.display_name || "User"} />
-                  ) : (
-                    <span>{(profile?.display_name || user.email || "U").charAt(0).toUpperCase()}</span>
-                  )}
+                  <UserAvatar
+                    src={profile?.avatar_url}
+                    name={profile?.display_name}
+                    email={user.email}
+                  />
                 </div>
               </button>
             </SidebarTooltip>
@@ -257,11 +256,11 @@ export const Sidebar: React.FC<SidebarProps> = ({ onRequestSignOut }) => {
             <div className="dual-account-row" data-tour-id="signin-cta">
               <div className="dual-avatar-cell">
                 <div className="dual-avatar">
-                  {profile?.avatar_url ? (
-                    <img src={profile.avatar_url} alt={profile.display_name || "User"} />
-                  ) : (
-                    <span>{(profile?.display_name || user.email || "U").charAt(0).toUpperCase()}</span>
-                  )}
+                  <UserAvatar
+                    src={profile?.avatar_url}
+                    name={profile?.display_name}
+                    email={user.email}
+                  />
                 </div>
               </div>
               <div className="dual-account-main">
@@ -302,31 +301,30 @@ export const Sidebar: React.FC<SidebarProps> = ({ onRequestSignOut }) => {
         )}
       </div>
 
-      {!sidebarCollapsed && (
-        <footer className="sidebar-footer">
-          <span className="creator-credit">
-            Built with <span className="creator-heart" aria-hidden="true">♥</span> by{" "}
-            <a
-              href="https://github.com/G-Ganesh83"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="creator-link"
-              aria-label="Ganesh on GitHub (opens in new tab)"
-              onClick={(e) => {
-                if (!user) {
-                  e.preventDefault();
-                  showAuthPrompt();
-                  return;
-                }
-                void recordFooterClick();
-              }}
-            >
-              Ganesh
-            </a>{" "}
-            · v2.1
-          </span>
-        </footer>
-      )}
+      <footer className="sidebar-footer" aria-hidden={sidebarCollapsed}>
+        <span className="creator-credit">
+          Built with <span className="creator-heart" aria-hidden="true">♥</span> by{" "}
+          <a
+            href="https://github.com/G-Ganesh83"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="creator-link"
+            tabIndex={sidebarCollapsed ? -1 : undefined}
+            aria-label="Ganesh on GitHub (opens in new tab)"
+            onClick={(e) => {
+              if (!user) {
+                e.preventDefault();
+                showAuthPrompt();
+                return;
+              }
+              void recordFooterClick();
+            }}
+          >
+            Ganesh
+          </a>{" "}
+          · v2.1
+        </span>
+      </footer>
     </aside>
   );
 };

@@ -216,7 +216,7 @@
   overflow: hidden;
   white-space: nowrap;
   opacity: 1;
-  transition: opacity 120ms ease;
+  transition: opacity 150ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .sidebar.collapsed .dual-label-cell {
@@ -272,6 +272,15 @@
   align-items: center;
   height: 22px;
   flex-shrink: 0;
+  overflow: hidden;
+  opacity: 1;
+  transition: opacity 150ms ease, height 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.sidebar.collapsed .dual-section-header {
+  opacity: 0;
+  height: 0;
+  pointer-events: none;
 }
 
 .dual-section-title {
@@ -408,6 +417,19 @@
   justify-content: center;
   text-align: center;
   flex-shrink: 0;
+  max-height: 44px;
+  overflow: hidden;
+  opacity: 1;
+  transition: opacity 150ms ease, max-height 240ms cubic-bezier(0.22, 1, 0.36, 1), padding 240ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms ease;
+}
+
+.sidebar.collapsed .sidebar-footer {
+  opacity: 0;
+  max-height: 0;
+  padding-top: 0;
+  padding-bottom: 0;
+  border-top-color: transparent;
+  pointer-events: none;
 }
 
 .sidebar .creator-credit {
@@ -427,7 +449,9 @@
   .dual-nav-row,
   .dual-header-btn,
   .dual-label-cell,
-  .dual-account-collapsed-btn {
+  .dual-account-collapsed-btn,
+  .dual-section-header,
+  .sidebar .sidebar-footer {
     transition: none;
   }
 }

@@ -80,8 +80,31 @@
   outline-offset: 2px;
 }
 
-.dash-browse-btn {
-  font-size: 12.5px;
+.dash-browse-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 32px;
+  padding: 0 6px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: color 120ms ease;
+}
+
+.dash-browse-link:hover {
+  background: transparent;
+  color: var(--text-primary);
+}
+
+.dash-browse-link:focus-visible {
+  outline: 2px solid var(--border-emphasis);
+  outline-offset: 1px;
 }
 
 /* Level 1: Open Overview Metrics Strip (Zero card box, hairline dividers only) */
@@ -180,9 +203,9 @@
 
 .dash-metric-progress-track {
   width: 100%;
-  max-width: 132px;
-  height: 4px;
-  margin-top: 4px;
+  max-width: 168px;
+  height: 5px;
+  margin-top: 5px;
   border-radius: var(--radius-full);
   background-color: var(--border-subtle);
   overflow: hidden;
@@ -196,76 +219,314 @@
   transition: width var(--transition-normal);
 }
 
-/* Level 2: Asymmetric Two-Column Workspace — 55% Practice/Revision (Left) + 45% Contests (Right) */
-.dash-workspace-grid {
+/* Flat 4-Section Sortable CSS Grid Canvas */
+.dash-layout-canvas {
   --dash-contest-pad: 20px;
-  --dash-contest-border: 1px;
   --dash-section-header-pb: 9px;
   display: grid;
-  grid-template-columns: minmax(0, 1.22fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1.63fr) minmax(0, 1fr);
   gap: 24px;
-  align-items: stretch;
+  align-items: start;
   min-width: 0;
 }
 
-.dash-practice-col {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 22px;
-  padding-top: calc(var(--dash-contest-pad) + var(--dash-contest-border));
-  min-width: 0;
+.dash-layout-canvas.is-contests-left {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.63fr);
 }
 
-.dash-contest-col {
+.dash-section-shell {
   display: flex;
   flex-direction: column;
   min-width: 0;
+  position: relative;
+}
+
+.dash-section-shell.is-top-aligned-row {
+  padding-top: var(--dash-contest-pad);
+}
+
+.dash-section-shell.is-drag-placeholder {
+  border-radius: 12px;
+  background-color: var(--bg-subtle);
+  outline: 1px solid var(--border-default);
+}
+
+.dash-section-shell.is-drag-placeholder > * {
+  opacity: 0.22;
+  pointer-events: none;
+}
+
+.dash-section-shell.is-keyboard-picked {
+  outline: 1.5px solid var(--border-emphasis);
+  outline-offset: 4px;
+  border-radius: 10px;
+}
+
+/* 6-dot Drag Handle (space reserved so header text never shifts) */
+.dash-grip-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 24px;
+  margin-left: -4px;
+  padding: 0;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text-faint);
+  cursor: grab;
+  flex-shrink: 0;
+  opacity: 0;
+  transition: opacity 140ms ease, color 120ms ease;
+}
+
+.dash-section-shell:hover .dash-grip-btn,
+.dash-grip-btn:focus-visible,
+.dash-grip-btn.is-picked-up,
+.dash-grip-btn.is-menu-open {
+  opacity: 1;
+}
+
+.dash-grip-btn:hover {
+  color: var(--text-secondary);
+}
+
+.dash-grip-btn:active {
+  cursor: grabbing;
+}
+
+.dash-grip-btn:focus-visible {
+  outline: 2px solid var(--border-emphasis);
+  outline-offset: 1px;
+}
+
+@media (hover: none) {
+  .dash-grip-btn {
+    opacity: 0.6;
+    width: 28px;
+    height: 28px;
+    touch-action: none;
+  }
+
+  .dash-resize-handle {
+    display: none;
+  }
+}
+
+/* Subtle Edge Resize Handle */
+.dash-resize-handle {
+  position: absolute;
+  top: 12px;
+  bottom: 12px;
+  width: 10px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: ew-resize;
+  z-index: 4;
+  opacity: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: opacity 140ms ease;
+}
+
+.dash-resize-handle.is-right {
+  right: -11px;
+}
+
+.dash-resize-handle.is-left {
+  left: -11px;
+}
+
+.dash-resize-handle::after {
+  content: "";
+  width: 3px;
+  height: 32px;
+  border-radius: var(--radius-full);
+  background-color: var(--border-default);
+  transition: background-color 120ms ease, height 120ms ease;
+}
+
+.dash-section-shell:hover .dash-resize-handle,
+.dash-resize-handle:focus-visible,
+.dash-resize-handle.is-active {
+  opacity: 1;
+}
+
+.dash-resize-handle:hover::after,
+.dash-resize-handle.is-active::after {
+  background-color: var(--border-emphasis);
+  height: 44px;
+}
+
+.dash-resize-handle:focus-visible {
+  outline: none;
+}
+
+.dash-resize-handle:focus-visible::after {
+  background-color: var(--text-primary);
+  box-shadow: 0 0 0 2px var(--bg-app), 0 0 0 4px var(--border-emphasis);
+}
+
+.dash-layout-canvas.is-resizing-active {
+  user-select: none;
+}
+
+.dash-section-shell.is-resizing {
+  z-index: 5;
+}
+
+/* Floating Drag Overlay */
+.dash-drag-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 300;
+  pointer-events: none;
+  background-color: var(--bg-card);
+  border-radius: 12px;
+  box-shadow: var(--shadow-lg);
+  opacity: 0.96;
+  overflow: hidden;
+  will-change: transform;
+}
+
+.dash-handle-menu {
+  min-width: 188px;
+}
+
+.dash-handle-menu-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.dash-handle-menu-sep {
+  height: 1px;
+  background-color: var(--border-subtle);
+  margin: 3px 4px;
+}
+
+.dash-handle-menu .toolbar-popover-option:disabled {
+  opacity: 0.45;
+  cursor: default;
+  pointer-events: none;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dash-browse-link,
+  .dash-grip-btn {
+    transition: none;
+  }
 }
 
 .dash-contest-heading-group {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   flex-wrap: wrap;
   gap: 8px;
   min-width: 0;
 }
 
-/* Right Focal Panel: This week's contests (12px radius, 1px neutral border, 20px padding) */
+/* Focal Contest Panel: borderless surface (#FFFFFF light, #181818 dark), 12px radius */
 .dash-contest-card {
-  flex: 1 1 auto;
+  flex: 0 0 auto;
   display: flex;
   flex-direction: column;
-  border: var(--dash-contest-border) solid var(--border-contest);
+  min-height: 420px;
+  border: none;
   background-color: var(--bg-contest-panel);
   border-radius: 12px;
   padding: var(--dash-contest-pad);
   box-shadow: none;
-  gap: 12px;
+  gap: 0;
+  container-type: inline-size;
+  container-name: contest-panel;
 }
 
-.dash-contest-card .section-title-row {
-  padding-bottom: var(--dash-section-header-pb);
-  min-height: 29px;
-  border-bottom-color: var(--border-contest-divider);
+.dash-contest-header {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border-contest-divider);
 }
 
-.dash-contest-card .section-title {
+.dash-contest-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+}
+
+.dash-contest-title-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.dash-contest-title-group .dash-grip-btn {
+  margin-left: -14px;
+  width: 14px;
+}
+
+.dash-contest-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
   line-height: 1.35;
   color: var(--text-contest-primary);
+  white-space: nowrap;
 }
 
-.dash-contest-card .section-action {
+.dash-contest-calendar-btn {
+  flex-shrink: 0;
   color: var(--text-contest-secondary);
 }
 
-.dash-contest-card .section-action:hover {
+.dash-contest-calendar-btn:hover {
   color: var(--text-contest-primary);
 }
 
-.dash-contest-header-meta {
+.dash-contest-header-meta-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 12px;
   font-size: 12px;
+  line-height: 1.35;
   color: var(--text-contest-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.dash-contest-header-range {
+  color: var(--text-contest-muted);
+}
+
+.dash-contest-header-counts {
+  color: var(--text-contest-secondary);
   font-variant-numeric: tabular-nums;
 }
 
@@ -273,8 +534,8 @@
   flex: 1 1 auto;
   display: flex;
   flex-direction: column;
+  justify-content: flex-start;
   min-width: 0;
-  container-type: inline-size;
 }
 
 .dash-contest-featured {
@@ -282,7 +543,7 @@
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: 14px;
-  padding: 8px 0 15px 0;
+  padding: 16px 0;
   border-bottom: 1px solid var(--border-contest-divider);
   min-width: 0;
 }
@@ -321,6 +582,14 @@
 }
 
 .dash-contest-featured-title-row {
+  min-width: 0;
+}
+
+.dash-agenda-title-line .sidebar-tooltip-trigger.is-inline,
+.dash-contest-featured-title-row .sidebar-tooltip-trigger.is-inline {
+  display: block;
+  width: 100%;
+  max-width: 100%;
   min-width: 0;
 }
 
@@ -394,14 +663,16 @@ a.dash-contest-featured-title:focus-visible {
 }
 
 .dash-contest-countdown-value {
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-variant-numeric: tabular-nums;
-  font-size: 16px;
+  font-size: 20px;
   font-weight: 600;
   letter-spacing: -0.025em;
-  line-height: 1.2;
+  line-height: 1.15;
   color: var(--text-contest-primary);
   white-space: nowrap;
+  min-width: 72px;
+  text-align: right;
 }
 
 .dash-contest-countdown-value.is-live {
@@ -415,7 +686,7 @@ a.dash-contest-featured-title:focus-visible {
 .dash-contest-featured-actions {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
   flex-shrink: 0;
 }
 
@@ -435,7 +706,7 @@ a.dash-contest-featured-title:focus-visible {
 
 /* Compact Agenda Rows inside Contest Panel */
 .dash-agenda-list {
-  flex: 1 1 auto;
+  flex: 0 0 auto;
   list-style: none;
   margin: 0;
   padding: 0;
@@ -444,20 +715,53 @@ a.dash-contest-featured-title:focus-visible {
 }
 
 .dash-agenda-row {
-  flex: 1 1 auto;
-  min-height: 46px;
+  flex: 0 0 auto;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: 12px;
-  padding: 10px 2px;
+  padding: 14px 2px;
   border-bottom: 1px solid var(--border-contest-divider);
   min-width: 0;
 }
 
 .dash-agenda-row:last-child {
   border-bottom: none;
-  padding-bottom: 4px;
+}
+
+.dash-contest-single-note {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  padding: 16px 2px;
+  font-size: 12.5px;
+  color: var(--text-contest-muted);
+}
+
+.dash-contest-empty-state {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 10px;
+  padding: 32px 12px;
+}
+
+.dash-contest-empty-icon {
+  color: var(--text-contest-muted);
+  opacity: 0.8;
+}
+
+.dash-contest-empty-title {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--text-contest-secondary);
+  max-width: 260px;
 }
 
 .dash-agenda-main {
@@ -534,8 +838,9 @@ a.dash-agenda-title-link:focus-visible {
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 8px;
-  padding-top: 8px;
+  padding-top: 12px;
   border-top: 1px solid var(--border-contest-divider);
+  font-size: 11.5px;
 }
 
 .dash-contest-skeletons,
@@ -569,7 +874,7 @@ a.dash-agenda-title-link:focus-visible {
 
 .dash-open-title-group {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: 8px;
 }
 
@@ -681,6 +986,7 @@ a.dash-agenda-title-link:focus-visible {
   gap: 10px;
   padding-top: 20px;
   border-top: 1px solid var(--border-subtle);
+  container-type: inline-size;
 }
 
 .dash-topics-header {
@@ -759,12 +1065,18 @@ a.dash-agenda-title-link:focus-visible {
 }
 
 .dash-topic-bar {
-  width: 56px;
+  width: 108px;
   height: 5px;
   border-radius: var(--radius-full);
   background-color: var(--border-subtle);
   overflow: hidden;
   display: inline-block;
+}
+
+@container (max-width: 520px) {
+  .dash-topic-bar {
+    width: 72px;
+  }
 }
 
 .dash-topic-bar-fill {
@@ -780,17 +1092,23 @@ a.dash-agenda-title-link:focus-visible {
 }
 
 /* Container-aware adaptation for expanded & collapsed sidebars across desktop, tablet & mobile */
-@container (max-width: 900px) {
-  .dash-workspace-grid {
-    grid-template-columns: 1fr;
+@container (max-width: 860px) {
+  .dash-layout-canvas,
+  .dash-layout-canvas.is-contests-left {
+    grid-template-columns: 1fr !important;
     align-items: start;
     gap: 24px;
   }
 
-  .dash-practice-col {
-    padding-top: 0;
-    justify-content: flex-start;
-    gap: 24px;
+  .dash-section-shell {
+    grid-column: 1 / -1 !important;
+    grid-row: auto !important;
+    padding-top: 0 !important;
+    width: 100% !important;
+  }
+
+  .dash-resize-handle {
+    display: none;
   }
 
   .dash-open-section,
@@ -843,7 +1161,8 @@ a.dash-agenda-title-link:focus-visible {
 
   .dash-contest-card {
     padding: 16px;
-    border-radius: 16px;
+    border-radius: 12px;
+    min-height: 280px;
   }
 
   .dash-problem-topic {
@@ -851,8 +1170,20 @@ a.dash-agenda-title-link:focus-visible {
   }
 }
 
+/* Medium contest panel container adaptation */
+@container contest-panel (max-width: 390px) {
+  .dash-contest-featured {
+    gap: 12px;
+  }
+
+  .dash-contest-countdown-value {
+    font-size: 18px;
+    min-width: 64px;
+  }
+}
+
 /* Stack featured contest only when the contest panel itself is genuinely narrow */
-@container (max-width: 345px) {
+@container contest-panel (max-width: 320px) {
   .dash-contest-featured {
     grid-template-columns: auto minmax(0, 1fr);
     align-items: start;
@@ -863,6 +1194,7 @@ a.dash-agenda-title-link:focus-visible {
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
+    width: 100%;
     padding-top: 4px;
   }
 
@@ -870,5 +1202,10 @@ a.dash-agenda-title-link:focus-visible {
     flex-direction: row;
     align-items: baseline;
     gap: 6px;
+  }
+
+  .dash-contest-countdown-value {
+    min-width: 0;
+    text-align: left;
   }
 }

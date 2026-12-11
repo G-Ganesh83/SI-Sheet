@@ -44,6 +44,10 @@ import {
   type UserPreferences,
 } from "../utils/storage";
 import {
+  DEFAULT_DASHBOARD_LAYOUT,
+  type DashboardLayoutConfig,
+} from "../utils/dashboardLayout";
+import {
   buildUrlForRoute,
   createInitialFilters,
   createScrollKey,
@@ -64,6 +68,9 @@ export interface TrackerContextValue {
   toggleSidebar: () => void;
   tableDensity: TableDensity;
   setTableDensity: (density: TableDensity) => void;
+  dashboardLayout: DashboardLayoutConfig;
+  setDashboardLayout: (layout: DashboardLayoutConfig) => void;
+  resetDashboardLayout: () => void;
 
   // Navigation & Routing
   activeTab: ViewTab;
@@ -328,6 +335,20 @@ export const TrackerProvider: React.FC<{ children: React.ReactNode }> = ({ child
     setPreferences((prev) => ({
       ...prev,
       tableDensity,
+    }));
+  }, []);
+
+  const setDashboardLayout = useCallback((dashboardLayout: DashboardLayoutConfig) => {
+    setPreferences((prev) => ({
+      ...prev,
+      dashboardLayout,
+    }));
+  }, []);
+
+  const resetDashboardLayout = useCallback(() => {
+    setPreferences((prev) => ({
+      ...prev,
+      dashboardLayout: DEFAULT_DASHBOARD_LAYOUT,
     }));
   }, []);
 
@@ -1261,6 +1282,9 @@ export const TrackerProvider: React.FC<{ children: React.ReactNode }> = ({ child
     toggleSidebar,
     tableDensity: preferences.tableDensity,
     setTableDensity,
+    dashboardLayout: preferences.dashboardLayout,
+    setDashboardLayout,
+    resetDashboardLayout,
     activeTab,
     setActiveTab,
     selectedTopic,

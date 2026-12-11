@@ -21,15 +21,19 @@
   --sidebar-nav-radius: 8px;
   --sidebar-icon-col: calc(var(--sidebar-width-collapsed) - (var(--sidebar-nav-inset) * 2));
   --sidebar-header-height: 54px;
-  --sidebar-transition: 180ms cubic-bezier(0.22, 1, 0.36, 1);
+  --sidebar-transition: 280ms cubic-bezier(0.22, 1, 0.36, 1);
 
   width: var(--sidebar-width-expanded);
   min-width: var(--sidebar-width-expanded);
+  flex-shrink: 0;
+  margin: var(--rail-inset) 0 var(--rail-inset) var(--rail-inset);
+  height: calc(100vh - (var(--rail-inset) * 2));
   background-color: var(--rail-bg);
-  border-right: 1px solid var(--rail-border);
+  border: none;
+  border-radius: var(--rail-radius);
+  box-shadow: var(--rail-shadow);
   display: flex;
   flex-direction: column;
-  height: 100%;
   user-select: none;
   z-index: 25;
   position: relative;
