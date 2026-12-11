@@ -38,7 +38,6 @@
 
   /* Dark Mode Palette (Neutral Obsidian / Graphite) */
   --bg-app: #0a0a0b;
-  --bg-sidebar: #09090b;
   --rail-bg: #181818;
   --rail-border: #262626;
   --rail-hover-bg: #222222;
@@ -58,6 +57,7 @@
   --bg-elevated: #18181b;
   --bg-subtle: #161618;
   --bg-input: #0d0d0f;
+  --dropdown-item-hover-bg: var(--bg-card-hover);
 
   --border-subtle: #242428;
   --border-default: #2e2e33;
@@ -69,7 +69,6 @@
   --text-contest-primary: #f5f5f5;
   --text-contest-secondary: #a3a3a3;
   --text-contest-muted: #a3a3a3;
-  --nav-active-bg: rgba(255, 255, 255, 0.065);
   --cta-contrast-bg: #f4f4f5;
   --cta-contrast-bg-hover: #e4e4e7;
   --cta-contrast-text: #0a0a0b;
@@ -85,10 +84,6 @@
   --accent-subtle: rgba(225, 29, 72, 0.1);
   --accent-text: #fb7185;
   --accent-border: rgba(225, 29, 72, 0.25);
-  --accent-primary: var(--accent);
-  --accent-primary-bg: var(--accent-subtle);
-  --accent-gradient-from: #e11d48;
-  --accent-gradient-to: #be123c;
 
   /* Semantic Status Colors */
   --status-not-started: #a1a1aa;
@@ -141,7 +136,6 @@
 [data-theme="light"] {
   color-scheme: light;
   --bg-app: #f7f7f7;
-  --bg-sidebar: #f4f4f5;
   --rail-bg: #181818;
   --rail-border: #303030;
   --rail-hover-bg: #222222;
@@ -158,6 +152,7 @@
   --bg-elevated: #ffffff;
   --bg-subtle: #f4f4f5;
   --bg-input: #ffffff;
+  --dropdown-item-hover-bg: var(--bg-subtle);
 
   --border-subtle: #e5e5e5;
   --border-default: #d4d4d8;
@@ -169,7 +164,6 @@
   --text-contest-primary: var(--text-primary);
   --text-contest-secondary: var(--text-secondary);
   --text-contest-muted: var(--text-muted);
-  --nav-active-bg: rgba(0, 0, 0, 0.055);
   --cta-contrast-bg: #171717;
   --cta-contrast-bg-hover: #262626;
   --cta-contrast-text: #ffffff;
@@ -184,10 +178,6 @@
   --accent-subtle: rgba(220, 38, 38, 0.07);
   --accent-text: #b91c1c;
   --accent-border: rgba(220, 38, 38, 0.22);
-  --accent-primary: var(--accent);
-  --accent-primary-bg: var(--accent-subtle);
-  --accent-gradient-from: #dc2626;
-  --accent-gradient-to: #b91c1c;
 
   --status-not-started: #525252;
   --status-not-started-bg: rgba(82, 82, 82, 0.06);

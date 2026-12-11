@@ -39,12 +39,6 @@
   color: var(--text-primary);
 }
 
-.dash-page-subtitle {
-  font-size: 13.5px;
-  color: var(--text-muted);
-  line-height: 1.4;
-}
-
 .dash-header-actions {
   display: flex;
   align-items: center;
@@ -432,14 +426,6 @@
   .dash-grip-btn {
     transition: none;
   }
-}
-
-.dash-contest-heading-group {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-  min-width: 0;
 }
 
 /* Focal Contest Panel: borderless surface (#FFFFFF light, #181818 dark), 12px radius */
