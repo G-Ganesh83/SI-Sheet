@@ -1,0 +1,229 @@
+/* ==========================================================================
+   APPLICATION SHELL & MOBILE NAVIGATION (ISOLATED CSS MODULE)
+   ========================================================================== */
+
+.appContainer {
+  display: flex;
+  height: 100vh;
+  width: 100vw;
+  overflow: hidden;
+  background-color: var(--bg-app);
+}
+
+.mainContent {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  position: relative;
+}
+
+.syncStatusBanner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 7px 16px;
+  background-color: var(--status-in-progress-bg);
+  border-bottom: 1px solid var(--status-in-progress-border);
+  color: var(--text-primary);
+  font-size: 12px;
+  flex-shrink: 0;
+}
+
+.syncStatusLeft {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.syncStatusIcon {
+  color: var(--status-in-progress);
+  flex-shrink: 0;
+}
+
+/* Mobile Top Header */
+.mobileHeader {
+  display: none;
+  height: 52px;
+  padding: 0 16px;
+  background-color: var(--rail-bg);
+  border-bottom: 1px solid var(--rail-border);
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+}
+
+.mobileHeader :global(.brand) {
+  color: var(--rail-text-active);
+}
+
+.mobileHeader :global(.brand-icon) {
+  background: var(--bg-card);
+  border-color: var(--border-default);
+}
+
+.mobileHeader :global(.theme-toggle-btn),
+.mobileHeader :global(.btn-icon) {
+  color: var(--rail-text);
+  border-color: transparent;
+  background: transparent;
+}
+
+.mobileHeader :global(.theme-toggle-btn:hover),
+.mobileHeader :global(.btn-icon:hover) {
+  background-color: var(--rail-hover-bg);
+  color: var(--rail-text-active);
+}
+
+.mobileHeaderActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.mobileUserArea {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.mobileAvatar {
+  width: 26px;
+  height: 26px;
+  border-radius: var(--radius-full);
+  background: var(--rail-brand-bg);
+  border: 1px solid var(--rail-brand-border);
+  color: var(--rail-text-active);
+  font-size: 11px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.mobileAvatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.mobileLogoutBtn,
+.mobileSigninBtn {
+  width: 28px;
+  height: 28px;
+}
+
+/* Mobile Bottom Bar */
+.mobileBottomNav {
+  display: none;
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 58px;
+  background-color: var(--bg-card);
+  border-top: 1px solid var(--border-subtle);
+  z-index: 40;
+  justify-content: flex-start;
+  align-items: center;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  padding: 0 8px;
+  padding-bottom: env(safe-area-inset-bottom, 0);
+  gap: 2px;
+}
+
+.mobileBottomNav::-webkit-scrollbar {
+  display: none;
+}
+
+.mobileNavItem {
+  flex: 1 0 64px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  background: transparent;
+  border: none;
+  color: var(--text-muted);
+  font-size: 10px;
+  font-weight: 500;
+  cursor: pointer;
+  padding: 6px 4px;
+  height: 100%;
+  min-width: 60px;
+}
+
+.mobileNavItem.active {
+  color: var(--text-primary);
+}
+
+.mobileNavIconWrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mobileNavBadgeDot {
+  position: absolute;
+  top: -1px;
+  right: -3px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: var(--accent);
+}
+
+.mobileNavLabel {
+  white-space: nowrap;
+}
+
+:global(.is-theme-transitioning) .appContainer,
+:global(.is-theme-transitioning) .mainContent,
+:global(.is-theme-transitioning) .mobileHeader,
+:global(.is-theme-transitioning) .mobileBottomNav {
+  transition:
+    background-color var(--transition-theme),
+    border-color var(--transition-theme),
+    color var(--transition-theme),
+    box-shadow var(--transition-theme),
+    fill var(--transition-theme),
+    stroke var(--transition-theme) !important;
+}
+
+@media (max-width: 768px) {
+  .mobileHeader {
+    display: flex;
+    padding-top: env(safe-area-inset-top, 0px);
+    height: calc(48px + env(safe-area-inset-top, 0px));
+  }
+
+  .mobileBottomNav {
+    display: flex;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    height: calc(54px + env(safe-area-inset-bottom, 0px));
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+
+  .mobileBottomNav::-webkit-scrollbar {
+    display: none;
+  }
+
+  .mobileNavItem {
+    min-height: 44px;
+    min-width: 50px;
+    padding: 6px 6px;
+    flex-shrink: 0;
+  }
+}

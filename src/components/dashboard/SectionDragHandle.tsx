@@ -9,12 +9,14 @@ import {
   type DashboardLayoutConfig,
   type DashboardWidgetId,
 } from "../../utils/dashboardLayout";
+import styles from "./DashboardView.module.css";
 
 interface SectionDragHandleProps {
   widgetId: DashboardWidgetId;
   layout: DashboardLayoutConfig;
   isDragging: boolean;
   isKeyboardPickedUp: boolean;
+  compactGutter?: boolean;
   onPointerDragStart: (widgetId: DashboardWidgetId, e: React.PointerEvent<HTMLButtonElement>) => void;
   onKeyboardAction: (widgetId: DashboardWidgetId, key: string) => void;
   onMenuMove: (widgetId: DashboardWidgetId, action: "up" | "down" | "swap-side" | "full-width") => void;
@@ -26,6 +28,7 @@ export const SectionDragHandle: React.FC<SectionDragHandleProps> = ({
   layout,
   isDragging,
   isKeyboardPickedUp,
+  compactGutter = false,
   onPointerDragStart,
   onKeyboardAction,
   onMenuMove,
@@ -95,9 +98,9 @@ export const SectionDragHandle: React.FC<SectionDragHandleProps> = ({
         <button
           ref={buttonRef}
           type="button"
-          className={`dash-grip-btn ${isKeyboardPickedUp ? "is-picked-up" : ""} ${
-            menuOpen ? "is-menu-open" : ""
-          }`}
+          className={`${styles.dashGripBtn} ${compactGutter ? styles.isCompactGutter : ""} ${
+            isKeyboardPickedUp ? styles.isPickedUp : ""
+          } ${menuOpen ? styles.isMenuOpen : ""}`}
           aria-label={`Drag to rearrange ${label}. Press Space or Enter to reorder with keyboard, or click for layout options.`}
           aria-pressed={isKeyboardPickedUp}
           aria-haspopup="menu"
@@ -157,7 +160,7 @@ export const SectionDragHandle: React.FC<SectionDragHandleProps> = ({
           <div
             ref={menuRef}
             id={menuId}
-            className="toolbar-popover-menu dash-handle-menu"
+            className={`toolbar-popover-menu ${styles.dashHandleMenu}`}
             role="menu"
             aria-label={`${label} layout options`}
           >
@@ -170,7 +173,7 @@ export const SectionDragHandle: React.FC<SectionDragHandleProps> = ({
                 setMenuOpen(false);
               }}
             >
-              <span className="dash-handle-menu-item">
+              <span className={styles.dashHandleMenuItem}>
                 <ArrowUp size={13} aria-hidden="true" />
                 <span>Move up</span>
               </span>
@@ -184,7 +187,7 @@ export const SectionDragHandle: React.FC<SectionDragHandleProps> = ({
                 setMenuOpen(false);
               }}
             >
-              <span className="dash-handle-menu-item">
+              <span className={styles.dashHandleMenuItem}>
                 <ArrowDown size={13} aria-hidden="true" />
                 <span>Move down</span>
               </span>
@@ -199,7 +202,7 @@ export const SectionDragHandle: React.FC<SectionDragHandleProps> = ({
                   setMenuOpen(false);
                 }}
               >
-                <span className="dash-handle-menu-item">
+                <span className={styles.dashHandleMenuItem}>
                   <ArrowLeftRight size={13} aria-hidden="true" />
                   <span>Move to opposite column</span>
                 </span>
@@ -214,12 +217,12 @@ export const SectionDragHandle: React.FC<SectionDragHandleProps> = ({
                 setMenuOpen(false);
               }}
             >
-              <span className="dash-handle-menu-item">
+              <span className={styles.dashHandleMenuItem}>
                 <Maximize2 size={13} aria-hidden="true" />
                 <span>{isFullWidth ? "Restore column width" : "Expand full width"}</span>
               </span>
             </button>
-            <div className="dash-handle-menu-sep" role="separator" />
+            <div className={styles.dashHandleMenuSep} role="separator" />
             <button
               type="button"
               role="menuitem"
@@ -230,7 +233,7 @@ export const SectionDragHandle: React.FC<SectionDragHandleProps> = ({
                 setMenuOpen(false);
               }}
             >
-              <span className="dash-handle-menu-item">
+              <span className={styles.dashHandleMenuItem}>
                 <RotateCcw size={13} aria-hidden="true" />
                 <span>Reset layout</span>
               </span>

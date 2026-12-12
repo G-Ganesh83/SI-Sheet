@@ -3,6 +3,7 @@ import { useTracker } from "../../context/useTracker";
 import { useAuth } from "../../context/useAuth";
 import { ProblemRow } from "../problems/ProblemRow";
 import { ProblemTableColgroup, ProblemTableHead } from "../problems/ProblemTableStructure";
+import tableStyles from "../problems/ProblemTable.module.css";
 import { RotateCcw, LogIn } from "lucide-react";
 
 export const RevisionView: React.FC = () => {
@@ -64,8 +65,12 @@ export const RevisionView: React.FC = () => {
           </button>
         </div>
       ) : revisionProblems.length > 0 ? (
-        <div className="problem-table-container">
-          <table className={`problem-table ${tableDensity === "compact" ? "density-compact" : ""}`}>
+        <div className={tableStyles.problemTableContainer}>
+          <table
+            className={`${tableStyles.problemTable} ${
+              tableDensity === "compact" ? tableStyles.densityCompact : ""
+            }`}
+          >
             <ProblemTableColgroup />
             <ProblemTableHead />
             <tbody>

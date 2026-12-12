@@ -1,56 +1,6 @@
 /* ==========================================================================
-   APP SHELL, LAYOUT & VIEW CONTAINERS
+   APP SHELL SHARED ELEMENTS & VIEW CONTAINERS
    ========================================================================== */
-
-/* ==========================================================================
-   APP SHELL & LAYOUT
-   ========================================================================== */
-.app-container {
-  display: flex;
-  height: 100vh;
-  width: 100vw;
-  overflow: hidden;
-  background-color: var(--bg-app);
-}
-
-.sidebar {
-  --sidebar-width-expanded: 224px;
-  --sidebar-width-collapsed: 64px;
-  --sidebar-nav-height: 42px;
-  --sidebar-nav-inset: 8px;
-  --sidebar-nav-radius: 8px;
-  --sidebar-icon-col: calc(var(--sidebar-width-collapsed) - (var(--sidebar-nav-inset) * 2));
-  --sidebar-header-height: 54px;
-  --sidebar-transition: 280ms cubic-bezier(0.22, 1, 0.36, 1);
-
-  width: var(--sidebar-width-expanded);
-  min-width: var(--sidebar-width-expanded);
-  flex-shrink: 0;
-  margin: var(--rail-inset) 0 var(--rail-inset) var(--rail-inset);
-  height: calc(100vh - (var(--rail-inset) * 2));
-  background-color: var(--rail-bg);
-  border: none;
-  border-radius: var(--rail-radius);
-  box-shadow: var(--rail-shadow);
-  display: flex;
-  flex-direction: column;
-  user-select: none;
-  z-index: 25;
-  position: relative;
-  overflow: hidden;
-  transition: width var(--sidebar-transition), min-width var(--sidebar-transition);
-}
-
-.sidebar.collapsed {
-  width: var(--sidebar-width-collapsed);
-  min-width: var(--sidebar-width-collapsed);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .sidebar {
-    transition: none;
-  }
-}
 
 .brand {
   display: flex;
@@ -108,31 +58,6 @@
   outline-offset: 1px;
 }
 
-.sync-status-banner {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 7px 16px;
-  background-color: var(--status-in-progress-bg);
-  border-bottom: 1px solid var(--status-in-progress-border);
-  color: var(--text-primary);
-  font-size: 12px;
-  flex-shrink: 0;
-}
-
-.sync-status-left {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-}
-
-.sync-status-icon {
-  color: var(--status-in-progress);
-  flex-shrink: 0;
-}
-
 .creator-credit {
   font-size: 11px;
   color: var(--text-faint);
@@ -158,15 +83,6 @@
 .creator-link:hover {
   color: var(--text-primary);
   text-decoration: underline;
-}
-
-.main-content {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  position: relative;
 }
 
 /* ==========================================================================

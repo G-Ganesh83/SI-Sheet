@@ -2,14 +2,14 @@
    UNIFIED SELECTOR WORKSPACE — TOPICS & LAB SESSIONS
    ========================================================================== */
 
-.selector-section {
+.selectorSection {
   display: flex;
   flex-direction: column;
   gap: 10px;
   margin-bottom: 18px;
 }
 
-.topics-selector-toolbar {
+.topicsSelectorToolbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -17,21 +17,21 @@
   flex-wrap: wrap;
 }
 
-.topics-toolbar-right {
+.topicsToolbarRight {
   display: inline-flex;
   align-items: center;
   gap: 10px;
   margin-left: auto;
 }
 
-.topics-search-meta {
+.topicsSearchMeta {
   font-family: var(--font-sans);
   font-variant-numeric: tabular-nums;
   font-size: 12px;
   color: var(--text-secondary);
 }
 
-.topics-expand-toggle {
+.topicsExpandToggle {
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -49,18 +49,18 @@
   transition: color 120ms ease;
 }
 
-.topics-expand-toggle:hover {
+.topicsExpandToggle:hover {
   background: transparent;
   color: var(--text-primary);
 }
 
-.topics-expand-toggle:focus-visible {
+.topicsExpandToggle:focus-visible {
   outline: 2px solid var(--border-emphasis);
   outline-offset: 1px;
 }
 
 /* Shared Equal-Height Flat Selection Grid (Topics & Lab Sessions) */
-.progress-selector-grid {
+.progressSelectorGrid {
   --selector-selected-bg: #292929;
   --selector-track-bg: #262626;
   --selector-track-selected-bg: #484848;
@@ -73,13 +73,13 @@
   border-top: 1px solid var(--border-subtle);
 }
 
-[data-theme="light"] .progress-selector-grid {
+:global([data-theme="light"]) .progressSelectorGrid {
   --selector-selected-bg: #e4e4e7;
   --selector-track-bg: #dedee1;
   --selector-track-selected-bg: #c4c4ca;
 }
 
-.progress-selector-slot {
+.progressSelectorSlot {
   display: flex;
   width: 100%;
   height: 100%;
@@ -89,7 +89,7 @@
   box-sizing: border-box;
 }
 
-.progress-selector-card {
+.progressSelectorCard {
   position: relative;
   display: flex;
   flex-direction: column;
@@ -111,29 +111,29 @@
   transition: background-color 120ms ease, color 120ms ease;
 }
 
-.progress-selector-card:hover {
+.progressSelectorCard:hover {
   background-color: var(--bg-subtle);
 }
 
-.progress-selector-card:focus-visible {
+.progressSelectorCard:focus-visible {
   outline: 2px solid var(--border-emphasis);
   outline-offset: -2px;
   border-radius: 8px;
 }
 
-.progress-selector-card.is-selected {
+.progressSelectorCard.isSelected {
   background-color: var(--selector-selected-bg);
   border-radius: 8px;
   box-shadow: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .progress-selector-card {
+  .progressSelectorCard {
     transition: none;
   }
 }
 
-.progress-selector-row {
+.progressSelectorRow {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
@@ -142,7 +142,7 @@
   min-width: 0;
 }
 
-.progress-selector-name {
+.progressSelectorName {
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
@@ -156,11 +156,11 @@
   overflow-wrap: anywhere;
 }
 
-.progress-selector-card.is-selected .progress-selector-name {
+.progressSelectorCard.isSelected .progressSelectorName {
   font-weight: 600;
 }
 
-.progress-selector-count {
+.progressSelectorCount {
   font-family: var(--font-sans);
   font-variant-numeric: tabular-nums;
   font-size: 11.5px;
@@ -171,11 +171,11 @@
   flex-shrink: 0;
 }
 
-.progress-selector-count.is-complete {
+.progressSelectorCount.isComplete {
   color: var(--status-completed);
 }
 
-.progress-selector-bar {
+.progressSelectorBar {
   width: 100%;
   height: 5px;
   border-radius: var(--radius-full);
@@ -186,18 +186,18 @@
   transition: background-color 120ms ease;
 }
 
-.progress-selector-card.is-selected .progress-selector-bar {
+.progressSelectorCard.isSelected .progressSelectorBar {
   background-color: var(--selector-track-selected-bg);
 }
 
-.progress-selector-bar-fill {
+.progressSelectorBarFill {
   height: 100%;
   border-radius: var(--radius-full);
   background-color: var(--status-completed);
   transition: width var(--transition-normal);
 }
 
-.topics-empty-search {
+.topicsEmptySearch {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -211,13 +211,13 @@
 }
 
 /* Open Selected Summary Heading (Shared by Topics & Lab Sessions) */
-.selector-detail-section {
+.selectorDetailSection {
   display: flex;
   flex-direction: column;
   gap: 10px;
 }
 
-.selector-detail-header {
+.selectorDetailHeader {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
@@ -226,14 +226,14 @@
   padding: 2px 0 6px 0;
 }
 
-.selector-detail-heading-group {
+.selectorDetailHeadingGroup {
   display: flex;
   align-items: baseline;
   flex-wrap: wrap;
   gap: 8px;
 }
 
-.selector-detail-title {
+.selectorDetailTitle {
   font-family: var(--font-sans);
   font-size: 16px;
   font-weight: 600;
@@ -242,14 +242,14 @@
   margin: 0;
 }
 
-.selector-detail-count {
+.selectorDetailCount {
   font-family: var(--font-sans);
   font-variant-numeric: tabular-nums;
   font-size: 12.5px;
   color: var(--text-secondary);
 }
 
-.selector-detail-stats {
+.selectorDetailStats {
   display: inline-flex;
   align-items: center;
   flex-wrap: wrap;
@@ -260,38 +260,48 @@
   color: var(--text-secondary);
 }
 
-.selector-stat-completed {
+.selectorStatCompleted {
   color: var(--status-completed);
   font-weight: 500;
 }
 
-.selector-stat-inprogress {
+.selectorStatInprogress {
   color: var(--status-in-progress);
   font-weight: 500;
 }
 
-.selector-stat-sep {
+.selectorStatSep {
   opacity: 0.45;
 }
 
+:global(.is-theme-transitioning) .topicsExpandToggle,
+:global(.is-theme-transitioning) .progressSelectorCard {
+  transition:
+    background-color var(--transition-theme),
+    border-color var(--transition-theme),
+    color var(--transition-theme),
+    box-shadow var(--transition-theme),
+    fill var(--transition-theme),
+    stroke var(--transition-theme) !important;
+}
+
 @media (max-width: 640px) {
-  .topics-toolbar-right {
+  .topicsToolbarRight {
     width: 100%;
     justify-content: space-between;
   }
 
-  .progress-selector-grid {
+  .progressSelectorGrid {
     grid-template-columns: 1fr;
     grid-auto-rows: 66px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-
-  .progress-selector-card,
-  .progress-selector-card::before,
-  .progress-selector-bar-fill,
-  .topics-expand-toggle {
+  .progressSelectorCard,
+  .progressSelectorCard::before,
+  .progressSelectorBarFill,
+  .topicsExpandToggle {
     transition: none !important;
   }
 }

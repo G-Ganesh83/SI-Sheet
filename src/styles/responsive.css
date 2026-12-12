@@ -3,36 +3,6 @@
    ========================================================================== */
 
 @media (max-width: 768px) {
-  .sidebar {
-    display: none;
-  }
-
-  .mobile-header {
-    display: flex;
-    padding-top: env(safe-area-inset-top, 0px);
-    height: calc(48px + env(safe-area-inset-top, 0px));
-  }
-
-  .mobile-bottom-nav {
-    display: flex;
-    padding-bottom: env(safe-area-inset-bottom, 0px);
-    height: calc(54px + env(safe-area-inset-bottom, 0px));
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-    scrollbar-width: none;
-  }
-
-  .mobile-bottom-nav::-webkit-scrollbar {
-    display: none;
-  }
-
-  .mobile-nav-item {
-    min-height: 44px;
-    min-width: 50px;
-    padding: 6px 6px;
-    flex-shrink: 0;
-  }
-
   .view-container {
     padding: 12px;
     padding-bottom: 70px;
@@ -50,83 +20,6 @@
 
   .drawer-body {
     padding-bottom: max(24px, env(safe-area-inset-bottom, 24px));
-  }
-
-  .problem-table-container {
-    background: transparent;
-    border: none;
-  }
-
-  .problem-table thead,
-  .problem-table colgroup {
-    display: none;
-  }
-
-  .problem-table, .problem-table tbody {
-    display: block;
-    width: 100%;
-  }
-
-  .problem-row {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 7px;
-    background-color: var(--bg-card);
-    border: 1px solid var(--border-subtle);
-    border-radius: var(--radius-md);
-    margin-bottom: 8px;
-    padding: 10px 12px;
-    height: auto;
-  }
-
-  .problem-table td {
-    display: flex;
-    align-items: center;
-    width: 100% !important;
-    min-width: unset !important;
-    padding: 0 !important;
-    border: none !important;
-    height: auto !important;
-  }
-
-  .cell-status {
-    order: 1;
-  }
-
-  .cell-title {
-    order: 2;
-  }
-
-  .cell-topics {
-    order: 3;
-    padding-top: 2px !important;
-  }
-
-  .cell-labs {
-    order: 4;
-    padding-bottom: 6px !important;
-    border-bottom: 1px solid var(--border-subtle) !important;
-  }
-
-  .problem-table .cell-revision {
-    order: 5;
-    width: auto !important;
-    padding-top: 2px !important;
-  }
-
-  .problem-table .cell-notes {
-    order: 6;
-    width: auto !important;
-    padding-top: 2px !important;
-  }
-
-  .problem-table .cell-open {
-    order: 7;
-    width: auto !important;
-    margin-left: auto !important;
-    padding-top: 2px !important;
-    justify-content: flex-end;
   }
 
   .compact-item {

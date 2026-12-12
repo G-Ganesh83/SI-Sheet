@@ -1,0 +1,767 @@
+/* ==========================================================================
+   SI SHEET — DEVELOPER WORKSPACE DASHBOARD (ISOLATED CSS MODULE)
+   ========================================================================== */
+
+.dashboardContentShell {
+  width: 100%;
+  max-width: 1320px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  container-type: inline-size;
+}
+
+/* Dashboard Header */
+.dashHeader {
+  margin: 0;
+}
+
+.dashHeaderRow {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px 16px;
+}
+
+.dashHeadingStack {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.dashPageTitle {
+  font-size: 27px;
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  line-height: 1.15;
+  color: var(--text-primary);
+}
+
+.dashHeaderActions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.dashSigninBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  background-color: var(--cta-contrast-bg);
+  color: var(--cta-contrast-text);
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color var(--transition-fast), opacity var(--transition-fast);
+}
+
+.dashSigninBtn:hover {
+  background-color: var(--cta-contrast-bg-hover);
+}
+
+.dashSigninBtn:active {
+  transform: translateY(1px);
+}
+
+.dashSigninBtn:focus-visible {
+  outline: 2px solid var(--border-emphasis);
+  outline-offset: 2px;
+}
+
+.dashBrowseLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 32px;
+  padding: 0 6px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: color 120ms ease;
+}
+
+.dashBrowseLink:hover {
+  background: transparent;
+  color: var(--text-primary);
+}
+
+.dashBrowseLink:focus-visible {
+  outline: 2px solid var(--border-emphasis);
+  outline-offset: 1px;
+}
+
+/* Level 1: Open Overview Metrics Strip */
+.dashMetricsBand {
+  border-top: 1px solid var(--border-subtle);
+  border-bottom: 1px solid var(--border-subtle);
+  padding: 14px 0;
+}
+
+.dashMetricsStrip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.dashMetricCell {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 2px 22px;
+  min-width: 0;
+  border-right: 1px solid var(--border-subtle);
+}
+
+.dashMetricCell:first-child {
+  padding-left: 0;
+}
+
+.dashMetricCell:last-child {
+  border-right: none;
+  padding-right: 0;
+}
+
+.dashMetricLabel {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-muted);
+  line-height: 1.3;
+}
+
+.dashMetricValueRow {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.dashMetricValue {
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  font-size: 29px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+  color: var(--text-primary);
+}
+
+.dashMetricDenom {
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.dashMetricAside {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.dashMetricLiveBtn {
+  display: inline-flex;
+  align-items: baseline;
+  padding: 2px 6px;
+  margin: -2px 0;
+  border: none;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.25;
+  color: var(--status-completed);
+  cursor: pointer;
+  transition: background-color var(--transition-fast), color var(--transition-fast);
+}
+
+.dashMetricLiveBtn:hover {
+  background-color: var(--status-completed-bg);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 2px;
+}
+
+.dashMetricLiveBtn:focus-visible {
+  outline: 2px solid var(--border-emphasis);
+  outline-offset: 1px;
+}
+
+.dashMetricProgressTrack {
+  width: 100%;
+  max-width: 168px;
+  height: 5px;
+  margin-top: 5px;
+  border-radius: var(--radius-full);
+  background-color: var(--border-subtle);
+  overflow: hidden;
+  align-self: flex-start;
+}
+
+.dashMetricProgressFill {
+  height: 100%;
+  border-radius: var(--radius-full);
+  background-color: var(--status-completed);
+  transition: width var(--transition-normal);
+}
+
+/* Flat 4-Section Sortable CSS Grid Canvas */
+.dashLayoutCanvas {
+  --dash-contest-pad: 20px;
+  --dash-section-header-pb: 9px;
+  display: grid;
+  grid-template-columns: minmax(0, 1.63fr) minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+  min-width: 0;
+}
+
+.dashLayoutCanvas.isContestsLeft {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.63fr);
+}
+
+.dashLayoutCanvas.isResizingActive {
+  user-select: none;
+}
+
+.dashSectionShell {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  position: relative;
+}
+
+.dashSectionShell.isTopAlignedRow {
+  padding-top: var(--dash-contest-pad);
+}
+
+.dashSectionShell.isDragPlaceholder {
+  border-radius: 12px;
+  background-color: var(--bg-subtle);
+  outline: 1px solid var(--border-default);
+}
+
+.dashSectionShell.isDragPlaceholder > * {
+  opacity: 0.22;
+  pointer-events: none;
+}
+
+.dashSectionShell.isKeyboardPicked {
+  outline: 1.5px solid var(--border-emphasis);
+  outline-offset: 4px;
+  border-radius: 10px;
+}
+
+.dashSectionShell.isResizing {
+  z-index: 5;
+}
+
+/* 6-dot Drag Handle (space reserved so header text never shifts) */
+.dashGripBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 24px;
+  margin-left: -4px;
+  padding: 0;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text-faint);
+  cursor: grab;
+  flex-shrink: 0;
+  opacity: 0;
+  transition: opacity 140ms ease, color 120ms ease;
+}
+
+.dashGripBtn.isCompactGutter {
+  margin-left: -14px;
+  width: 14px;
+}
+
+.dashSectionShell:hover .dashGripBtn,
+.dashGripBtn:focus-visible,
+.dashGripBtn.isPickedUp,
+.dashGripBtn.isMenuOpen {
+  opacity: 1;
+}
+
+.dashGripBtn:hover {
+  color: var(--text-secondary);
+}
+
+.dashGripBtn:active {
+  cursor: grabbing;
+}
+
+.dashGripBtn:focus-visible {
+  outline: 2px solid var(--border-emphasis);
+  outline-offset: 1px;
+}
+
+@media (hover: none) {
+  .dashGripBtn {
+    opacity: 0.6;
+    width: 28px;
+    height: 28px;
+    touch-action: none;
+  }
+
+  .dashResizeHandle {
+    display: none;
+  }
+}
+
+/* Subtle Edge Resize Handle */
+.dashResizeHandle {
+  position: absolute;
+  top: 12px;
+  bottom: 12px;
+  width: 10px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: ew-resize;
+  z-index: 4;
+  opacity: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: opacity 140ms ease;
+}
+
+.dashResizeHandle.isRight {
+  right: -11px;
+}
+
+.dashResizeHandle.isLeft {
+  left: -11px;
+}
+
+.dashResizeHandle::after {
+  content: "";
+  width: 3px;
+  height: 32px;
+  border-radius: var(--radius-full);
+  background-color: var(--border-default);
+  transition: background-color 120ms ease, height 120ms ease;
+}
+
+.dashSectionShell:hover .dashResizeHandle,
+.dashResizeHandle:focus-visible,
+.dashResizeHandle.isActive {
+  opacity: 1;
+}
+
+.dashResizeHandle:hover::after,
+.dashResizeHandle.isActive::after {
+  background-color: var(--border-emphasis);
+  height: 44px;
+}
+
+.dashResizeHandle:focus-visible {
+  outline: none;
+}
+
+.dashResizeHandle:focus-visible::after {
+  background-color: var(--text-primary);
+  box-shadow: 0 0 0 2px var(--bg-app), 0 0 0 4px var(--border-emphasis);
+}
+
+/* Floating Drag Overlay */
+.dashDragOverlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 300;
+  pointer-events: none;
+  background-color: var(--bg-card);
+  border-radius: 12px;
+  box-shadow: var(--shadow-lg);
+  opacity: 0.96;
+  overflow: hidden;
+  will-change: transform;
+}
+
+.dashHandleMenu {
+  min-width: 188px;
+}
+
+.dashHandleMenuItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.dashHandleMenuSep {
+  height: 1px;
+  background-color: var(--border-subtle);
+  margin: 3px 4px;
+}
+
+.dashHandleMenu :global(.toolbar-popover-option:disabled) {
+  opacity: 0.45;
+  cursor: default;
+  pointer-events: none;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dashBrowseLink,
+  .dashGripBtn {
+    transition: none;
+  }
+}
+
+.dashListSkeletons {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* Open Workspace Sections: Practice & Revision */
+.dashOpenSection {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.dashOpenSection:has(.dashCompactEmpty) {
+  flex: 0 0 auto;
+}
+
+.dashOpenHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 29px;
+  padding-bottom: var(--dash-section-header-pb, 9px);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.dashOpenTitleGroup {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.dashOpenTitle {
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.35;
+  color: var(--text-primary);
+  margin: 0;
+}
+
+.dashHairlineList {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.dashProblemRow {
+  flex: 1 1 auto;
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 4px;
+  border-bottom: 1px solid var(--border-subtle);
+  cursor: pointer;
+  position: relative;
+  min-width: 0;
+  transition: background-color var(--transition-fast);
+}
+
+.dashProblemRow:hover {
+  background-color: var(--bg-subtle);
+}
+
+.dashProblemRow:focus-visible {
+  outline: 2px solid var(--border-emphasis);
+  outline-offset: 1px;
+  border-radius: var(--radius-xs);
+}
+
+.dashProblemRow:global(.dropdown-open) {
+  z-index: 40;
+}
+
+.dashProblemLeft {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  flex: 1;
+}
+
+.dashAnonBullet {
+  color: var(--text-faint);
+  flex-shrink: 0;
+}
+
+.dashProblemTitle {
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+  flex: 1;
+}
+
+.dashProblemRight {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.dashProblemTopic {
+  font-size: 12px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 128px;
+}
+
+.dashRowExt {
+  width: 24px;
+  height: 24px;
+}
+
+.dashCompactEmpty {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px 2px 4px 2px;
+  font-size: 12.5px;
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+
+/* Level 3: Open Structured Topics Band */
+.dashTopicsBand {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border-subtle);
+  container-type: inline-size;
+}
+
+.dashTopicsHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.dashTopicsTitle {
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  color: var(--text-primary);
+  margin: 0;
+}
+
+.dashTopicGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 44px;
+}
+
+.dashTopicRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 9px 4px;
+  border: none;
+  border-bottom: 1px solid var(--border-subtle);
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
+  min-width: 0;
+  transition: background-color var(--transition-fast);
+}
+
+.dashTopicRow:hover {
+  background-color: var(--bg-subtle);
+}
+
+.dashTopicRow:focus-visible {
+  outline: 2px solid var(--border-emphasis);
+  outline-offset: 1px;
+  border-radius: var(--radius-xs);
+}
+
+.dashTopicRow:nth-last-child(1),
+.dashTopicRow:nth-last-child(2) {
+  border-bottom: none;
+}
+
+.dashTopicName {
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--text-primary);
+  line-height: 1.35;
+  min-width: 0;
+}
+
+.dashTopicMeta {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.dashTopicCount {
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.dashTopicBar {
+  width: 108px;
+  height: 5px;
+  border-radius: var(--radius-full);
+  background-color: var(--border-subtle);
+  overflow: hidden;
+  display: inline-block;
+}
+
+@container (max-width: 520px) {
+  .dashTopicBar {
+    width: 72px;
+  }
+}
+
+.dashTopicBarFill {
+  display: block;
+  height: 100%;
+  background-color: var(--status-completed);
+  border-radius: var(--radius-full);
+  transition: width var(--transition-normal);
+}
+
+.dashTopicChevron {
+  color: var(--text-faint);
+}
+
+:global(.is-theme-transitioning) .dashMetricsBand,
+:global(.is-theme-transitioning) .dashMetricCell,
+:global(.is-theme-transitioning) .dashMetricLiveBtn,
+:global(.is-theme-transitioning) .dashMetricProgressTrack,
+:global(.is-theme-transitioning) .dashOpenHeader,
+:global(.is-theme-transitioning) .dashOpenTitle,
+:global(.is-theme-transitioning) .dashTopicsBand,
+:global(.is-theme-transitioning) .dashSigninBtn,
+:global(.is-theme-transitioning) .dashProblemRow,
+:global(.is-theme-transitioning) .dashTopicRow {
+  transition:
+    background-color var(--transition-theme),
+    border-color var(--transition-theme),
+    color var(--transition-theme),
+    box-shadow var(--transition-theme),
+    fill var(--transition-theme),
+    stroke var(--transition-theme) !important;
+}
+
+@container (max-width: 860px) {
+  .dashLayoutCanvas,
+  .dashLayoutCanvas.isContestsLeft {
+    grid-template-columns: 1fr !important;
+    align-items: start;
+    gap: 24px;
+  }
+
+  .dashSectionShell {
+    grid-column: 1 / -1 !important;
+    grid-row: auto !important;
+    padding-top: 0 !important;
+    width: 100% !important;
+  }
+
+  .dashResizeHandle {
+    display: none;
+  }
+
+  .dashOpenSection,
+  .dashHairlineList,
+  .dashProblemRow {
+    flex: initial;
+  }
+}
+
+@container (max-width: 700px) {
+  .dashMetricsStrip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px 0;
+  }
+
+  .dashMetricCell:nth-child(odd) {
+    padding-left: 0;
+  }
+
+  .dashMetricCell:nth-child(even) {
+    border-right: none;
+    padding-right: 0;
+  }
+
+  .dashTopicGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .dashTopicRow:nth-last-child(2) {
+    border-bottom: 1px solid var(--border-subtle);
+  }
+}
+
+@container (max-width: 480px) {
+  .dashPageTitle {
+    font-size: 24px;
+  }
+
+  .dashMetricValue {
+    font-size: 24px;
+  }
+
+  .dashMetricCell {
+    padding: 2px 12px;
+  }
+
+  .dashProblemTopic {
+    max-width: 90px;
+  }
+}

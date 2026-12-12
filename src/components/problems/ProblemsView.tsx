@@ -5,6 +5,7 @@ import { ProblemRow } from "./ProblemRow";
 import { ProblemTableColgroup, ProblemTableHead } from "./ProblemTableStructure";
 import type { Problem } from "../../types/tracker";
 import { SearchX } from "lucide-react";
+import tableStyles from "./ProblemTable.module.css";
 
 export const ProblemsView: React.FC = () => {
   const {
@@ -165,7 +166,7 @@ export const ProblemsView: React.FC = () => {
 
       {/* Problem Table / List */}
       {isLoadingCatalog && problems.length === 0 ? (
-        <div className="problem-table-container" aria-busy="true" aria-label="Loading problems">
+        <div className={tableStyles.problemTableContainer} aria-busy="true" aria-label="Loading problems">
           <div className="skeleton-table">
             {Array.from({ length: 8 }).map((_, idx) => (
               <div key={idx} className="skeleton-row" />
@@ -173,8 +174,12 @@ export const ProblemsView: React.FC = () => {
           </div>
         </div>
       ) : filteredProblems.length > 0 ? (
-        <div className="problem-table-container">
-          <table className={`problem-table ${tableDensity === "compact" ? "density-compact" : ""}`}>
+        <div className={tableStyles.problemTableContainer}>
+          <table
+            className={`${tableStyles.problemTable} ${
+              tableDensity === "compact" ? tableStyles.densityCompact : ""
+            }`}
+          >
             <ProblemTableColgroup />
             <ProblemTableHead />
             <tbody>

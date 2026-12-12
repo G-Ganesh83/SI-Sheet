@@ -1,0 +1,468 @@
+/* ==========================================================================
+   CONTEST PREVIEW PANEL (ISOLATED CSS MODULE)
+   Borderless focal card (#FFFFFF light / #181818 dark), 12px radius
+   ========================================================================== */
+
+.dashContestCard {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  box-sizing: border-box;
+  min-height: 420px;
+  border: none;
+  background-color: var(--bg-contest-panel);
+  border-radius: 12px;
+  padding: var(--dash-contest-pad, 20px);
+  box-shadow: none;
+  gap: 0;
+  container-type: inline-size;
+  container-name: contest-panel;
+}
+
+.dashContestHeader {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border-contest-divider);
+}
+
+.dashContestHeaderRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+}
+
+.dashContestTitleGroup {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.dashContestTitle {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.35;
+  color: var(--text-contest-primary);
+  white-space: nowrap;
+}
+
+.dashContestCalendarBtn {
+  flex-shrink: 0;
+  color: var(--text-contest-secondary);
+}
+
+.dashContestCalendarBtn:hover {
+  color: var(--text-contest-primary);
+}
+
+.dashContestHeaderMetaRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--text-contest-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.dashContestHeaderRange {
+  color: var(--text-contest-muted);
+}
+
+.dashContestHeaderCounts {
+  color: var(--text-contest-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.dashContestBody {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  min-width: 0;
+}
+
+.dashContestFeatured {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--border-contest-divider);
+  min-width: 0;
+}
+
+.dashContestFeaturedLeft {
+  display: flex;
+  align-items: center;
+}
+
+.dashContestFeaturedMain {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.dashContestFeaturedLabelRow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 12px;
+}
+
+.dashContestPlatformLabel {
+  font-weight: 500;
+  color: var(--text-contest-secondary);
+}
+
+.dashContestSecondaryLabel {
+  color: var(--text-contest-muted);
+}
+
+.dashContestMetaDot {
+  color: var(--text-contest-muted);
+}
+
+.dashContestFeaturedTitleRow {
+  min-width: 0;
+}
+
+.dashAgendaTitleLine :global(.sidebar-tooltip-trigger.is-inline),
+.dashContestFeaturedTitleRow :global(.sidebar-tooltip-trigger.is-inline) {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.dashContestFeaturedTitle {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+  color: var(--text-contest-primary);
+  text-decoration: none;
+  transition: color var(--transition-fast);
+}
+
+a.dashContestFeaturedTitle:hover {
+  text-decoration: underline;
+  text-decoration-color: var(--border-strong);
+  text-underline-offset: 3px;
+}
+
+a.dashContestFeaturedTitle:focus-visible {
+  outline: 2px solid var(--border-emphasis);
+  outline-offset: 2px;
+  border-radius: var(--radius-xs);
+}
+
+.dashContestFeaturedMeta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 7px;
+  font-size: 12px;
+  color: var(--text-contest-muted);
+  margin-top: 1px;
+}
+
+.dashContestMetaDatum {
+  color: var(--text-contest-secondary);
+}
+
+.dashContestMetaDuration {
+  font-size: 12px;
+  color: var(--text-contest-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.dashContestFeaturedRight {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.dashContestCountdownBlock {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 1px;
+}
+
+.dashContestCountdownLabel {
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-contest-muted);
+  line-height: 1.2;
+}
+
+.dashContestCountdownValue {
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+  color: var(--text-contest-primary);
+  white-space: nowrap;
+  min-width: 72px;
+  text-align: right;
+}
+
+.dashContestCountdownValue.isLive {
+  color: var(--status-completed);
+}
+
+.dashContestCountdownValue.isStartingSoon {
+  color: var(--status-in-progress);
+}
+
+.dashContestFeaturedActions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.dashIconAction {
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--border-contest-divider);
+  background-color: var(--bg-contest-panel);
+  color: var(--text-contest-secondary);
+}
+
+.dashIconAction:hover {
+  border-color: var(--border-contest);
+  background-color: var(--bg-subtle);
+  color: var(--text-contest-primary);
+}
+
+/* Compact Agenda Rows inside Contest Panel */
+.dashAgendaList {
+  flex: 0 0 auto;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.dashAgendaRow {
+  flex: 0 0 auto;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 2px;
+  border-bottom: 1px solid var(--border-contest-divider);
+  min-width: 0;
+}
+
+.dashAgendaRow:last-child {
+  border-bottom: none;
+}
+
+.dashContestSingleNote {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  padding: 16px 2px;
+  font-size: 12.5px;
+  color: var(--text-contest-muted);
+}
+
+.dashContestEmptyState {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 10px;
+  padding: 32px 12px;
+}
+
+.dashContestEmptyIcon {
+  color: var(--text-contest-muted);
+  opacity: 0.8;
+}
+
+.dashContestEmptyTitle {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--text-contest-secondary);
+  max-width: 260px;
+}
+
+.dashAgendaMain {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.dashAgendaTitleLine {
+  min-width: 0;
+}
+
+.dashAgendaTitleLink {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--text-contest-primary);
+  text-decoration: none;
+  transition: color var(--transition-fast);
+}
+
+a.dashAgendaTitleLink:hover {
+  text-decoration: underline;
+  text-decoration-color: var(--border-strong);
+  text-underline-offset: 2px;
+}
+
+a.dashAgendaTitleLink:focus-visible {
+  outline: 2px solid var(--border-emphasis);
+  outline-offset: 2px;
+  border-radius: var(--radius-xs);
+}
+
+.dashAgendaSubmeta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  font-size: 12px;
+  color: var(--text-contest-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.dashAgendaDate {
+  color: var(--text-contest-secondary);
+}
+
+.dashAgendaStatus.isLive {
+  color: var(--status-completed);
+  font-weight: 600;
+}
+
+.dashAgendaStatus.isSoon {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--status-in-progress);
+  font-weight: 500;
+}
+
+.dashAgendaExt {
+  width: 26px;
+  height: 26px;
+  flex-shrink: 0;
+}
+
+.dashContestFooter {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-contest-divider);
+  font-size: 11.5px;
+}
+
+.dashContestSkeletons {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+:global(.is-theme-transitioning) .dashContestCard,
+:global(.is-theme-transitioning) .dashContestFeatured,
+:global(.is-theme-transitioning) .dashAgendaRow,
+:global(.is-theme-transitioning) .dashIconAction {
+  transition:
+    background-color var(--transition-theme),
+    border-color var(--transition-theme),
+    color var(--transition-theme),
+    box-shadow var(--transition-theme),
+    fill var(--transition-theme),
+    stroke var(--transition-theme) !important;
+}
+
+/* Medium contest panel container adaptation */
+@container contest-panel (max-width: 390px) {
+  .dashContestFeatured {
+    gap: 12px;
+  }
+
+  .dashContestCountdownValue {
+    font-size: 18px;
+    min-width: 64px;
+  }
+}
+
+/* Stack featured contest only when the contest panel itself is genuinely narrow */
+@container contest-panel (max-width: 320px) {
+  .dashContestFeatured {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .dashContestFeaturedRight {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    padding-top: 4px;
+  }
+
+  .dashContestCountdownBlock {
+    flex-direction: row;
+    align-items: baseline;
+    gap: 6px;
+  }
+
+  .dashContestCountdownValue {
+    min-width: 0;
+    text-align: left;
+  }
+}
+
+@media (max-width: 480px) {
+  .dashContestCard {
+    padding: 16px;
+    border-radius: 12px;
+    min-height: 280px;
+  }
+}

@@ -5,6 +5,7 @@ import { Sidebar } from "./Sidebar";
 import { ProblemDrawer } from "../common/ProblemDrawer";
 import { UserAvatar } from "../common/UserAvatar";
 import { SignOutConfirmModal } from "../auth/SignOutConfirmModal";
+import styles from "./AppLayout.module.css";
 import type { ViewTab } from "../../types/tracker";
 import {
   LayoutDashboard,
@@ -94,21 +95,21 @@ export const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children })
   };
 
   return (
-    <div className="app-container">
+    <div className={styles.appContainer}>
       {/* Desktop Synchronized Dual-Column Sidebar */}
       <Sidebar onRequestSignOut={() => setShowSignOutConfirm(true)} />
 
       {/* Main Content Area */}
-      <div className="main-content">
+      <div className={styles.mainContent}>
         {/* Mobile Top Header */}
-        <header className="mobile-header">
+        <header className={styles.mobileHeader}>
           <div className="brand">
             <div className="brand-icon" aria-hidden="true">
               <Terminal size={14} strokeWidth={2.2} />
             </div>
             <span>SI Sheet</span>
           </div>
-          <div className="mobile-header-actions">
+          <div className={styles.mobileHeaderActions}>
             <button
               type="button"
               className="theme-toggle-btn"
@@ -128,9 +129,9 @@ export const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children })
               {theme === "dark" ? <Sun size={15} /> : <Moon size={15} />}
             </button>
             {user ? (
-              <div className="mobile-user-area" data-tour-id="signin-cta">
+              <div className={styles.mobileUserArea} data-tour-id="signin-cta">
                 <div
-                  className="dual-avatar mobile-avatar"
+                  className={styles.mobileAvatar}
                   title={user.email || profile?.display_name || "Signed in"}
                   aria-label={user.email || profile?.display_name || "Signed in"}
                 >
@@ -142,7 +143,7 @@ export const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children })
                 </div>
                 <button
                   type="button"
-                  className="btn-icon mobile-logout-btn"
+                  className={`btn-icon ${styles.mobileLogoutBtn}`}
                   onClick={() => setShowSignOutConfirm(true)}
                   title="Sign out"
                   aria-label="Sign out"
@@ -153,7 +154,7 @@ export const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children })
             ) : (
               <button
                 type="button"
-                className="btn-icon mobile-signin-btn"
+                className={`btn-icon ${styles.mobileSigninBtn}`}
                 onClick={showAuthPrompt}
                 title="Sign in"
                 aria-label="Sign in"
@@ -167,9 +168,9 @@ export const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children })
 
         {/* Subtle status notice when offline/stale catalog or progress load error */}
         {(showCatalogNotice || progressError) && (
-          <div className="sync-status-banner" role="status" aria-live="polite">
-            <div className="sync-status-left">
-              <AlertCircle size={14} className="sync-status-icon" />
+          <div className={styles.syncStatusBanner} role="status" aria-live="polite">
+            <div className={styles.syncStatusLeft}>
+              <AlertCircle size={14} className={styles.syncStatusIcon} />
               <span>{catalogError || progressError}</span>
             </div>
             <button
@@ -188,24 +189,24 @@ export const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children })
         {children}
 
         {/* Mobile Bottom Navigation */}
-        <nav className="mobile-bottom-nav" aria-label="Mobile navigation">
+        <nav className={styles.mobileBottomNav} aria-label="Mobile navigation">
           {mobileNavItems.map((item) => (
             <button
               key={item.id}
               ref={activeTab === item.id ? activeNavItemRef : undefined}
               type="button"
-              className={`mobile-nav-item ${activeTab === item.id ? "active" : ""}`}
+              className={`${styles.mobileNavItem} ${activeTab === item.id ? styles.active : ""}`}
               onClick={() => setActiveTab(item.id)}
               aria-current={activeTab === item.id ? "page" : undefined}
               data-tour-id={item.tourId}
             >
-              <div className="mobile-nav-icon-wrapper">
+              <div className={styles.mobileNavIconWrapper}>
                 {item.icon}
                 {item.id === "revision" && revisionCount > 0 && (
-                  <span className="mobile-nav-badge-dot" />
+                  <span className={styles.mobileNavBadgeDot} />
                 )}
               </div>
-              <span className="mobile-nav-label">{item.label}</span>
+              <span className={styles.mobileNavLabel}>{item.label}</span>
             </button>
           ))}
         </nav>

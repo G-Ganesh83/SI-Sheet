@@ -15,38 +15,26 @@
 /* 3. App Shell, View Containers & Layout */
 @import "./styles/layout.css";
 
-/* 4. Navigation (Sidebar & Mobile Nav) */
-@import "./styles/navigation.css";
-
-/* 5. Common Components (Badges, Buttons, Cards, Tags, Empty States) */
+/* 4. Common Components (Badges, Buttons, Cards, Tags, Empty States) */
 @import "./styles/components.css";
 
-/* 6. Form Controls, Search, Filters & Import Workflow */
+/* 5. Form Controls, Search, Filters & Import Workflow */
 @import "./styles/forms.css";
 
-/* 7. Data Tables — Problem List */
-@import "./styles/tables.css";
-
-/* 8. Modals, Confirm Dialogs & Problem Detail Drawer */
+/* 6. Modals, Confirm Dialogs & Problem Detail Drawer */
 @import "./styles/modals.css";
 
-/* 9. Global Transitions, Micro-Interactions & Keyframe Animations */
+/* 7. Global Transitions, Micro-Interactions & Keyframe Animations */
 @import "./styles/animations.css";
 
-/* 10. Global Responsive Overrides (Tablet & Mobile Breakpoints) */
+/* 8. Global Responsive Overrides (Tablet & Mobile Breakpoints) */
 @import "./styles/responsive.css";
 
-/* 11. Authentication, User Profile, Inline Auth Prompt & Toasts */
+/* 9. Authentication, User Profile, Inline Auth Prompt & Toasts */
 @import "./styles/auth.css";
 
-/* 12. Admin Dashboard, KPI Grid, Admin Tables & Admin Responsive */
+/* 10. Admin Dashboard, KPI Grid, Admin Tables & Admin Responsive */
 @import "./styles/admin.css";
 
-/* 13. Contest Calendar & Dashboard Preview */
+/* 11. Contest Calendar & Dashboard Preview */
 @import "./styles/contests.css";
-
-/* 14. Dashboard Command Center Layout */
-@import "./styles/dashboard.css";
-
-/* 15. Algorithmic Topics Workspace */
-@import "./styles/topics.css";
