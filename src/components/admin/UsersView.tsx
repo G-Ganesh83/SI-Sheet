@@ -3,6 +3,7 @@ import { useAuth } from "../../context/useAuth";
 import { fetchAdminUsers } from "../../services/adminService";
 import type { AdminUser } from "../../types/admin";
 import { UserAvatar } from "../common/UserAvatar";
+import { Button, EmptyState, IconButton, Skeleton } from "../ui";
 import {
   Users,
   Search,
@@ -115,7 +116,7 @@ export const UsersView: React.FC = () => {
   if (isAuthLoading) {
     return (
       <div className="view-container" aria-busy="true" aria-label="Loading users">
-        <div className="skeleton-card" style={{ height: 180 }} />
+        <Skeleton variant="card" className="h-[180px]" />
       </div>
     );
   }
@@ -124,16 +125,14 @@ export const UsersView: React.FC = () => {
   if (!user || !isAdmin) {
     return (
       <div className="view-container">
-        <div className="admin-page-container">
-          <div className="empty-state" style={{ marginTop: 60 }}>
-            <div className="empty-state-icon">
-              <AlertTriangle size={32} />
-            </div>
-            <h2 className="empty-state-title">Access Denied</h2>
-            <p className="empty-state-desc">
-              You do not have administrative privileges to access this area.
-            </p>
-          </div>
+        <div className="flex flex-col gap-4 w-full max-md:gap-3">
+          <EmptyState
+            className="mt-[60px]"
+            icon={<AlertTriangle size={32} />}
+            titleAs="h2"
+            title="Access Denied"
+            description="You do not have administrative privileges to access this area."
+          />
         </div>
       </div>
     );
@@ -230,44 +229,58 @@ export const UsersView: React.FC = () => {
 
   return (
     <div className="view-container">
-      <div className="admin-page-container">
+      <div className="flex flex-col gap-4 w-full max-md:gap-3">
       {/* Top Header */}
-      <div className="admin-page-header">
+      <div className="flex items-start justify-between gap-4 pb-1 max-md:flex-col max-md:items-start max-md:gap-[10px]">
         <div>
-          <div className="admin-header-tag">
+          <div className="inline-flex items-center gap-[5px] text-[11px] font-semibold uppercase tracking-[0.06em] text-accent-text bg-accent-subtle border border-accent-border px-2 py-[2px] rounded-sm mb-[6px]">
             <ShieldCheck size={12} />
             <span>Admin Control Panel</span>
           </div>
-          <h1 className="admin-page-title">Users</h1>
-          <p className="admin-page-subtitle">
+          <h1 className="text-[20px] font-bold text-primary tracking-[-0.02em] m-0 mb-1">
+            Users
+          </h1>
+          <p className="text-[13px] text-muted m-0 max-w-[600px] leading-[1.45] max-md:text-sm">
             Inspect registered accounts, view aggregated progress metrics, and monitor user activity.
           </p>
         </div>
-        <button
-          type="button"
-          className="btn-secondary"
+        <Button
+          variant="secondary"
+          className="max-md:self-start"
           onClick={refreshUsers}
           disabled={isLoading || isRefreshing}
           title="Refresh users list"
         >
-          <RefreshCw size={14} className={isRefreshing ? "spin" : ""} />
+          <RefreshCw size={14} className={isRefreshing ? "animate-spin" : ""} />
           <span>Refresh</span>
-        </button>
+        </Button>
       </div>
 
       {/* Summary KPI Badges */}
-      <div className="admin-kpi-grid">
-        <div className="admin-kpi-card">
-          <div className="admin-kpi-label">Total Users</div>
-          <div className="admin-kpi-val">{isLoading ? "…" : totalUsersCount}</div>
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(160px,1fr))] gap-3 max-md:grid-cols-[repeat(auto-fit,minmax(130px,1fr))] max-md:gap-2">
+        <div className="bg-card border border-border-subtle rounded-md px-4 py-3 flex flex-col gap-1">
+          <div className="text-[11px] font-semibold uppercase tracking-[0.05em] text-muted">
+            Total Users
+          </div>
+          <div className="text-[20px] font-bold font-mono text-primary">
+            {isLoading ? "…" : totalUsersCount}
+          </div>
         </div>
-        <div className="admin-kpi-card">
-          <div className="admin-kpi-label">Admins</div>
-          <div className="admin-kpi-val">{isLoading ? "…" : adminUsersCount}</div>
+        <div className="bg-card border border-border-subtle rounded-md px-4 py-3 flex flex-col gap-1">
+          <div className="text-[11px] font-semibold uppercase tracking-[0.05em] text-muted">
+            Admins
+          </div>
+          <div className="text-[20px] font-bold font-mono text-primary">
+            {isLoading ? "…" : adminUsersCount}
+          </div>
         </div>
-        <div className="admin-kpi-card">
-          <div className="admin-kpi-label">Regular Users</div>
-          <div className="admin-kpi-val">{isLoading ? "…" : standardUsersCount}</div>
+        <div className="bg-card border border-border-subtle rounded-md px-4 py-3 flex flex-col gap-1">
+          <div className="text-[11px] font-semibold uppercase tracking-[0.05em] text-muted">
+            Regular Users
+          </div>
+          <div className="text-[20px] font-bold font-mono text-primary">
+            {isLoading ? "…" : standardUsersCount}
+          </div>
         </div>
       </div>
 
@@ -283,14 +296,13 @@ export const UsersView: React.FC = () => {
             onChange={(e) => setSearchQuery(e.target.value)}
           />
           {searchQuery && (
-            <button
-              type="button"
-              className="search-clear-btn"
+            <IconButton
+              className="absolute right-[7px] top-1/2 -translate-y-1/2 w-[22px] h-[22px] p-0"
               onClick={() => setSearchQuery("")}
               aria-label="Clear search"
             >
               <X size={13} />
-            </button>
+            </IconButton>
           )}
         </div>
 
@@ -327,9 +339,9 @@ export const UsersView: React.FC = () => {
 
       {/* Content Area */}
       {isLoading ? (
-        <div className="admin-loading-container">
-          <RefreshCw size={24} className="spin admin-loading-spinner" />
-          <p className="admin-loading-text">Loading users and progress records...</p>
+        <div className="px-5 py-12 flex flex-col items-center justify-center gap-3">
+          <RefreshCw size={24} className="animate-spin text-accent-text" />
+          <p className="text-[13px] text-muted m-0">Loading users and progress records...</p>
         </div>
       ) : error ? (
         <div className="admin-error-box">
@@ -338,35 +350,35 @@ export const UsersView: React.FC = () => {
             <span>Error Loading Users</span>
           </div>
           <p className="admin-error-msg">{error}</p>
-          <button type="button" className="btn-secondary" onClick={refreshUsers}>
+          <Button variant="secondary" onClick={refreshUsers}>
             Try Again
-          </button>
+          </Button>
         </div>
       ) : filteredUsers.length === 0 ? (
-        <div className="empty-state">
-          <div className="empty-state-icon">
-            <Users size={32} />
-          </div>
-          <h2 className="empty-state-title">No users found</h2>
-          <p className="empty-state-desc">
-            {searchQuery || roleFilter !== "all"
+        <EmptyState
+          icon={<Users size={32} />}
+          titleAs="h2"
+          title="No users found"
+          description={
+            searchQuery || roleFilter !== "all"
               ? "No accounts match the current search or role filter criteria."
-              : "No user accounts registered yet."}
-          </p>
-          {(searchQuery || roleFilter !== "all") && (
-            <button
-              type="button"
-              className="btn-secondary"
-              style={{ marginTop: 8 }}
-              onClick={() => {
-                setSearchQuery("");
-                setRoleFilter("all");
-              }}
-            >
-              Reset Filters
-            </button>
-          )}
-        </div>
+              : "No user accounts registered yet."
+          }
+          action={
+            (searchQuery || roleFilter !== "all") && (
+              <Button
+                variant="secondary"
+                className="mt-2"
+                onClick={() => {
+                  setSearchQuery("");
+                  setRoleFilter("all");
+                }}
+              >
+                Reset Filters
+              </Button>
+            )
+          }
+        />
       ) : (
         <div className="table-container admin-table-container">
           <table className="problems-table admin-table admin-users-table">

@@ -5,6 +5,8 @@ import { ProblemRow } from "./ProblemRow";
 import { ProblemTableColgroup, ProblemTableHead } from "./ProblemTableStructure";
 import type { Problem } from "../../types/tracker";
 import { SearchX } from "lucide-react";
+import { Badge, Button, EmptyState, Skeleton } from "../ui";
+import tableStyles from "./ProblemTable.module.css";
 
 export const ProblemsView: React.FC = () => {
   const {
@@ -149,14 +151,14 @@ export const ProblemsView: React.FC = () => {
       <div className="view-header">
         <div className="view-title-row">
           <h1 className="view-title">Problems</h1>
-          <div className="result-count-badge">
+          <Badge variant="count">
             <span>{countLabel}</span>
             {completedCount > 0 && (
-              <span className="result-count-completed">
+              <span className="text-status-completed font-medium">
                 · {completedCount} completed
               </span>
             )}
-          </div>
+          </Badge>
         </div>
       </div>
 
@@ -165,16 +167,20 @@ export const ProblemsView: React.FC = () => {
 
       {/* Problem Table / List */}
       {isLoadingCatalog && problems.length === 0 ? (
-        <div className="problem-table-container" aria-busy="true" aria-label="Loading problems">
-          <div className="skeleton-table">
+        <div className={tableStyles.problemTableContainer} aria-busy="true" aria-label="Loading problems">
+          <div className="flex flex-col gap-2 p-3">
             {Array.from({ length: 8 }).map((_, idx) => (
-              <div key={idx} className="skeleton-row" />
+              <Skeleton key={idx} variant="row" />
             ))}
           </div>
         </div>
       ) : filteredProblems.length > 0 ? (
-        <div className="problem-table-container">
-          <table className={`problem-table ${tableDensity === "compact" ? "density-compact" : ""}`}>
+        <div className={tableStyles.problemTableContainer}>
+          <table
+            className={`${tableStyles.problemTable} ${
+              tableDensity === "compact" ? tableStyles.densityCompact : ""
+            }`}
+          >
             <ProblemTableColgroup />
             <ProblemTableHead />
             <tbody>
@@ -191,21 +197,18 @@ export const ProblemsView: React.FC = () => {
           </table>
         </div>
       ) : (
-        <div className="empty-state empty-state-card">
-          <div className="empty-state-icon-box">
-            <SearchX size={18} />
-          </div>
-          <h3 className="empty-state-title">{emptyTitle}</h3>
-          <p className="empty-state-desc">{emptyDesc}</p>
-          <button
-            type="button"
-            className="btn-secondary"
-            style={{ marginTop: 8 }}
-            onClick={resetFilters}
-          >
-            {hasSearch && !hasActiveFilters ? "Clear Search" : "Reset All Filters"}
-          </button>
-        </div>
+        <EmptyState
+          variant="card"
+          icon={<SearchX size={18} />}
+          iconVariant="box"
+          title={emptyTitle}
+          description={emptyDesc}
+          action={
+            <Button variant="secondary" className="mt-[8px]" onClick={resetFilters}>
+              {hasSearch && !hasActiveFilters ? "Clear Search" : "Reset All Filters"}
+            </Button>
+          }
+        />
       )}
     </div>
   );

@@ -4,6 +4,9 @@ import { useAuth } from "../../context/useAuth";
 import { ProblemRow } from "../problems/ProblemRow";
 import { ProblemTableColgroup, ProblemTableHead } from "../problems/ProblemTableStructure";
 import { ProgressSelectorCard } from "../common/ProgressSelectorCard";
+import { Badge, Button, EmptyState, Skeleton } from "../ui";
+import selectorStyles from "../common/ProgressSelector.module.css";
+import tableStyles from "../problems/ProblemTable.module.css";
 import { ArrowUpRight } from "lucide-react";
 
 export const LabsView: React.FC = () => {
@@ -41,32 +44,31 @@ export const LabsView: React.FC = () => {
         <div className="view-title-row">
           <div className="view-title-group">
             <h1 className="view-title">Lab Sessions</h1>
-            <span className="result-count-badge">{labStats.length} sessions</span>
+            <Badge variant="count">{labStats.length} sessions</Badge>
           </div>
-          <button
-            type="button"
-            className="btn-secondary"
+          <Button
+            variant="secondary"
             onClick={() => selectLabFilter(selectedDate)}
             disabled={!selectedDate}
             title="Open selected lab in the main problems table"
           >
             <span>Open in Problems Table</span>
             <ArrowUpRight size={13} aria-hidden="true" />
-          </button>
+          </Button>
         </div>
       </div>
 
       {isLoadingCatalog && problems.length === 0 ? (
-        <div className="progress-selector-grid" aria-busy="true" aria-label="Loading lab sessions">
+        <div className={selectorStyles.progressSelectorGrid} aria-busy="true" aria-label="Loading lab sessions">
           {Array.from({ length: 10 }).map((_, idx) => (
-            <div key={idx} className="skeleton-card" />
+            <Skeleton key={idx} variant="card" />
           ))}
         </div>
       ) : (
         <>
           {/* Shared Equal-Height Selector Grid (Chronological Order) */}
-          <section className="selector-section" aria-label="Lab session selector">
-            <div className="progress-selector-grid">
+          <section className={selectorStyles.selectorSection} aria-label="Lab session selector">
+            <div className={selectorStyles.progressSelectorGrid}>
               {labStats.map((lab) => (
                 <ProgressSelectorCard
                   key={lab.date}
@@ -83,29 +85,29 @@ export const LabsView: React.FC = () => {
 
           {/* Selected Lab Open Summary + Problem Table */}
           {activeLab && (
-            <section className="selector-detail-section" aria-labelledby="labs-selected-heading">
-              <div className="selector-detail-header">
-                <div className="selector-detail-heading-group">
-                  <h2 className="selector-detail-title" id="labs-selected-heading">
+            <section className={selectorStyles.selectorDetailSection} aria-labelledby="labs-selected-heading">
+              <div className={selectorStyles.selectorDetailHeader}>
+                <div className={selectorStyles.selectorDetailHeadingGroup}>
+                  <h2 className={selectorStyles.selectorDetailTitle} id="labs-selected-heading">
                     {activeLab.date}
                   </h2>
-                  <span className="selector-detail-count">
+                  <span className={selectorStyles.selectorDetailCount}>
                     {activeLab.total} {activeLab.total === 1 ? "problem" : "problems"}
                   </span>
                 </div>
 
                 {user && (
-                  <div className="selector-detail-stats">
-                    <span className="selector-stat-completed">
+                  <div className={selectorStyles.selectorDetailStats}>
+                    <span className={selectorStyles.selectorStatCompleted}>
                       {activeLab.completed} completed
                     </span>
-                    <span className="selector-stat-sep" aria-hidden="true">
+                    <span className={selectorStyles.selectorStatSep} aria-hidden="true">
                       ·
                     </span>
-                    <span className="selector-stat-inprogress">
+                    <span className={selectorStyles.selectorStatInprogress}>
                       {activeLab.inProgress} in progress
                     </span>
-                    <span className="selector-stat-sep" aria-hidden="true">
+                    <span className={selectorStyles.selectorStatSep} aria-hidden="true">
                       ·
                     </span>
                     <span>{activeLab.notStarted} not started</span>
@@ -114,10 +116,10 @@ export const LabsView: React.FC = () => {
               </div>
 
               {activeLab.problems.length > 0 ? (
-                <div className="problem-table-container">
+                <div className={tableStyles.problemTableContainer}>
                   <table
-                    className={`problem-table ${
-                      tableDensity === "compact" ? "density-compact" : ""
+                    className={`${tableStyles.problemTable} ${
+                      tableDensity === "compact" ? tableStyles.densityCompact : ""
                     }`}
                   >
                     <ProblemTableColgroup />
@@ -135,23 +137,23 @@ export const LabsView: React.FC = () => {
                   </table>
                 </div>
               ) : (
-                <div className="empty-state empty-state-card">
-                  <span className="empty-state-title">No problems found for this lab session</span>
-                  <p className="empty-state-desc">
-                    Select another lab session date above.
-                  </p>
-                </div>
+                <EmptyState
+                  variant="card"
+                  titleAs="span"
+                  title="No problems found for this lab session"
+                  description="Select another lab session date above."
+                />
               )}
             </section>
           )}
 
           {!isLoadingCatalog && labStats.length === 0 && (
-            <div className="empty-state empty-state-card">
-              <span className="empty-state-title">No lab sessions found</span>
-              <p className="empty-state-desc">
-                Lab sessions will appear once problem data is loaded.
-              </p>
-            </div>
+            <EmptyState
+              variant="card"
+              titleAs="span"
+              title="No lab sessions found"
+              description="Lab sessions will appear once problem data is loaded."
+            />
           )}
         </>
       )}

@@ -1,5 +1,6 @@
 import React, { useEffect } from "react";
 import { AlertCircle, CheckCircle2, Info, X } from "lucide-react";
+import { IconButton } from "../ui";
 
 export interface ToastMessage {
   id: string;
@@ -23,37 +24,43 @@ export const Toast: React.FC<ToastProps> = ({ toast, onClose }) => {
 
   if (!toast) return null;
 
+  const containerTone =
+    toast.type === "error"
+      ? "border-status-not-started-border"
+      : toast.type === "success"
+        ? "border-status-completed-border"
+        : "border-border";
+
   const getIcon = () => {
     switch (toast.type) {
       case "error":
-        return <AlertCircle size={16} className="toast-icon-error" />;
+        return <AlertCircle size={16} className="text-status-not-started shrink-0" />;
       case "success":
-        return <CheckCircle2 size={16} className="toast-icon-success" />;
+        return <CheckCircle2 size={16} className="text-status-completed shrink-0" />;
       case "info":
       default:
-        return <Info size={16} className="toast-icon-info" />;
+        return <Info size={16} className="text-accent shrink-0" />;
     }
   };
 
   return (
     <aside
-      className={`toast-container toast-${toast.type}`}
+      className={`fixed bottom-6 right-6 z-[1000] flex items-center gap-[10px] px-[14px] py-[10px] rounded-md bg-elevated border shadow-lg text-[12.5px] font-sans max-w-[380px] box-border animate-[scaleIn_160ms_cubic-bezier(0.16,1,0.3,1)] motion-reduce:animate-none max-[480px]:bottom-[calc(64px+env(safe-area-inset-bottom,10px))] max-[480px]:left-3 max-[480px]:right-3 max-[480px]:max-w-[calc(100%-24px)] ${containerTone}`}
       role="status"
       aria-live="polite"
       aria-label={toast.message}
     >
-      <div className="toast-content">
+      <div className="flex items-center gap-2 flex-1">
         {getIcon()}
-        <span className="toast-text">{toast.message}</span>
+        <span className="text-primary font-medium leading-[1.4]">{toast.message}</span>
       </div>
-      <button
-        type="button"
-        className="toast-close-btn"
+      <IconButton
+        className="p-[3px] hover:bg-surface-subtle"
         onClick={onClose}
         aria-label="Dismiss notification"
       >
         <X size={14} />
-      </button>
+      </IconButton>
     </aside>
   );
 };

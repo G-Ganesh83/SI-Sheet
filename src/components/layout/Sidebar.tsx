@@ -22,8 +22,9 @@ import {
   HelpCircle,
 } from "lucide-react";
 import { recordFooterClick } from "../../services/adminService";
-import { SidebarTooltip } from "../common/SidebarTooltip";
+import { Tooltip } from "../ui";
 import { UserAvatar } from "../common/UserAvatar";
+import styles from "./Sidebar.module.css";
 
 interface SidebarProps {
   onRequestSignOut?: () => void;
@@ -57,24 +58,24 @@ export const Sidebar: React.FC<SidebarProps> = ({ onRequestSignOut }) => {
   ) => {
     const isActive = activeTab === item.id;
     return (
-      <SidebarTooltip key={item.id} label={item.label} disabled={!sidebarCollapsed}>
+      <Tooltip key={item.id} label={item.label} disabled={!sidebarCollapsed}>
         <button
           type="button"
-          className={`dual-nav-row ${isActive ? "is-active" : ""}`}
+          className={`${styles.dualNavRow} ${isActive ? styles.isActive : ""}`}
           onClick={() => setActiveTab(item.id)}
           aria-current={isActive ? "page" : undefined}
           aria-label={item.label}
           data-tour-id={tourId}
         >
-          <span className="dual-icon-cell">{item.icon}</span>
-          <span className="dual-label-cell" aria-hidden={sidebarCollapsed}>
-            <span className="dual-nav-label">{item.label}</span>
+          <span className={styles.dualIconCell}>{item.icon}</span>
+          <span className={styles.dualLabelCell} aria-hidden={sidebarCollapsed}>
+            <span className={styles.dualNavLabel}>{item.label}</span>
             {item.badge !== undefined && (
-              <span className="dual-nav-count">{item.badge}</span>
+              <span className={styles.dualNavCount}>{item.badge}</span>
             )}
           </span>
         </button>
-      </SidebarTooltip>
+      </Tooltip>
     );
   };
 
@@ -82,47 +83,47 @@ export const Sidebar: React.FC<SidebarProps> = ({ onRequestSignOut }) => {
   const collapsedProfileLabel = user ? `${userDisplayName} · Sign out` : "Sign in";
 
   return (
-    <aside className={`sidebar ${sidebarCollapsed ? "collapsed" : ""}`}>
-      <div className="dual-header">
-        <div className="dual-header-logo-cell">
-          <div className="dual-brand-icon" aria-hidden="true">
+    <aside className={`${styles.sidebar} ${sidebarCollapsed ? styles.collapsed : ""}`}>
+      <div className={styles.dualHeader}>
+        <div className={styles.dualHeaderLogoCell}>
+          <div className={styles.dualBrandIcon} aria-hidden="true">
             <Terminal size={14} strokeWidth={2.2} />
           </div>
         </div>
 
         {sidebarCollapsed ? (
-          <SidebarTooltip label={collapseLabel} disabled={false}>
+          <Tooltip label={collapseLabel} disabled={false}>
             <button
               type="button"
-              className="dual-collapse-btn"
+              className={styles.dualCollapseBtn}
               onClick={toggleSidebar}
               aria-label={collapseLabel}
               aria-expanded={false}
             >
               <ChevronsRight size={15} strokeWidth={1.75} />
             </button>
-          </SidebarTooltip>
+          </Tooltip>
         ) : (
-          <div className="dual-header-main">
-            <span className="dual-brand-name">SI Sheet</span>
-            <div className="dual-header-actions">
-              <SidebarTooltip label={collapseLabel} placement="bottom" inline>
+          <div className={styles.dualHeaderMain}>
+            <span className={styles.dualBrandName}>SI Sheet</span>
+            <div className={styles.dualHeaderActions}>
+              <Tooltip label={collapseLabel} placement="bottom" inline>
                 <button
                   type="button"
-                  className="dual-collapse-btn"
+                  className={styles.dualCollapseBtn}
                   onClick={toggleSidebar}
                   aria-label={collapseLabel}
                   aria-expanded={true}
                 >
                   <ChevronsLeft size={16} strokeWidth={1.75} />
                 </button>
-              </SidebarTooltip>
+              </Tooltip>
             </div>
           </div>
         )}
       </div>
 
-      <nav className="dual-nav" aria-label="Primary navigation">
+      <nav className={styles.dualNav} aria-label="Primary navigation">
         {renderNavItem({
           id: "dashboard",
           label: "Dashboard",
@@ -139,7 +140,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ onRequestSignOut }) => {
           "nav-problems"
         )}
 
-        <div className="dual-nav-group" data-tour-id="nav-topics-labs">
+        <div className={styles.dualNavGroup} data-tour-id="nav-topics-labs">
           {renderNavItem({
             id: "topics",
             label: "Topics",
@@ -169,10 +170,10 @@ export const Sidebar: React.FC<SidebarProps> = ({ onRequestSignOut }) => {
         )}
 
         {isAdmin && (
-          <div className="dual-admin-section">
-            <div className="dual-section-divider" role="separator" />
-            <div className="dual-section-header" aria-hidden={sidebarCollapsed}>
-              <span className="dual-section-title">Admin</span>
+          <div className={styles.dualAdminSection}>
+            <div className={styles.dualSectionDivider} role="separator" />
+            <div className={styles.dualSectionHeader} aria-hidden={sidebarCollapsed}>
+              <span className={styles.dualSectionTitle}>Admin</span>
             </div>
             {renderNavItem({
               id: "import",
@@ -193,57 +194,57 @@ export const Sidebar: React.FC<SidebarProps> = ({ onRequestSignOut }) => {
         )}
       </nav>
 
-      <div className="dual-utilities">
-        <SidebarTooltip label={`Switch to ${themeActionLabel}`} disabled={!sidebarCollapsed}>
+      <div className={styles.dualUtilities}>
+        <Tooltip label={`Switch to ${themeActionLabel}`} disabled={!sidebarCollapsed}>
           <button
             type="button"
-            className="dual-nav-row"
+            className={styles.dualNavRow}
             onClick={toggleTheme}
             aria-label={`Switch to ${themeActionLabel}`}
           >
-            <span className="dual-icon-cell">
+            <span className={styles.dualIconCell}>
               {theme === "dark" ? (
                 <Sun size={NAV_ICON_SIZE} strokeWidth={NAV_ICON_STROKE} />
               ) : (
                 <Moon size={NAV_ICON_SIZE} strokeWidth={NAV_ICON_STROKE} />
               )}
             </span>
-            <span className="dual-label-cell" aria-hidden={sidebarCollapsed}>
-              <span className="dual-nav-label">Theme</span>
-              <span className="dual-nav-count">{themeValueLabel}</span>
+            <span className={styles.dualLabelCell} aria-hidden={sidebarCollapsed}>
+              <span className={styles.dualNavLabel}>Theme</span>
+              <span className={styles.dualNavCount}>{themeValueLabel}</span>
             </span>
           </button>
-        </SidebarTooltip>
+        </Tooltip>
 
-        <SidebarTooltip label="Quick Guide" disabled={!sidebarCollapsed}>
+        <Tooltip label="Quick Guide" disabled={!sidebarCollapsed}>
           <button
             type="button"
-            className="dual-nav-row"
+            className={styles.dualNavRow}
             onClick={triggerQuickGuide}
             aria-label="Quick Guide"
           >
-            <span className="dual-icon-cell">
+            <span className={styles.dualIconCell}>
               <HelpCircle size={NAV_ICON_SIZE} strokeWidth={NAV_ICON_STROKE} />
             </span>
-            <span className="dual-label-cell" aria-hidden={sidebarCollapsed}>
-              <span className="dual-nav-label">Quick Guide</span>
+            <span className={styles.dualLabelCell} aria-hidden={sidebarCollapsed}>
+              <span className={styles.dualNavLabel}>Quick Guide</span>
             </span>
           </button>
-        </SidebarTooltip>
+        </Tooltip>
       </div>
 
-      <div className="dual-account-section">
+      <div className={styles.dualAccountSection}>
         {user ? (
           sidebarCollapsed ? (
-            <SidebarTooltip label={collapsedProfileLabel} disabled={false}>
+            <Tooltip label={collapsedProfileLabel} disabled={false}>
               <button
                 type="button"
-                className="dual-account-collapsed-btn"
+                className={styles.dualAccountCollapsedBtn}
                 onClick={onRequestSignOut ?? signOut}
                 aria-label={collapsedProfileLabel}
                 data-tour-id="signin-cta"
               >
-                <div className="dual-avatar">
+                <div className={styles.dualAvatar}>
                   <UserAvatar
                     src={profile?.avatar_url}
                     name={profile?.display_name}
@@ -251,11 +252,11 @@ export const Sidebar: React.FC<SidebarProps> = ({ onRequestSignOut }) => {
                   />
                 </div>
               </button>
-            </SidebarTooltip>
+            </Tooltip>
           ) : (
-            <div className="dual-account-row" data-tour-id="signin-cta">
-              <div className="dual-avatar-cell">
-                <div className="dual-avatar">
+            <div className={styles.dualAccountRow} data-tour-id="signin-cta">
+              <div className={styles.dualAvatarCell}>
+                <div className={styles.dualAvatar}>
                   <UserAvatar
                     src={profile?.avatar_url}
                     name={profile?.display_name}
@@ -263,45 +264,45 @@ export const Sidebar: React.FC<SidebarProps> = ({ onRequestSignOut }) => {
                   />
                 </div>
               </div>
-              <div className="dual-account-main">
-                <div className="dual-account-info">
-                  <span className="dual-account-name">{userDisplayName}</span>
-                  <span className="dual-account-email">{user.email}</span>
+              <div className={styles.dualAccountMain}>
+                <div className={styles.dualAccountInfo}>
+                  <span className={styles.dualAccountName}>{userDisplayName}</span>
+                  <span className={styles.dualAccountEmail}>{user.email}</span>
                 </div>
-                <SidebarTooltip label="Sign out" placement="top" inline>
+                <Tooltip label="Sign out" placement="top" inline>
                   <button
                     type="button"
-                    className="dual-header-btn"
+                    className={styles.dualHeaderBtn}
                     onClick={onRequestSignOut ?? signOut}
                     aria-label="Sign out"
                   >
                     <LogOut size={15} strokeWidth={NAV_ICON_STROKE} />
                   </button>
-                </SidebarTooltip>
+                </Tooltip>
               </div>
             </div>
           )
         ) : (
-          <SidebarTooltip label={collapsedProfileLabel} disabled={!sidebarCollapsed}>
+          <Tooltip label={collapsedProfileLabel} disabled={!sidebarCollapsed}>
             <button
               type="button"
-              className="dual-nav-row"
+              className={styles.dualNavRow}
               onClick={showAuthPrompt}
               aria-label="Sign in"
               data-tour-id="signin-cta"
             >
-              <span className="dual-icon-cell">
+              <span className={styles.dualIconCell}>
                 <LogIn size={NAV_ICON_SIZE} strokeWidth={NAV_ICON_STROKE} />
               </span>
-              <span className="dual-label-cell" aria-hidden={sidebarCollapsed}>
-                <span className="dual-nav-label">Sign in</span>
+              <span className={styles.dualLabelCell} aria-hidden={sidebarCollapsed}>
+                <span className={styles.dualNavLabel}>Sign in</span>
               </span>
             </button>
-          </SidebarTooltip>
+          </Tooltip>
         )}
       </div>
 
-      <footer className="sidebar-footer" aria-hidden={sidebarCollapsed}>
+      <footer className={styles.sidebarFooter} aria-hidden={sidebarCollapsed}>
         <span className="creator-credit">
           Built with <span className="creator-heart" aria-hidden="true">♥</span> by{" "}
           <a

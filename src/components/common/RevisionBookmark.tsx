@@ -1,6 +1,6 @@
 import React from "react";
 import { Bookmark } from "lucide-react";
-import { SidebarTooltip } from "./SidebarTooltip";
+import { Tooltip } from "../ui";
 
 interface RevisionBookmarkProps {
   checked: boolean;
@@ -18,7 +18,7 @@ export const RevisionBookmark: React.FC<RevisionBookmarkProps> = ({
   const actionLabel = checked ? "Remove from revision" : "Add to revision";
 
   return (
-    <SidebarTooltip label={actionLabel} placement="top" inline>
+    <Tooltip label={actionLabel} placement="top" inline>
       <button
         type="button"
         className={`revision-bookmark-btn ${checked ? "is-active" : ""}`}
@@ -39,6 +39,6 @@ export const RevisionBookmark: React.FC<RevisionBookmarkProps> = ({
           <span className="revision-bookmark-label">{label}</span>
         )}
       </button>
-    </SidebarTooltip>
+    </Tooltip>
   );
 };

@@ -1,0 +1,367 @@
+/* ==========================================================================
+   DATA TABLES — PROBLEM LIST TABLE VIEW
+   ========================================================================== */
+
+.problemTableContainer {
+  --problem-row-odd-bg: var(--bg-card);
+  --problem-row-even-bg: var(--bg-app);
+  --problem-row-hover-bg: var(--bg-card-hover);
+  --table-header-bg: var(--bg-app);
+  --table-header-text: #e4e4e7;
+
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-default);
+  border-radius: 11px;
+  overflow: visible;
+  position: relative;
+  box-shadow: none;
+}
+
+:global([data-theme="light"]) .problemTableContainer {
+  --problem-row-odd-bg: var(--bg-card);
+  --problem-row-even-bg: var(--bg-app);
+  --problem-row-hover-bg: #ededef;
+  --table-header-bg: var(--bg-app);
+  --table-header-text: #27272a;
+}
+
+.problemTable {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.problemTable col.colStatus {
+  width: 124px;
+}
+
+.problemTable col.colProblem {
+  width: auto;
+}
+
+.problemTable col.colTopics {
+  width: 28%;
+}
+
+.problemTable col.colLabs {
+  width: 108px;
+}
+
+.problemTable col.colRevision {
+  width: 64px;
+}
+
+.problemTable col.colNotes {
+  width: 52px;
+}
+
+.problemTable col.colOpen {
+  width: 58px;
+}
+
+.problemTable th.thCenter {
+  text-align: center;
+}
+
+.problemTable th.thRight {
+  text-align: right;
+}
+
+.problemTable thead tr th:first-child {
+  border-top-left-radius: 10px;
+}
+
+.problemTable thead tr th:last-child {
+  border-top-right-radius: 10px;
+}
+
+.problemTable tbody tr:last-child td:first-child {
+  border-bottom-left-radius: 10px;
+}
+
+.problemTable tbody tr:last-child td:last-child {
+  border-bottom-right-radius: 10px;
+}
+
+.problemTable th {
+  position: sticky;
+  top: -22px;
+  z-index: 15;
+  background-color: var(--table-header-bg);
+  padding: 9px 14px;
+  font-size: 14px;
+  font-family: var(--font-sans);
+  font-weight: 600;
+  color: var(--table-header-text);
+  border-bottom: 1px solid var(--border-subtle);
+  user-select: none;
+  white-space: nowrap;
+}
+
+.problemTable th.thCenter {
+  padding-left: 4px;
+  padding-right: 4px;
+}
+
+.problemTable th.thRight {
+  padding-left: 4px;
+}
+
+.problemTable td {
+  padding: 9px 14px;
+  border-bottom: none;
+  vertical-align: middle;
+  font-size: 13px;
+  min-height: 54px;
+  min-width: 0;
+  box-sizing: border-box;
+  overflow-wrap: break-word;
+}
+
+.problemTable tbody tr {
+  transition: background-color 120ms ease;
+}
+
+.problemTable tbody tr:nth-child(odd) {
+  background-color: var(--problem-row-odd-bg);
+}
+
+.problemTable tbody tr:nth-child(even) {
+  background-color: var(--problem-row-even-bg);
+}
+
+.problemTable tbody tr:hover {
+  background-color: var(--problem-row-hover-bg);
+}
+
+.problemRow {
+  position: relative;
+}
+
+.cellStatus,
+.cellTitle,
+.cellTopics,
+.cellLabs,
+.cellRevision,
+.cellNotes,
+.cellOpen {
+  /* Semantic table cell hooks */
+}
+
+.topicsExpanded {
+  /* Expanded row state hook */
+}
+
+.problemTable.densityCompact th {
+  padding: 7px 12px;
+}
+
+.problemTable.densityCompact th.thCenter {
+  padding-left: 2px;
+  padding-right: 2px;
+}
+
+.problemTable.densityCompact th.thRight {
+  padding-left: 2px;
+}
+
+.problemTable.densityCompact td {
+  padding: 5px 12px;
+  min-height: 40px;
+  font-size: 12.5px;
+}
+
+.problemTable.densityCompact .problemTitleCell {
+  gap: 1px;
+}
+
+.problemTable.densityCompact .problemTitleLink {
+  font-size: 13px;
+  line-height: 1.3;
+}
+
+.problemTable.densityCompact .problemPlatformSub {
+  font-size: 11px;
+}
+
+.problemTable.densityCompact :global(.status-badge) {
+  height: 22px;
+  padding: 0 7px;
+  font-size: 11px;
+}
+
+.problemTable.densityCompact :global(.topic-tag),
+.problemTable.densityCompact :global(.topic-expand-btn) {
+  padding: 1px 6px;
+  font-size: 11px;
+}
+
+.problemTable.densityCompact :global(.btn-notes-icon) {
+  width: 24px;
+  height: 24px;
+}
+
+.problemRow:has(:global(.dropdown-open)),
+.problemRow:global(.dropdown-open) {
+  z-index: 30;
+}
+
+.problemTitleCell {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+}
+
+.problemTitleLink {
+  font-family: var(--font-sans);
+  font-weight: 600;
+  color: var(--text-primary);
+  cursor: pointer;
+  font-size: 13px;
+  background: none;
+  border: none;
+  padding: 0;
+  text-align: left;
+  line-height: 1.4;
+  transition: color var(--transition-fast);
+}
+
+.problemTitleLink:hover {
+  color: var(--accent-text);
+}
+
+.problemTitleLink:focus-visible {
+  outline: 2px solid var(--border-strong);
+  outline-offset: 2px;
+  border-radius: var(--radius-xs);
+}
+
+.problemPlatformSub {
+  font-family: var(--font-sans);
+  font-size: 11.5px;
+  font-weight: 400;
+  color: var(--text-secondary);
+  line-height: 1.25;
+}
+
+.problemTable :global(.btn-notes-icon):hover {
+  color: var(--text-primary);
+}
+
+.tagsContainer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.isExpanded {
+  /* Expanded topics container state hook */
+}
+
+:global(.is-theme-transitioning) .problemTableContainer,
+:global(.is-theme-transitioning) .problemTable th,
+:global(.is-theme-transitioning) .problemTable td,
+:global(.is-theme-transitioning) .problemRow {
+  transition:
+    background-color var(--transition-theme),
+    border-color var(--transition-theme),
+    color var(--transition-theme),
+    box-shadow var(--transition-theme),
+    fill var(--transition-theme),
+    stroke var(--transition-theme) !important;
+}
+
+@media (max-width: 768px) {
+  .problemTableContainer {
+    background: transparent;
+    border: none;
+  }
+
+  .problemTable thead,
+  .problemTable colgroup {
+    display: none;
+  }
+
+  .problemTable,
+  .problemTable tbody {
+    display: block;
+    width: 100%;
+  }
+
+  .problemRow {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 7px;
+    background-color: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    margin-bottom: 8px;
+    padding: 10px 12px;
+    height: auto;
+  }
+
+  .problemTable td {
+    display: flex;
+    align-items: center;
+    width: 100% !important;
+    min-width: unset !important;
+    padding: 0 !important;
+    border: none !important;
+    height: auto !important;
+  }
+
+  .cellStatus {
+    order: 1;
+  }
+
+  .cellTitle {
+    order: 2;
+  }
+
+  .cellTopics {
+    order: 3;
+    padding-top: 2px !important;
+  }
+
+  .cellLabs {
+    order: 4;
+    padding-bottom: 6px !important;
+    border-bottom: 1px solid var(--border-subtle) !important;
+  }
+
+  .problemTable .cellRevision {
+    order: 5;
+    width: auto !important;
+    padding-top: 2px !important;
+  }
+
+  .problemTable .cellNotes {
+    order: 6;
+    width: auto !important;
+    padding-top: 2px !important;
+  }
+
+  .problemTable .cellOpen {
+    order: 7;
+    width: auto !important;
+    margin-left: auto !important;
+    padding-top: 2px !important;
+    justify-content: flex-end;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .problemTable tbody tr,
+  .tagsContainer,
+  :global(.topic-expand-btn),
+  :global(.btn-notes-icon) {
+    transition: none !important;
+  }
+}

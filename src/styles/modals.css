@@ -1,79 +1,6 @@
 /* ==========================================================================
-   POPUP, MODAL DIALOGS & PROBLEM DETAIL DRAWER
+   NOTES TEXTAREA & PROBLEM DETAIL DRAWER
    ========================================================================== */
-
-/* Modal Backdrop */
-.modal-overlay {
-  position: fixed;
-  inset: 0;
-  background-color: rgba(0, 0, 0, 0.55);
-  backdrop-filter: blur(4px);
-  z-index: 100;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 16px;
-  animation: fadeIn var(--transition-fast);
-}
-
-/* ==========================================================================
-   NOTES DIALOG
-   ========================================================================== */
-.notes-dialog {
-  background-color: var(--bg-elevated);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-md);
-  width: 100%;
-  max-width: 460px;
-  box-shadow: var(--shadow-lg);
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  animation: scaleIn var(--transition-fast);
-  box-sizing: border-box;
-}
-
-.notes-header {
-  padding: 11px 16px;
-  border-bottom: 1px solid var(--border-subtle);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.notes-header-left {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.notes-header-icon {
-  color: var(--text-muted);
-}
-
-.notes-title {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--text-primary);
-  letter-spacing: -0.01em;
-}
-
-.notes-body {
-  padding: 14px 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.notes-problem-title {
-  font-size: 12.5px;
-  font-weight: 600;
-  color: var(--text-secondary);
-  line-height: 1.4;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
 
 .notes-textarea {
   width: 100%;
@@ -94,77 +21,6 @@
 
 .notes-textarea:focus {
   border-color: var(--border-strong);
-}
-
-.notes-footer {
-  padding: 10px 16px;
-  border-top: 1px solid var(--border-subtle);
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 8px;
-}
-
-/* ==========================================================================
-   CONFIRMATION DIALOG (LOGOUT & GENERAL)
-   ========================================================================== */
-.confirm-dialog {
-  background-color: var(--bg-elevated);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-md);
-  width: 100%;
-  max-width: 380px;
-  box-shadow: var(--shadow-lg);
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  animation: scaleIn var(--transition-fast);
-  box-sizing: border-box;
-}
-
-.confirm-dialog-header {
-  padding: 11px 16px;
-  border-bottom: 1px solid var(--border-subtle);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.confirm-dialog-header-left {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.confirm-dialog-icon {
-  color: var(--text-muted);
-}
-
-.confirm-dialog-title {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--text-primary);
-  letter-spacing: -0.01em;
-}
-
-.confirm-dialog-body {
-  padding: 16px;
-}
-
-.confirm-dialog-message {
-  margin: 0;
-  font-size: 13px;
-  color: var(--text-secondary);
-  line-height: 1.5;
-}
-
-.confirm-dialog-footer {
-  padding: 10px 16px;
-  border-top: 1px solid var(--border-subtle);
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 8px;
 }
 
 /* ==========================================================================
@@ -228,17 +84,6 @@
   font-family: var(--font-mono);
 }
 
-.drawer-edit-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  height: 22px;
-  padding: 0 7px;
-  font-size: 11px;
-  border-radius: var(--radius-sm);
-  margin-left: auto;
-}
-
 .drawer-title {
   font-size: 16px;
   font-weight: 700;
@@ -291,15 +136,6 @@
   font-weight: 600;
   letter-spacing: 0.04em;
   font-family: var(--font-mono);
-}
-
-.drawer-link-btn {
-  width: 100%;
-  padding: 8px 14px;
-  text-decoration: none;
-  font-size: 12.5px;
-  justify-content: center;
-  box-sizing: border-box;
 }
 
 .drawer-section {

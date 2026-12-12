@@ -18,32 +18,40 @@ export const LoginView: React.FC = () => {
   };
 
   return (
-    <div className="auth-page">
-      <main className="auth-card">
+    <div className="relative min-h-screen flex items-center justify-center bg-app p-6 overflow-hidden">
+      <main className="relative z-[1] w-full max-w-[380px] bg-card border border-border rounded-lg shadow-lg px-6 py-[28px] flex flex-col gap-4 box-border">
         {/* Header Branding */}
-        <div className="auth-header">
-          <div className="auth-logo-badge" aria-hidden="true">
+        <div className="flex flex-col items-center text-center gap-2">
+          <div
+            className="w-[36px] h-[36px] rounded-sm bg-card border border-border flex items-center justify-center text-accent shadow-sm mb-[2px]"
+            aria-hidden="true"
+          >
             <Terminal size={20} strokeWidth={2.2} />
           </div>
-          <h1 className="auth-title">SI Sheet</h1>
-          <p className="auth-subtitle">
+          <h1 className="text-[18px] font-bold text-primary tracking-[-0.02em] m-0">
+            SI Sheet
+          </h1>
+          <p className="text-sm text-muted leading-[1.4] m-0 max-w-[290px]">
             Smart Interviews Curated DSA Problem Tracker &amp; Lab Milestones
           </p>
         </div>
 
         {/* Short useful benefit message */}
-        <p className="auth-benefit-message">
+        <p className="text-[12.5px] text-secondary text-center leading-[1.5] m-0 px-1">
           Track problem status, build your revision queue, and keep notes synchronized across all your devices.
         </p>
 
         {/* Error Alert if any */}
         {error && (
-          <div className="auth-error-banner" role="alert">
-            <AlertCircle size={15} className="auth-error-icon" />
-            <span className="auth-error-message">{error}</span>
+          <div
+            className="flex items-center gap-[10px] px-[14px] py-3 bg-status-not-started-bg border border-status-not-started-border rounded-md text-status-not-started text-[13px]"
+            role="alert"
+          >
+            <AlertCircle size={15} className="shrink-0" />
+            <span className="flex-1 leading-[1.4]">{error}</span>
             <button
               type="button"
-              className="auth-error-dismiss"
+              className="bg-transparent border-0 text-status-not-started text-[16px] cursor-pointer px-1 opacity-80 hover:opacity-100 transition-opacity duration-[120ms]"
               onClick={clearError}
               aria-label="Dismiss error"
             >
@@ -53,20 +61,23 @@ export const LoginView: React.FC = () => {
         )}
 
         {/* Sign In Action Area */}
-        <div className="auth-action-area">
+        <div className="flex flex-col gap-3">
           <button
             type="button"
-            className="btn-google-signin"
+            className="w-full flex items-center justify-center gap-[10px] h-[38px] px-4 bg-elevated text-primary border border-border rounded-md text-[13px] font-medium cursor-pointer shadow-sm transition-[background-color,border-color,box-shadow,transform] duration-[120ms] hover:enabled:bg-card-hover hover:enabled:border-border-strong active:enabled:scale-[0.99] disabled:opacity-65 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-1"
             onClick={handleSignIn}
             disabled={isSubmitting}
             id="google-signin-button"
             aria-busy={isSubmitting}
           >
             {isSubmitting ? (
-              <span className="auth-btn-spinner" aria-hidden="true" />
+              <span
+                className="w-[14px] h-[14px] border-2 border-border-strong border-t-primary rounded-full animate-spin shrink-0"
+                aria-hidden="true"
+              />
             ) : (
               <svg
-                className="google-svg-icon"
+                className="shrink-0"
                 viewBox="0 0 24 24"
                 width="16"
                 height="16"
@@ -94,14 +105,14 @@ export const LoginView: React.FC = () => {
             <span>{isSubmitting ? "Connecting…" : "Continue with Google"}</span>
           </button>
 
-          <p className="auth-supporting-text">
+          <p className="text-[11px] text-muted text-center mt-[2px] mb-0 leading-[1.4]">
             Sync progress, notes, and revision state across devices.
           </p>
         </div>
 
         {/* Security / Info Footer */}
-        <div className="auth-footer">
-          <Shield size={12} className="auth-shield-icon" aria-hidden="true" />
+        <div className="flex items-center justify-center gap-[6px] text-[11px] text-faint text-center mt-1">
+          <Shield size={12} className="opacity-70" aria-hidden="true" />
           <span>Secured with Supabase Authentication</span>
         </div>
       </main>

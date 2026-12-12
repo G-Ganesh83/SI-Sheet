@@ -1,14 +1,15 @@
 import React from "react";
+import styles from "./ProblemTable.module.css";
 
 export const ProblemTableColgroup: React.FC = () => (
   <colgroup>
-    <col className="col-status" />
-    <col className="col-problem" />
-    <col className="col-topics" />
-    <col className="col-labs" />
-    <col className="col-revision" />
-    <col className="col-notes" />
-    <col className="col-open" />
+    <col className={styles.colStatus} />
+    <col className={styles.colProblem} />
+    <col className={styles.colTopics} />
+    <col className={styles.colLabs} />
+    <col className={styles.colRevision} />
+    <col className={styles.colNotes} />
+    <col className={styles.colOpen} />
   </colgroup>
 );
 
@@ -19,9 +20,9 @@ export const ProblemTableHead: React.FC = () => (
       <th>Problem</th>
       <th>Topics</th>
       <th>Lab Dates</th>
-      <th className="th-center">Revision</th>
-      <th className="th-center">Notes</th>
-      <th className="th-right">Open</th>
+      <th className={styles.thCenter}>Revision</th>
+      <th className={styles.thCenter}>Notes</th>
+      <th className={styles.thRight}>Open</th>
     </tr>
   </thead>
 );

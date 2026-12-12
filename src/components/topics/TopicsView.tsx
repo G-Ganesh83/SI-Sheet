@@ -5,6 +5,9 @@ import { ProblemRow } from "../problems/ProblemRow";
 import { ProblemTableColgroup, ProblemTableHead } from "../problems/ProblemTableStructure";
 import { ProgressSelectorCard } from "../common/ProgressSelectorCard";
 import { SearchInput } from "../common/SearchInput";
+import { Badge, Button, EmptyState, Skeleton } from "../ui";
+import selectorStyles from "../common/ProgressSelector.module.css";
+import tableStyles from "../problems/ProblemTable.module.css";
 import { ArrowUpRight, ChevronDown, ChevronUp } from "lucide-react";
 
 const DEFAULT_VISIBLE_TOPICS = 10;
@@ -75,33 +78,32 @@ export const TopicsView: React.FC = () => {
         <div className="view-title-row">
           <div className="view-title-group">
             <h1 className="view-title">Topics</h1>
-            <span className="result-count-badge">{topicStats.length} topics</span>
+            <Badge variant="count">{topicStats.length} topics</Badge>
           </div>
-          <button
-            type="button"
-            className="btn-secondary"
+          <Button
+            variant="secondary"
             onClick={() => selectTopicFilter(activeTopic)}
             disabled={!activeTopic}
             title="Open selected topic in the main problems table"
           >
             <span>Open in Problems Table</span>
             <ArrowUpRight size={13} aria-hidden="true" />
-          </button>
+          </Button>
         </div>
       </div>
 
       {/* Loading Skeleton */}
       {isLoadingCatalog && problems.length === 0 ? (
-        <div className="progress-selector-grid" aria-busy="true" aria-label="Loading topics">
+        <div className={selectorStyles.progressSelectorGrid} aria-busy="true" aria-label="Loading topics">
           {Array.from({ length: 10 }).map((_, idx) => (
-            <div key={idx} className="skeleton-card" />
+            <Skeleton key={idx} variant="card" />
           ))}
         </div>
       ) : (
         <>
           {/* Compact Topic Selector */}
-          <section className="selector-section" aria-label="Topic selector">
-            <div className="topics-selector-toolbar">
+          <section className={selectorStyles.selectorSection} aria-label="Topic selector">
+            <div className={selectorStyles.topicsSelectorToolbar}>
               <SearchInput
                 value={topicSearch}
                 onChange={setTopicSearch}
@@ -110,16 +112,16 @@ export const TopicsView: React.FC = () => {
                 clearAriaLabel="Clear topic filter"
               />
 
-              <div className="topics-toolbar-right">
+              <div className={selectorStyles.topicsToolbarRight}>
                 {isSearching && (
-                  <span className="topics-search-meta">
+                  <span className={selectorStyles.topicsSearchMeta}>
                     {displayedTopics.length} of {topicStats.length} matching
                   </span>
                 )}
                 {canToggleAll && (
                   <button
                     type="button"
-                    className="topics-expand-toggle"
+                    className={selectorStyles.topicsExpandToggle}
                     onClick={() => setShowAllTopics((prev) => !prev)}
                     aria-expanded={showAllTopics}
                   >
@@ -137,7 +139,7 @@ export const TopicsView: React.FC = () => {
             </div>
 
             {displayedTopics.length > 0 ? (
-              <div className="progress-selector-grid">
+              <div className={selectorStyles.progressSelectorGrid}>
                 {displayedTopics.map((stat) => (
                   <ProgressSelectorCard
                     key={stat.topic}
@@ -151,45 +153,41 @@ export const TopicsView: React.FC = () => {
                 ))}
               </div>
             ) : (
-              <div className="topics-empty-search">
+              <div className={selectorStyles.topicsEmptySearch}>
                 <span>No topics match &ldquo;{topicSearch.trim()}&rdquo;.</span>
-                <button
-                  type="button"
-                  className="btn-secondary"
-                  onClick={() => setTopicSearch("")}
-                >
+                <Button variant="secondary" onClick={() => setTopicSearch("")}>
                   Clear filter
-                </button>
+                </Button>
               </div>
             )}
           </section>
 
           {/* Selected Topic Open Summary + Problem Table */}
           {activeTopic && (
-            <section className="selector-detail-section" aria-labelledby="topics-selected-heading">
-              <div className="selector-detail-header">
-                <div className="selector-detail-heading-group">
-                  <h2 className="selector-detail-title" id="topics-selected-heading">
+            <section className={selectorStyles.selectorDetailSection} aria-labelledby="topics-selected-heading">
+              <div className={selectorStyles.selectorDetailHeader}>
+                <div className={selectorStyles.selectorDetailHeadingGroup}>
+                  <h2 className={selectorStyles.selectorDetailTitle} id="topics-selected-heading">
                     {activeTopic}
                   </h2>
-                  <span className="selector-detail-count">
+                  <span className={selectorStyles.selectorDetailCount}>
                     {topicProblems.length}{" "}
                     {topicProblems.length === 1 ? "problem" : "problems"}
                   </span>
                 </div>
 
                 {user && activeStat && (
-                  <div className="selector-detail-stats">
-                    <span className="selector-stat-completed">
+                  <div className={selectorStyles.selectorDetailStats}>
+                    <span className={selectorStyles.selectorStatCompleted}>
                       {activeStat.completed} completed
                     </span>
-                    <span className="selector-stat-sep" aria-hidden="true">
+                    <span className={selectorStyles.selectorStatSep} aria-hidden="true">
                       ·
                     </span>
-                    <span className="selector-stat-inprogress">
+                    <span className={selectorStyles.selectorStatInprogress}>
                       {activeStat.inProgress} in progress
                     </span>
-                    <span className="selector-stat-sep" aria-hidden="true">
+                    <span className={selectorStyles.selectorStatSep} aria-hidden="true">
                       ·
                     </span>
                     <span>{activeStat.notStarted} not started</span>
@@ -198,10 +196,10 @@ export const TopicsView: React.FC = () => {
               </div>
 
               {topicProblems.length > 0 ? (
-                <div className="problem-table-container">
+                <div className={tableStyles.problemTableContainer}>
                   <table
-                    className={`problem-table ${
-                      tableDensity === "compact" ? "density-compact" : ""
+                    className={`${tableStyles.problemTable} ${
+                      tableDensity === "compact" ? tableStyles.densityCompact : ""
                     }`}
                   >
                     <ProblemTableColgroup />
@@ -220,23 +218,23 @@ export const TopicsView: React.FC = () => {
                   </table>
                 </div>
               ) : (
-                <div className="empty-state empty-state-card">
-                  <span className="empty-state-title">No problems found for this topic</span>
-                  <p className="empty-state-desc">
-                    Select another topic from the selector above.
-                  </p>
-                </div>
+                <EmptyState
+                  variant="card"
+                  titleAs="span"
+                  title="No problems found for this topic"
+                  description="Select another topic from the selector above."
+                />
               )}
             </section>
           )}
 
           {!isLoadingCatalog && topicStats.length === 0 && (
-            <div className="empty-state empty-state-card">
-              <span className="empty-state-title">No algorithmic topics found</span>
-              <p className="empty-state-desc">
-                Topics will appear once problem data is loaded.
-              </p>
-            </div>
+            <EmptyState
+              variant="card"
+              titleAs="span"
+              title="No algorithmic topics found"
+              description="Topics will appear once problem data is loaded."
+            />
           )}
         </>
       )}

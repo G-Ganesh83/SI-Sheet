@@ -1,6 +1,6 @@
 import React from "react";
 import { Search, X } from "lucide-react";
-import { SidebarTooltip } from "./SidebarTooltip";
+import { Tooltip } from "../ui";
 
 interface SearchInputProps {
   value: string;
@@ -34,7 +34,7 @@ export const SearchInput: React.FC<SearchInputProps> = ({
         aria-label={ariaLabel}
       />
       {value ? (
-        <SidebarTooltip label="Clear search" placement="top" inline>
+        <Tooltip label="Clear search" placement="top" inline>
           <button
             type="button"
             className="problems-search-clear"
@@ -43,7 +43,7 @@ export const SearchInput: React.FC<SearchInputProps> = ({
           >
             <X size={13} aria-hidden="true" />
           </button>
-        </SidebarTooltip>
+        </Tooltip>
       ) : (
         shortcutKey && (
           <span className="problems-search-shortcut" aria-hidden="true">

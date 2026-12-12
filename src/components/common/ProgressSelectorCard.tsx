@@ -1,4 +1,6 @@
 import React from "react";
+import { ProgressBar } from "../ui";
+import styles from "./ProgressSelector.module.css";
 
 interface ProgressSelectorCardProps {
   title: string;
@@ -21,17 +23,17 @@ export const ProgressSelectorCard: React.FC<ProgressSelectorCardProps> = ({
   const isComplete = isAuthenticated && total > 0 && completed === total;
 
   return (
-    <div className="progress-selector-slot">
+    <div className={styles.progressSelectorSlot}>
       <button
         type="button"
         aria-pressed={isSelected}
-        className={`progress-selector-card ${isSelected ? "is-selected" : ""}`}
+        className={`${styles.progressSelectorCard} ${isSelected ? styles.isSelected : ""}`}
         onClick={onSelect}
         title={title}
       >
-        <div className="progress-selector-row">
-          <span className="progress-selector-name">{title}</span>
-          <span className={`progress-selector-count ${isComplete ? "is-complete" : ""}`}>
+        <div className={styles.progressSelectorRow}>
+          <span className={styles.progressSelectorName}>{title}</span>
+          <span className={`${styles.progressSelectorCount} ${isComplete ? styles.isComplete : ""}`}>
             {isAuthenticated
               ? `${completed} / ${total}`
               : `${total} ${total === 1 ? "problem" : "problems"}`}
@@ -39,12 +41,11 @@ export const ProgressSelectorCard: React.FC<ProgressSelectorCardProps> = ({
         </div>
 
         {isAuthenticated && (
-          <div className="progress-selector-bar" aria-hidden="true">
-            <div
-              className="progress-selector-bar-fill"
-              style={{ width: `${percentage}%` }}
-            />
-          </div>
+          <ProgressBar
+            value={percentage}
+            height="md"
+            className={styles.progressSelectorBar}
+          />
         )}
       </button>
     </div>

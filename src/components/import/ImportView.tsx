@@ -4,6 +4,7 @@ import { useTracker } from "../../context/useTracker";
 import { useAuth } from "../../context/useAuth";
 import type { DatasetImportCandidate, Problem } from "../../types/tracker";
 import { adminImportToCatalog } from "../../services/adminImportService";
+import { Button, EmptyState, Skeleton } from "../ui";
 import {
   buildImportCandidates,
   extractUrlLines,
@@ -393,7 +394,7 @@ export const ImportView: React.FC = () => {
   if (isAuthLoading) {
     return (
       <div className="view-container" aria-busy="true" aria-label="Loading import view">
-        <div className="skeleton-card" style={{ height: 180 }} />
+        <Skeleton variant="card" className="h-[180px]" />
       </div>
     );
   }
@@ -401,16 +402,14 @@ export const ImportView: React.FC = () => {
   if (!user || !isAdmin) {
     return (
       <div className="view-container">
-        <div className="admin-page-container">
-          <div className="empty-state" style={{ marginTop: 60 }}>
-            <div className="empty-state-icon">
-              <AlertTriangle size={32} />
-            </div>
-            <h2 className="empty-state-title">Access Denied</h2>
-            <p className="empty-state-desc">
-              You do not have administrative privileges to access this area.
-            </p>
-          </div>
+        <div className="flex flex-col gap-4 w-full max-md:gap-3">
+          <EmptyState
+            className="mt-[60px]"
+            icon={<AlertTriangle size={32} />}
+            titleAs="h2"
+            title="Access Denied"
+            description="You do not have administrative privileges to access this area."
+          />
         </div>
       </div>
     );
@@ -421,11 +420,11 @@ export const ImportView: React.FC = () => {
       <div className="view-header">
         <div className="view-title-row">
           <h1 className="view-title">Import Problems</h1>
-          <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-            <button type="button" className="btn-secondary" onClick={exportDataset}>
+          <div className="flex gap-[6px] flex-wrap">
+            <Button variant="secondary" onClick={exportDataset}>
               <Download size={13} />
               <span>Export Dataset</span>
-            </button>
+            </Button>
           </div>
         </div>
       </div>
@@ -467,10 +466,10 @@ export const ImportView: React.FC = () => {
               />
             </label>
             <div className="import-actions">
-              <button type="button" className="btn-primary" onClick={extractFromUrls} disabled={isExtracting}>
+              <Button variant="primary" onClick={extractFromUrls} disabled={isExtracting}>
                 <Upload size={13} />
                 <span>{isExtracting ? "Extracting..." : "Extract Problems"}</span>
-              </button>
+              </Button>
             </div>
           </div>
         )}
@@ -498,10 +497,10 @@ export const ImportView: React.FC = () => {
               />
             </label>
             <div className="import-actions">
-              <button type="button" className="btn-primary" onClick={extractFromPaste}>
+              <Button variant="primary" onClick={extractFromPaste}>
                 <Upload size={13} />
                 <span>Parse Text</span>
-              </button>
+              </Button>
             </div>
           </div>
         )}
@@ -529,10 +528,10 @@ export const ImportView: React.FC = () => {
               <input className="import-input" value={manual.labDate} onChange={(e) => setManual((prev) => ({ ...prev, labDate: e.target.value }))} placeholder="21 Sep 2026 (optional)" />
             </label>
             <div className="import-actions">
-              <button type="button" className="btn-primary" onClick={addManualCandidate}>
+              <Button variant="primary" onClick={addManualCandidate}>
                 <Upload size={13} />
                 <span>Preview Entry</span>
-              </button>
+              </Button>
             </div>
           </div>
         )}
@@ -683,9 +682,8 @@ export const ImportView: React.FC = () => {
                 aria-label="Search existing problems"
               />
             </label>
-            <button
-              type="button"
-              className="btn-primary"
+            <Button
+              variant="primary"
               onClick={() => void confirmImport()}
               disabled={isImporting || candidates.length === 0}
             >
@@ -694,7 +692,7 @@ export const ImportView: React.FC = () => {
                 : selectedImportable.length > 0
                 ? `Confirm Import (${selectedImportable.length})`
                 : "Confirm Import (Summary Only)"}
-            </button>
+            </Button>
           </div>
 
           {existingMatches.length > 0 && (
@@ -733,7 +731,7 @@ export const ImportView: React.FC = () => {
             ))}
           </div>
         ) : (
-          <p className="empty-state-desc">No imports yet.</p>
+          <p className="m-0 text-sm text-muted max-w-[340px] leading-[1.45]">No imports yet.</p>
         )}
       </section>
     </div>

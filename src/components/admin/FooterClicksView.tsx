@@ -2,6 +2,7 @@ import React, { useEffect, useState, useMemo, useCallback } from "react";
 import { useAuth } from "../../context/useAuth";
 import { fetchAdminFooterClicks } from "../../services/adminService";
 import type { FooterClickItem, FooterClicksSummary } from "../../types/admin";
+import { Button, EmptyState, IconButton, Skeleton } from "../ui";
 import {
   MousePointerClick,
   RefreshCw,
@@ -145,7 +146,7 @@ export const FooterClicksView: React.FC = () => {
   if (isAuthLoading) {
     return (
       <div className="view-container" aria-busy="true" aria-label="Loading footer clicks">
-        <div className="skeleton-card" style={{ height: 180 }} />
+        <Skeleton variant="card" className="h-[180px]" />
       </div>
     );
   }
@@ -154,16 +155,14 @@ export const FooterClicksView: React.FC = () => {
   if (!user || !isAdmin) {
     return (
       <div className="view-container">
-        <div className="admin-page-container">
-          <div className="empty-state" style={{ marginTop: 60 }}>
-            <div className="empty-state-icon">
-              <AlertTriangle size={32} />
-            </div>
-            <h2 className="empty-state-title">Access Denied</h2>
-            <p className="empty-state-desc">
-              You do not have administrative privileges to access this area.
-            </p>
-          </div>
+        <div className="flex flex-col gap-4 w-full max-md:gap-3">
+          <EmptyState
+            className="mt-[60px]"
+            icon={<AlertTriangle size={32} />}
+            titleAs="h2"
+            title="Access Denied"
+            description="You do not have administrative privileges to access this area."
+          />
         </div>
       </div>
     );
@@ -187,52 +186,58 @@ export const FooterClicksView: React.FC = () => {
 
   return (
     <div className="view-container">
-      <div className="admin-page-container">
+      <div className="flex flex-col gap-4 w-full max-md:gap-3">
       {/* Header */}
-      <div className="admin-page-header">
+      <div className="flex items-start justify-between gap-4 pb-1 max-md:flex-col max-md:items-start max-md:gap-[10px]">
         <div>
-          <div className="admin-header-tag">
+          <div className="inline-flex items-center gap-[5px] text-[11px] font-semibold uppercase tracking-[0.06em] text-accent-text bg-accent-subtle border border-accent-border px-2 py-[2px] rounded-sm mb-[6px]">
             <ShieldCheck size={12} />
             <span>Admin Control Panel</span>
           </div>
-          <h1 className="admin-page-title">Footer Clicks</h1>
-          <p className="admin-page-subtitle">
+          <h1 className="text-[20px] font-bold text-primary tracking-[-0.02em] m-0 mb-1">
+            Footer Clicks
+          </h1>
+          <p className="text-[13px] text-muted m-0 max-w-[600px] leading-[1.45] max-md:text-sm">
             Track engagement on the public GitHub creator link across authenticated learners and anonymous visitors.
           </p>
         </div>
-        <button
-          type="button"
-          className="btn-secondary"
+        <Button
+          variant="secondary"
+          className="max-md:self-start"
           onClick={refreshClicks}
           disabled={isLoading || isRefreshing}
           title="Refresh clicks"
         >
-          <RefreshCw size={14} className={isRefreshing ? "spin" : ""} />
+          <RefreshCw size={14} className={isRefreshing ? "animate-spin" : ""} />
           <span>Refresh</span>
-        </button>
+        </Button>
       </div>
 
       {/* Summary KPI Cards */}
-      <div className="admin-kpi-grid">
-        <div className="admin-kpi-card">
-          <div className="admin-kpi-label">Total Clicks</div>
-          <div className="admin-kpi-val">{isLoading ? "…" : summary.total}</div>
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(160px,1fr))] gap-3 max-md:grid-cols-[repeat(auto-fit,minmax(130px,1fr))] max-md:gap-2">
+        <div className="bg-card border border-border-subtle rounded-md px-4 py-3 flex flex-col gap-1">
+          <div className="text-[11px] font-semibold uppercase tracking-[0.05em] text-muted">
+            Total Clicks
+          </div>
+          <div className="text-[20px] font-bold font-mono text-primary">
+            {isLoading ? "…" : summary.total}
+          </div>
         </div>
-        <div className="admin-kpi-card">
-          <div className="admin-kpi-label" style={{ display: "flex", alignItems: "center", gap: 4 }}>
-            <UserCheck size={13} style={{ color: "var(--status-completed)" }} />
+        <div className="bg-card border border-border-subtle rounded-md px-4 py-3 flex flex-col gap-1">
+          <div className="text-[11px] font-semibold uppercase tracking-[0.05em] text-muted flex items-center gap-1">
+            <UserCheck size={13} className="text-status-completed" />
             <span>Signed-in Clicks</span>
           </div>
-          <div className="admin-kpi-val" style={{ color: "var(--status-completed)" }}>
+          <div className="text-[20px] font-bold font-mono text-status-completed">
             {isLoading ? "…" : summary.signed_in}
           </div>
         </div>
-        <div className="admin-kpi-card">
-          <div className="admin-kpi-label" style={{ display: "flex", alignItems: "center", gap: 4 }}>
-            <UserX size={13} style={{ color: "var(--text-muted)" }} />
+        <div className="bg-card border border-border-subtle rounded-md px-4 py-3 flex flex-col gap-1">
+          <div className="text-[11px] font-semibold uppercase tracking-[0.05em] text-muted flex items-center gap-1">
+            <UserX size={13} className="text-muted" />
             <span>Anonymous Clicks</span>
           </div>
-          <div className="admin-kpi-val" style={{ color: "var(--text-secondary)" }}>
+          <div className="text-[20px] font-bold font-mono text-secondary">
             {isLoading ? "…" : summary.anonymous}
           </div>
         </div>
@@ -316,9 +321,9 @@ export const FooterClicksView: React.FC = () => {
 
       {/* Content Area */}
       {isLoading ? (
-        <div className="admin-loading-container">
-          <RefreshCw size={24} className="spin admin-loading-spinner" />
-          <p className="admin-loading-text">Loading footer click records...</p>
+        <div className="px-5 py-12 flex flex-col items-center justify-center gap-3">
+          <RefreshCw size={24} className="animate-spin text-accent-text" />
+          <p className="text-[13px] text-muted m-0">Loading footer click records...</p>
         </div>
       ) : error ? (
         <div className="admin-error-box">
@@ -327,35 +332,35 @@ export const FooterClicksView: React.FC = () => {
             <span>Error Loading Clicks</span>
           </div>
           <p className="admin-error-msg">{error}</p>
-          <button type="button" className="btn-secondary" onClick={refreshClicks}>
+          <Button variant="secondary" onClick={refreshClicks}>
             Try Again
-          </button>
+          </Button>
         </div>
       ) : filteredClicks.length === 0 ? (
-        <div className="empty-state">
-          <div className="empty-state-icon">
-            <MousePointerClick size={32} />
-          </div>
-          <h2 className="empty-state-title">No click events recorded</h2>
-          <p className="empty-state-desc">
-            {dateRange !== "all" || typeFilter !== "all"
+        <EmptyState
+          icon={<MousePointerClick size={32} />}
+          titleAs="h2"
+          title="No click events recorded"
+          description={
+            dateRange !== "all" || typeFilter !== "all"
               ? "No click events match the selected filters."
-              : "No clicks on the creator GitHub footer link have been recorded yet."}
-          </p>
-          {(dateRange !== "all" || typeFilter !== "all") && (
-            <button
-              type="button"
-              className="btn-secondary"
-              style={{ marginTop: 8 }}
-              onClick={() => {
-                setDateRange("all");
-                setTypeFilter("all");
-              }}
-            >
-              Reset Filters
-            </button>
-          )}
-        </div>
+              : "No clicks on the creator GitHub footer link have been recorded yet."
+          }
+          action={
+            (dateRange !== "all" || typeFilter !== "all") && (
+              <Button
+                variant="secondary"
+                className="mt-2"
+                onClick={() => {
+                  setDateRange("all");
+                  setTypeFilter("all");
+                }}
+              >
+                Reset Filters
+              </Button>
+            )
+          }
+        />
       ) : (
         <div className="table-container admin-table-container">
           <table className="problems-table admin-table admin-clicks-table">
@@ -395,19 +400,19 @@ export const FooterClicksView: React.FC = () => {
                       <span className="admin-user-email-placeholder">—</span>
                     )}
                   </td>
-                  <td style={{ textAlign: "center" }}>
-                    {click.visitor_type === "signed_in" ? (
-                      <span className="admin-badge admin-badge-admin" style={{ color: "var(--status-completed)", borderColor: "rgba(16, 185, 129, 0.3)", backgroundColor: "rgba(16, 185, 129, 0.1)" }}>
-                        <UserCheck size={11} />
-                        Signed in
-                      </span>
-                    ) : (
-                      <span className="admin-badge admin-badge-user">
-                        <UserX size={11} />
-                        Anonymous
-                      </span>
-                    )}
-                  </td>
+                    <td className="text-center">
+                      {click.visitor_type === "signed_in" ? (
+                        <span className="admin-badge text-status-completed border-status-completed-border bg-status-completed-bg">
+                          <UserCheck size={11} />
+                          Signed in
+                        </span>
+                      ) : (
+                        <span className="admin-badge admin-badge-user">
+                          <UserX size={11} />
+                          Anonymous
+                        </span>
+                      )}
+                    </td>
                 </tr>
               ))}
             </tbody>
@@ -420,24 +425,20 @@ export const FooterClicksView: React.FC = () => {
                 Page {currentPage} of {totalPages} ({filteredClicks.length} total)
               </span>
               <div className="admin-pagination-actions">
-                <button
-                  type="button"
-                  className="btn-icon"
+                <IconButton
                   disabled={currentPage === 1}
                   onClick={() => handlePageChange(currentPage - 1)}
                   aria-label="Previous page"
                 >
                   <ChevronLeft size={16} />
-                </button>
-                <button
-                  type="button"
-                  className="btn-icon"
+                </IconButton>
+                <IconButton
                   disabled={currentPage === totalPages}
                   onClick={() => handlePageChange(currentPage + 1)}
                   aria-label="Next page"
                 >
                   <ChevronRight size={16} />
-                </button>
+                </IconButton>
               </div>
             </div>
           )}

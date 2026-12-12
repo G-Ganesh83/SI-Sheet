@@ -5,6 +5,7 @@ import { StatusBadge } from "./StatusBadge";
 import { RevisionBookmark } from "./RevisionBookmark";
 import { ExternalLink, X, Calendar, Tag, FileText, Check, Lock, Pencil } from "lucide-react";
 import { EditProblemModal } from "../admin/EditProblemModal";
+import { Button, IconButton, getButtonClasses } from "../ui";
 
 export const ProblemDrawer: React.FC = () => {
   const {
@@ -119,7 +120,13 @@ export const ProblemDrawer: React.FC = () => {
   };
 
   return (
-    <div className="drawer-overlay" onClick={requestCloseDrawer}>
+    <div
+      className="drawer-overlay"
+      onClick={requestCloseDrawer}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="drawer-problem-title"
+    >
       <div className="drawer-content" onClick={(e) => e.stopPropagation()}>
         <div className="drawer-handle" />
         <div className="drawer-header">
@@ -132,29 +139,28 @@ export const ProblemDrawer: React.FC = () => {
                 ID: {problem.id}
               </span>
               {isAdmin && (
-                <button
-                  type="button"
-                  className="btn-secondary drawer-edit-btn"
+                <Button
+                  variant="secondary"
+                  className="h-[22px] px-[7px] py-0 text-[11px] gap-1 ml-auto"
                   onClick={() => setIsEditOpen(true)}
                   title={`Edit ${problem.title}`}
                 >
                   <Pencil size={11} />
                   <span>Edit</span>
-                </button>
+                </Button>
               )}
             </div>
-            <h2 className="drawer-title">
+            <h2 id="drawer-problem-title" className="drawer-title">
               {problem.title}
             </h2>
           </div>
-          <button
-            type="button"
-            className="btn-icon drawer-close-btn"
+          <IconButton
+            className="drawer-close-btn"
             onClick={requestCloseDrawer}
             aria-label="Close inspector drawer"
           >
             <X size={16} />
-          </button>
+          </IconButton>
         </div>
 
         <div className="drawer-body">
@@ -183,7 +189,10 @@ export const ProblemDrawer: React.FC = () => {
             href={problem.url}
             target="_blank"
             rel="noopener noreferrer"
-            className="btn-primary drawer-link-btn"
+            className={getButtonClasses({
+              variant: "primary",
+              className: "w-full py-2 px-[14px] text-[12.5px] no-underline box-border",
+            })}
           >
             <span>Open Problem on {problem.platform}</span>
             <ExternalLink size={13} />
@@ -264,11 +273,11 @@ export const ProblemDrawer: React.FC = () => {
             {!user ? (
               <button
                 type="button"
-                className="auth-notes-gate"
+                className="flex items-center justify-center gap-2 w-full px-[14px] py-5 rounded-md border border-dashed border-border-subtle bg-app text-muted text-[13px] cursor-pointer transition-[border-color,color,background-color] duration-200 hover:border-border-strong hover:text-primary hover:bg-card-hover focus-visible:outline-2 focus-visible:outline-border-strong focus-visible:outline-offset-1"
                 onClick={showAuthPrompt}
                 aria-label="Sign in to save notes"
               >
-                <Lock size={14} className="auth-notes-gate-icon" />
+                <Lock size={14} className="shrink-0 opacity-70" />
                 <span>Sign in to save personal notes</span>
               </button>
             ) : (
@@ -285,32 +294,27 @@ export const ProblemDrawer: React.FC = () => {
                 {confirmDiscard ? (
                   <div className="drawer-notes-footer notes-discard-bar" role="alert">
                     <span className="unsaved-prompt-text">Unsaved note changes — discard?</span>
-                    <div style={{ display: "flex", gap: 6 }}>
-                      <button
-                        type="button"
-                        className="btn-secondary"
-                        onClick={() => setConfirmDiscard(false)}
-                      >
+                    <div className="flex gap-[6px]">
+                      <Button variant="secondary" onClick={() => setConfirmDiscard(false)}>
                         Keep editing
-                      </button>
-                      <button
-                        type="button"
-                        className="btn-primary"
+                      </Button>
+                      <Button
+                        variant="primary"
                         onClick={() => {
                           setConfirmDiscard(false);
                           setSelectedProblemId(null);
                         }}
                       >
                         Discard
-                      </button>
+                      </Button>
                     </div>
                   </div>
                 ) : (
                   <div className="drawer-notes-footer">
-                    <button type="button" className="btn-secondary" onClick={handleSaveNotes}>
+                    <Button variant="secondary" onClick={handleSaveNotes}>
                       <Check size={13} />
                       <span>Save Notes</span>
-                    </button>
+                    </Button>
                   </div>
                 )}
               </>

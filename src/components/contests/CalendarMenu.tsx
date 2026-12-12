@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { CalendarPlus, ChevronDown, Download, ExternalLink } from "lucide-react";
 import type { Contest } from "../../types/contest";
 import { buildGoogleCalendarUrl, downloadContestIcs } from "../../utils/contestUtils";
-import { SidebarTooltip } from "../common/SidebarTooltip";
+import { Tooltip } from "../ui";
 
 interface CalendarMenuProps {
   contest: Contest;
@@ -49,7 +49,7 @@ export const CalendarMenu: React.FC<CalendarMenuProps> = ({
       className={`contest-calendar-menu ${open ? "dropdown-open" : ""}`}
       onClick={(e) => e.stopPropagation()}
     >
-      <SidebarTooltip label="Add to calendar" placement="top" disabled={!iconOnly} inline>
+      <Tooltip label="Add to calendar" placement="top" disabled={!iconOnly} inline>
         <button
           type="button"
           className={`contest-calendar-trigger ${compact ? "is-compact" : ""} ${
@@ -64,7 +64,7 @@ export const CalendarMenu: React.FC<CalendarMenuProps> = ({
           {!iconOnly && <span className="contest-calendar-trigger-label">Calendar</span>}
           {!iconOnly && <ChevronDown size={11} aria-hidden="true" />}
         </button>
-      </SidebarTooltip>
+      </Tooltip>
 
       {open && (
         <div className="contest-calendar-popover" role="menu" aria-label="Calendar export options">

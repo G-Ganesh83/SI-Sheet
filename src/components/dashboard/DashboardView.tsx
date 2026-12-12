@@ -39,8 +39,9 @@ import {
 import { RevisionBookmark } from "../common/RevisionBookmark";
 import { StatusBadge } from "../common/StatusBadge";
 import { ContestPreview } from "../contests/ContestPreview";
-import { SidebarTooltip } from "../common/SidebarTooltip";
 import { SectionDragHandle } from "./SectionDragHandle";
+import { Badge, ProgressBar, Skeleton, Tooltip, getIconButtonClasses } from "../ui";
+import styles from "./DashboardView.module.css";
 
 interface GridSlotStyle {
   gridColumn: string;
@@ -736,6 +737,7 @@ export const DashboardView: React.FC = () => {
         layout={effectiveLayout}
         isDragging={activeDrag?.widgetId === widgetId}
         isKeyboardPickedUp={keyboardPickedUp === widgetId}
+        compactGutter={widgetId === "contests"}
         onPointerDragStart={handlePointerDragStart}
         onKeyboardAction={handleKeyboardAction}
         onMenuMove={handleMenuMove}
@@ -746,13 +748,13 @@ export const DashboardView: React.FC = () => {
     if (widgetId === "practice") {
       return (
         <section
-          className="dash-open-section"
+          className={styles.dashOpenSection}
           aria-labelledby="dash-practice-heading"
         >
-          <div className="dash-open-header">
-            <div className="dash-open-title-group">
+          <div className={styles.dashOpenHeader}>
+            <div className={styles.dashOpenTitleGroup}>
               {dragHandle}
-              <h2 className="dash-open-title" id="dash-practice-heading">
+              <h2 className={styles.dashOpenTitle} id="dash-practice-heading">
                 {user ? "Continue practicing" : "Suggested to start"}
               </h2>
             </div>
@@ -767,20 +769,20 @@ export const DashboardView: React.FC = () => {
           </div>
 
           {isLoadingCatalog && problems.length === 0 ? (
-            <div className="dash-list-skeletons" aria-busy="true" aria-label="Loading problems">
+            <div className={styles.dashListSkeletons} aria-busy="true" aria-label="Loading problems">
               {Array.from({ length: 4 }).map((_, idx) => (
-                <div key={idx} className="skeleton-row" />
+                <Skeleton key={idx} variant="row" />
               ))}
             </div>
           ) : practiceProblems.length > 0 ? (
-            <div className="dash-hairline-list">
+            <div className={styles.dashHairlineList}>
               {practiceProblems.map((p, index) => {
                 const progress = getProgress(p.id);
                 const isDropdownOpen = openStatusProblemId === p.id;
                 return (
                   <div
                     key={p.id}
-                    className={`dash-problem-row ${isDropdownOpen ? "dropdown-open" : ""}`}
+                    className={`${styles.dashProblemRow} ${isDropdownOpen ? "dropdown-open" : ""}`}
                     data-tour-id={index === 0 ? "progress-controls" : undefined}
                     onClick={() => setSelectedProblemId(p.id)}
                     onKeyDown={(e) => {
@@ -793,7 +795,7 @@ export const DashboardView: React.FC = () => {
                     tabIndex={0}
                     title="Open problem details & notes"
                   >
-                    <div className="dash-problem-left">
+                    <div className={styles.dashProblemLeft}>
                       {user ? (
                         <div
                           className="compact-status-control"
@@ -811,16 +813,16 @@ export const DashboardView: React.FC = () => {
                       ) : (
                         <Circle
                           size={11}
-                          className="dash-anon-bullet"
+                          className={styles.dashAnonBullet}
                           aria-hidden="true"
                         />
                       )}
-                      <span className="dash-problem-title">{p.title}</span>
+                      <span className={styles.dashProblemTitle}>{p.title}</span>
                     </div>
 
-                    <div className="dash-problem-right">
+                    <div className={styles.dashProblemRight}>
                       {p.topics[0] && (
-                        <span className="dash-problem-topic">{p.topics[0]}</span>
+                        <span className={styles.dashProblemTopic}>{p.topics[0]}</span>
                       )}
                       {user && (
                         <div
@@ -834,25 +836,25 @@ export const DashboardView: React.FC = () => {
                           />
                         </div>
                       )}
-                      <SidebarTooltip label={`Open on ${p.platform}`} placement="top" inline>
+                      <Tooltip label={`Open on ${p.platform}`} placement="top" inline>
                         <a
                           href={p.url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="btn-icon dash-row-ext"
+                          className={getIconButtonClasses({ className: styles.dashRowExt })}
                           onClick={(e) => e.stopPropagation()}
                           aria-label={`Open ${p.title} on ${p.platform}`}
                         >
                           <ExternalLink size={12} aria-hidden="true" />
                         </a>
-                      </SidebarTooltip>
+                      </Tooltip>
                     </div>
                   </div>
                 );
               })}
             </div>
           ) : (
-            <div className="dash-compact-empty">
+            <div className={styles.dashCompactEmpty}>
               <span>All catalog problems are completed.</span>
               <button
                 type="button"
@@ -870,17 +872,17 @@ export const DashboardView: React.FC = () => {
     if (widgetId === "revision") {
       return (
         <section
-          className="dash-open-section"
+          className={styles.dashOpenSection}
           aria-labelledby="dash-revision-heading"
         >
-          <div className="dash-open-header">
-            <div className="dash-open-title-group">
+          <div className={styles.dashOpenHeader}>
+            <div className={styles.dashOpenTitleGroup}>
               {dragHandle}
-              <h2 className="dash-open-title" id="dash-revision-heading">
+              <h2 className={styles.dashOpenTitle} id="dash-revision-heading">
                 Revision queue
               </h2>
               {user && (
-                <span className="section-count-badge">{revisionCount}</span>
+                <Badge variant="muted-count">{revisionCount}</Badge>
               )}
             </div>
 
@@ -897,14 +899,14 @@ export const DashboardView: React.FC = () => {
           </div>
 
           {user && revisionProblems.length > 0 ? (
-            <div className="dash-hairline-list">
+            <div className={styles.dashHairlineList}>
               {revisionProblems.slice(0, 3).map((p) => {
                 const progress = getProgress(p.id);
                 const isDropdownOpen = openStatusProblemId === p.id;
                 return (
                   <div
                     key={p.id}
-                    className={`dash-problem-row ${isDropdownOpen ? "dropdown-open" : ""}`}
+                    className={`${styles.dashProblemRow} ${isDropdownOpen ? "dropdown-open" : ""}`}
                     onClick={() => setSelectedProblemId(p.id)}
                     onKeyDown={(e) => {
                       if (e.key === "Enter" || e.key === " ") {
@@ -916,7 +918,7 @@ export const DashboardView: React.FC = () => {
                     tabIndex={0}
                     title="Inspect problem & notes"
                   >
-                    <div className="dash-problem-left">
+                    <div className={styles.dashProblemLeft}>
                       <div
                         className="compact-status-control"
                         onClick={(e) => e.stopPropagation()}
@@ -930,32 +932,32 @@ export const DashboardView: React.FC = () => {
                           }
                         />
                       </div>
-                      <span className="dash-problem-title">{p.title}</span>
+                      <span className={styles.dashProblemTitle}>{p.title}</span>
                     </div>
 
-                    <div className="dash-problem-right">
+                    <div className={styles.dashProblemRight}>
                       {p.topics[0] && (
-                        <span className="dash-problem-topic">{p.topics[0]}</span>
+                        <span className={styles.dashProblemTopic}>{p.topics[0]}</span>
                       )}
-                      <SidebarTooltip label={`Open on ${p.platform}`} placement="top" inline>
+                      <Tooltip label={`Open on ${p.platform}`} placement="top" inline>
                         <a
                           href={p.url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="btn-icon dash-row-ext"
+                          className={getIconButtonClasses({ className: styles.dashRowExt })}
                           onClick={(e) => e.stopPropagation()}
                           aria-label={`Open ${p.title} on ${p.platform}`}
                         >
                           <ExternalLink size={12} aria-hidden="true" />
                         </a>
-                      </SidebarTooltip>
+                      </Tooltip>
                     </div>
                   </div>
                 );
               })}
             </div>
           ) : (
-            <div className="dash-compact-empty">
+            <div className={styles.dashCompactEmpty}>
               <span>
                 {user
                   ? "No problems flagged yet. Bookmark any problem to review it here."
@@ -983,13 +985,13 @@ export const DashboardView: React.FC = () => {
 
     return (
       <section
-        className="dash-topics-band"
+        className={styles.dashTopicsBand}
         aria-labelledby="dash-topics-heading"
       >
-        <div className="dash-topics-header">
-          <div className="dash-open-title-group">
+        <div className={styles.dashTopicsHeader}>
+          <div className={styles.dashOpenTitleGroup}>
             {dragHandle}
-            <h2 className="dash-topics-title" id="dash-topics-heading">
+            <h2 className={styles.dashTopicsTitle} id="dash-topics-heading">
               Topics overview
             </h2>
           </div>
@@ -1004,44 +1006,43 @@ export const DashboardView: React.FC = () => {
         </div>
 
         {isLoadingCatalog && problems.length === 0 ? (
-          <div className="dash-topic-grid" aria-busy="true" aria-label="Loading topics">
+          <div className={styles.dashTopicGrid} aria-busy="true" aria-label="Loading topics">
             {Array.from({ length: 8 }).map((_, idx) => (
-              <div key={idx} className="skeleton-row" />
+              <Skeleton key={idx} variant="row" />
             ))}
           </div>
         ) : (
-          <div className="dash-topic-grid">
+          <div className={styles.dashTopicGrid}>
             {visibleTopics.map((t) => {
               const pct = t.total > 0 ? Math.round((t.completed / t.total) * 100) : 0;
               return (
                 <button
                   key={t.topic}
                   type="button"
-                  className="dash-topic-row"
+                  className={styles.dashTopicRow}
                   onClick={() => selectTopicFilter(t.topic)}
                   title={`Filter problems by ${t.topic}`}
                 >
-                  <span className="dash-topic-name">{t.topic}</span>
+                  <span className={styles.dashTopicName}>{t.topic}</span>
 
-                  <div className="dash-topic-meta">
+                  <div className={styles.dashTopicMeta}>
                     {user ? (
                       <>
-                        <span className="dash-topic-count">
+                        <span className={styles.dashTopicCount}>
                           {t.completed} / {t.total}
                         </span>
-                        <span className="dash-topic-bar" aria-hidden="true">
-                          <span
-                            className="dash-topic-bar-fill"
-                            style={{ width: `${pct}%` }}
-                          />
-                        </span>
+                        <ProgressBar
+                          value={pct}
+                          height="md"
+                          className={styles.dashTopicBar}
+                        />
                       </>
                     ) : (
                       <>
-                        <span className="dash-topic-count">{t.total} problems</span>
+                        <span className={styles.dashTopicCount}>{t.total} problems</span>
                         <ChevronRight
                           size={13}
-                          className="dash-topic-chevron"
+                          className={styles.dashTopicChevron}
                           aria-hidden="true"
                         />
                       </>
@@ -1058,23 +1059,23 @@ export const DashboardView: React.FC = () => {
 
   return (
     <div className="view-container">
-      <div className="dashboard-content-shell">
-        <div className="sr-only" aria-live="polite" aria-atomic="true">
+      <div className={styles.dashboardContentShell}>
+        <div className={styles.srOnly} aria-live="polite" aria-atomic="true">
           {announcement}
         </div>
 
         {/* Top Command Header (Fixed) */}
-        <header className="dash-header">
-          <div className="dash-header-row">
-            <div className="dash-heading-stack">
-              <h1 className="dash-page-title">Dashboard</h1>
+        <header className={styles.dashHeader}>
+          <div className={styles.dashHeaderRow}>
+            <div className={styles.dashHeadingStack}>
+              <h1 className={styles.dashPageTitle}>Dashboard</h1>
             </div>
 
-            <div className="dash-header-actions">
+            <div className={styles.dashHeaderActions}>
               {!user && (
                 <button
                   type="button"
-                  className="dash-signin-btn"
+                  className={styles.dashSigninBtn}
                   onClick={() => void signInWithGoogle()}
                 >
                   <LogIn size={13} aria-hidden="true" />
@@ -1083,7 +1084,7 @@ export const DashboardView: React.FC = () => {
               )}
               <button
                 type="button"
-                className="dash-browse-link"
+                className={styles.dashBrowseLink}
                 onClick={() => setActiveTab("problems")}
               >
                 <span>Browse Problems</span>
@@ -1094,58 +1095,51 @@ export const DashboardView: React.FC = () => {
         </header>
 
         {/* Level 1: Open Overview Metrics Strip (Fixed) */}
-        <section className="dash-metrics-band" aria-label="Workspace overview metrics">
-          <div className="dash-metrics-strip">
+        <section className={styles.dashMetricsBand} aria-label="Workspace overview metrics">
+          <div className={styles.dashMetricsStrip}>
             {user ? (
               <>
-                <div className="dash-metric-cell">
-                  <span className="dash-metric-label">Solved</span>
-                  <div className="dash-metric-value-row">
-                    <span className="dash-metric-value">
+                <div className={styles.dashMetricCell}>
+                  <span className={styles.dashMetricLabel}>Solved</span>
+                  <div className={styles.dashMetricValueRow}>
+                    <span className={styles.dashMetricValue}>
                       {completedCount}
-                      <span className="dash-metric-denom"> / {totalProblems}</span>
+                      <span className={styles.dashMetricDenom}> / {totalProblems}</span>
                     </span>
                     {inProgressCount > 0 && (
-                      <span className="dash-metric-aside">{inProgressCount} active</span>
+                      <span className={styles.dashMetricAside}>{inProgressCount} active</span>
                     )}
                   </div>
                 </div>
 
-                <div className="dash-metric-cell">
-                  <span className="dash-metric-label">Completion</span>
-                  <div className="dash-metric-value-row">
-                    <span className="dash-metric-value">{completionPercentage}%</span>
+                <div className={styles.dashMetricCell}>
+                  <span className={styles.dashMetricLabel}>Completion</span>
+                  <div className={styles.dashMetricValueRow}>
+                    <span className={styles.dashMetricValue}>{completionPercentage}%</span>
                   </div>
-                  <div
-                    className="dash-metric-progress-track"
-                    role="progressbar"
-                    aria-valuenow={completionPercentage}
-                    aria-valuemin={0}
-                    aria-valuemax={100}
-                    aria-label="Overall problem completion"
-                  >
-                    <div
-                      className="dash-metric-progress-fill"
-                      style={{ width: `${completionPercentage}%` }}
-                    />
+                  <ProgressBar
+                    value={completionPercentage}
+                    height="md"
+                    label="Overall problem completion"
+                    className="max-w-[168px] mt-[5px] self-start"
+                  />
+                </div>
+
+                <div className={styles.dashMetricCell}>
+                  <span className={styles.dashMetricLabel}>Revision queue</span>
+                  <div className={styles.dashMetricValueRow}>
+                    <span className={styles.dashMetricValue}>{revisionCount}</span>
                   </div>
                 </div>
 
-                <div className="dash-metric-cell">
-                  <span className="dash-metric-label">Revision queue</span>
-                  <div className="dash-metric-value-row">
-                    <span className="dash-metric-value">{revisionCount}</span>
-                  </div>
-                </div>
-
-                <div className="dash-metric-cell">
-                  <span className="dash-metric-label">Upcoming contests</span>
-                  <div className="dash-metric-value-row">
-                    <span className="dash-metric-value">{upcomingContestMetricValue}</span>
+                <div className={styles.dashMetricCell}>
+                  <span className={styles.dashMetricLabel}>Upcoming contests</span>
+                  <div className={styles.dashMetricValueRow}>
+                    <span className={styles.dashMetricValue}>{upcomingContestMetricValue}</span>
                     {!isContestLoading && contestBreakdown.liveCount > 0 && (
                       <button
                         type="button"
-                        className="dash-metric-live-btn"
+                        className={styles.dashMetricLiveBtn}
                         onClick={() => setActiveTab("contests", { contestStatus: "live" })}
                         title={`View ${contestBreakdown.liveCount} currently running contest${
                           contestBreakdown.liveCount === 1 ? "" : "s"
@@ -1162,35 +1156,35 @@ export const DashboardView: React.FC = () => {
               </>
             ) : (
               <>
-                <div className="dash-metric-cell">
-                  <span className="dash-metric-label">Problems</span>
-                  <div className="dash-metric-value-row">
-                    <span className="dash-metric-value">{totalProblems}</span>
+                <div className={styles.dashMetricCell}>
+                  <span className={styles.dashMetricLabel}>Problems</span>
+                  <div className={styles.dashMetricValueRow}>
+                    <span className={styles.dashMetricValue}>{totalProblems}</span>
                   </div>
                 </div>
 
-                <div className="dash-metric-cell">
-                  <span className="dash-metric-label">Topics</span>
-                  <div className="dash-metric-value-row">
-                    <span className="dash-metric-value">{allTopics.length}</span>
+                <div className={styles.dashMetricCell}>
+                  <span className={styles.dashMetricLabel}>Topics</span>
+                  <div className={styles.dashMetricValueRow}>
+                    <span className={styles.dashMetricValue}>{allTopics.length}</span>
                   </div>
                 </div>
 
-                <div className="dash-metric-cell">
-                  <span className="dash-metric-label">Lab sessions</span>
-                  <div className="dash-metric-value-row">
-                    <span className="dash-metric-value">{allLabDates.length}</span>
+                <div className={styles.dashMetricCell}>
+                  <span className={styles.dashMetricLabel}>Lab sessions</span>
+                  <div className={styles.dashMetricValueRow}>
+                    <span className={styles.dashMetricValue}>{allLabDates.length}</span>
                   </div>
                 </div>
 
-                <div className="dash-metric-cell">
-                  <span className="dash-metric-label">Upcoming contests</span>
-                  <div className="dash-metric-value-row">
-                    <span className="dash-metric-value">{upcomingContestMetricValue}</span>
+                <div className={styles.dashMetricCell}>
+                  <span className={styles.dashMetricLabel}>Upcoming contests</span>
+                  <div className={styles.dashMetricValueRow}>
+                    <span className={styles.dashMetricValue}>{upcomingContestMetricValue}</span>
                     {!isContestLoading && contestBreakdown.liveCount > 0 && (
                       <button
                         type="button"
-                        className="dash-metric-live-btn"
+                        className={styles.dashMetricLiveBtn}
                         onClick={() => setActiveTab("contests", { contestStatus: "live" })}
                         title={`View ${contestBreakdown.liveCount} currently running contest${
                           contestBreakdown.liveCount === 1 ? "" : "s"
@@ -1212,12 +1206,12 @@ export const DashboardView: React.FC = () => {
         {/* Flat 4-Section Sortable CSS Grid Canvas (Keyed siblings never unmount!) */}
         <div
           ref={canvasRef}
-          className={`dash-layout-canvas ${
+          className={`${styles.dashLayoutCanvas} ${
             effectiveLayout.contestsSide === "left" && !effectiveLayout.contestsFullWidth
-              ? "is-contests-left"
+              ? styles.isContestsLeft
               : ""
-          } ${activeDrag ? "is-dragging-active" : ""} ${
-            resizingWidgetId ? "is-resizing-active" : ""
+          } ${activeDrag ? styles.isDraggingActive : ""} ${
+            resizingWidgetId ? styles.isResizingActive : ""
           }`}
           style={canvasStyle}
         >
@@ -1236,11 +1230,11 @@ export const DashboardView: React.FC = () => {
                   sectionRefs.current[widgetId] = el;
                 }}
                 data-widget-id={widgetId}
-                className={`dash-section-shell ${
-                  slot.isTopAlignedRow ? "is-top-aligned-row" : ""
-                } ${isPlaceholder ? "is-drag-placeholder" : ""} ${
-                  isPicked ? "is-keyboard-picked" : ""
-                } ${isResizing ? "is-resizing" : ""}`}
+                className={`${styles.dashSectionShell} ${
+                  slot.isTopAlignedRow ? styles.isTopAlignedRow : ""
+                } ${isPlaceholder ? styles.isDragPlaceholder : ""} ${
+                  isPicked ? styles.isKeyboardPicked : ""
+                } ${isResizing ? styles.isResizing : ""}`}
                 style={{
                   gridColumn: slot.gridColumn,
                   gridRow: slot.gridRow,
@@ -1248,7 +1242,7 @@ export const DashboardView: React.FC = () => {
                 }}
               >
                 {renderSectionContent(widgetId)}
-                <SidebarTooltip
+                <Tooltip
                   label="Drag to resize · Double-click for full width"
                   placement="top"
                   disabled={Boolean(resizingWidgetId || activeDrag)}
@@ -1256,9 +1250,9 @@ export const DashboardView: React.FC = () => {
                 >
                   <button
                     type="button"
-                    className={`dash-resize-handle is-${resizeEdge} ${
-                      isResizing ? "is-active" : ""
-                    }`}
+                    className={`${styles.dashResizeHandle} ${
+                      resizeEdge === "left" ? styles.isLeft : styles.isRight
+                    } ${isResizing ? styles.isActive : ""}`}
                     aria-label={`Resize ${DASHBOARD_WIDGET_LABELS[widgetId]}. Use Left or Right Arrow keys to adjust width, Enter to toggle full width, Home to reset.`}
                     onPointerDown={(e) => handleResizePointerDown(widgetId, e)}
                     onKeyDown={(e) => handleResizeKeyDown(widgetId, e)}
@@ -1279,7 +1273,7 @@ export const DashboardView: React.FC = () => {
                       }
                     }}
                   />
-                </SidebarTooltip>
+                </Tooltip>
               </div>
             );
           })}
@@ -1289,7 +1283,7 @@ export const DashboardView: React.FC = () => {
         {activeDrag &&
           createPortal(
             <div
-              className="dash-drag-overlay"
+              className={styles.dashDragOverlay}
               aria-hidden="true"
               style={{
                 width: activeDrag.width,

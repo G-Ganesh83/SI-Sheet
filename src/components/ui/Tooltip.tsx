@@ -1,9 +1,9 @@
 import React, { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
-type TooltipPlacement = "right" | "top" | "bottom";
+export type TooltipPlacement = "right" | "top" | "bottom";
 
-interface SidebarTooltipProps {
+export interface TooltipProps {
   label: string;
   disabled?: boolean;
   delayMs?: number;
@@ -18,7 +18,7 @@ interface TooltipCoords {
   resolvedPlacement: TooltipPlacement | "left";
 }
 
-export const SidebarTooltip: React.FC<SidebarTooltipProps> = ({
+export const Tooltip: React.FC<TooltipProps> = ({
   label,
   disabled = false,
   delayMs = 220,

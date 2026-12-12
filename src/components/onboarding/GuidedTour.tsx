@@ -4,6 +4,7 @@ import { X, ChevronLeft, ChevronRight } from "lucide-react";
 import { useAuth } from "../../context/useAuth";
 import { useTracker } from "../../context/useTracker";
 import { loadOnboardingState, saveOnboardingState } from "../../utils/storage";
+import { Button, IconButton } from "../ui";
 
 interface TourStep {
   id: string;
@@ -307,14 +308,13 @@ export const GuidedTour: React.FC<GuidedTourProps> = ({ ready }) => {
           <span className="tour-step-indicator">
             {stepIndex + 1} / {activeSteps.length}
           </span>
-          <button
-            type="button"
-            className="btn-icon tour-close-btn"
+          <IconButton
+            className="w-[24px] h-[24px]"
             onClick={() => closeTour("dismissed")}
             aria-label="Close quick guide"
           >
             <X size={13} />
-          </button>
+          </IconButton>
         </div>
 
         <h3 id="tour-step-title" className="tour-tooltip-title">
@@ -339,18 +339,18 @@ export const GuidedTour: React.FC<GuidedTourProps> = ({ ready }) => {
 
           <div className="tour-nav-actions">
             {!isFirst && (
-              <button
-                type="button"
-                className="btn-secondary tour-btn-sm"
+              <Button
+                variant="secondary"
+                size="sm"
                 onClick={() => setStepIndex((i) => Math.max(0, i - 1))}
               >
                 <ChevronLeft size={13} />
                 <span>Back</span>
-              </button>
+              </Button>
             )}
-            <button
-              type="button"
-              className="btn-primary tour-btn-sm"
+            <Button
+              variant="primary"
+              size="sm"
               onClick={() => {
                 if (isLast) {
                   closeTour("completed");
@@ -361,7 +361,7 @@ export const GuidedTour: React.FC<GuidedTourProps> = ({ ready }) => {
             >
               <span>{isLast ? "Finish" : "Next"}</span>
               {!isLast && <ChevronRight size={13} />}
-            </button>
+            </Button>
           </div>
         </div>
       </div>

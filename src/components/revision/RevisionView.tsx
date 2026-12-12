@@ -3,6 +3,8 @@ import { useTracker } from "../../context/useTracker";
 import { useAuth } from "../../context/useAuth";
 import { ProblemRow } from "../problems/ProblemRow";
 import { ProblemTableColgroup, ProblemTableHead } from "../problems/ProblemTableStructure";
+import { Badge, Button, EmptyState } from "../ui";
+import tableStyles from "../problems/ProblemTable.module.css";
 import { RotateCcw, LogIn } from "lucide-react";
 
 export const RevisionView: React.FC = () => {
@@ -29,43 +31,42 @@ export const RevisionView: React.FC = () => {
           <div className="view-title-group">
             <h1 className="view-title">Revision Queue</h1>
             {user ? (
-              <div className="revision-pill-badge">
+              <Badge variant="pill">
                 <RotateCcw size={11} />
                 <span>
                   {revisionProblems.length} {revisionProblems.length === 1 ? "problem" : "problems"} marked
                 </span>
-              </div>
+              </Badge>
             ) : (
-              <div className="revision-pill-badge muted">
+              <Badge variant="pill-muted">
                 <span>Personal Tracking</span>
-              </div>
+              </Badge>
             )}
           </div>
         </div>
       </div>
 
       {!user ? (
-        <div className="empty-state empty-state-card">
-          <div className="empty-state-icon-box revision-accent">
-            <RotateCcw size={18} />
-          </div>
-          <h3 className="empty-state-title">Sign in to track revision problems</h3>
-          <p className="empty-state-desc">
-            Flag tricky edge cases or alternate approaches to revisit them anytime. Sign in to start your personal revision queue.
-          </p>
-          <button
-            type="button"
-            className="btn-primary"
-            style={{ marginTop: 8 }}
-            onClick={showAuthPrompt}
-          >
-            <LogIn size={13} />
-            <span>Sign In with Google</span>
-          </button>
-        </div>
+        <EmptyState
+          variant="card"
+          icon={<RotateCcw size={18} />}
+          iconVariant="accent-box"
+          title="Sign in to track revision problems"
+          description="Flag tricky edge cases or alternate approaches to revisit them anytime. Sign in to start your personal revision queue."
+          action={
+            <Button variant="primary" className="mt-[8px]" onClick={showAuthPrompt}>
+              <LogIn size={13} />
+              <span>Sign In with Google</span>
+            </Button>
+          }
+        />
       ) : revisionProblems.length > 0 ? (
-        <div className="problem-table-container">
-          <table className={`problem-table ${tableDensity === "compact" ? "density-compact" : ""}`}>
+        <div className={tableStyles.problemTableContainer}>
+          <table
+            className={`${tableStyles.problemTable} ${
+              tableDensity === "compact" ? tableStyles.densityCompact : ""
+            }`}
+          >
             <ProblemTableColgroup />
             <ProblemTableHead />
             <tbody>
@@ -81,23 +82,22 @@ export const RevisionView: React.FC = () => {
           </table>
         </div>
       ) : (
-        <div className="empty-state empty-state-card">
-          <div className="empty-state-icon-box revision-accent">
-            <RotateCcw size={18} />
-          </div>
-          <h3 className="empty-state-title">No problems marked for revision</h3>
-          <p className="empty-state-desc">
-            Check the revision box on any problem to build your custom interview preparation queue.
-          </p>
-          <button
-            type="button"
-            className="btn-secondary"
-            style={{ marginTop: 8 }}
-            onClick={() => setActiveTab("problems")}
-          >
-            Explore Problems
-          </button>
-        </div>
+        <EmptyState
+          variant="card"
+          icon={<RotateCcw size={18} />}
+          iconVariant="accent-box"
+          title="No problems marked for revision"
+          description="Check the revision box on any problem to build your custom interview preparation queue."
+          action={
+            <Button
+              variant="secondary"
+              className="mt-[8px]"
+              onClick={() => setActiveTab("problems")}
+            >
+              Explore Problems
+            </Button>
+          }
+        />
       )}
     </div>
   );

@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { ArrowUpDown, Rows3, Rows4, SlidersHorizontal, X } from "lucide-react";
 import { useTracker } from "../../context/useTracker";
 import { SearchInput } from "../common/SearchInput";
-import { SidebarTooltip } from "../common/SidebarTooltip";
+import { IconButton } from "../ui";
 import { ToolbarDropdown, type DropdownOption } from "./ToolbarDropdown";
 import type { FilterState, ProblemStatus } from "../../types/tracker";
 
@@ -183,9 +183,9 @@ export const FilterBar: React.FC = () => {
       : "Density: Compact (switch to Comfortable)";
 
   return (
-    <div className="problems-toolbar">
-      <div className="problems-toolbar-main">
-        <div className="problems-toolbar-left">
+    <div className="flex flex-col gap-2 mb-[14px]">
+      <div className="flex items-center justify-between gap-[10px] flex-wrap max-md:gap-2">
+        <div className="flex items-center gap-2 flex-wrap min-w-0 flex-1 max-md:w-full">
           {/* Compact Search Input */}
           <SearchInput
             inputRef={searchInputRef}
@@ -197,7 +197,7 @@ export const FilterBar: React.FC = () => {
             shortcutKey="/"
           />
 
-          <span className="problems-toolbar-sep desktop-only" aria-hidden="true" />
+          <span className="w-px h-4 bg-border-subtle shrink-0 max-md:hidden" aria-hidden="true" />
 
           {/* Desktop Borderless Filter Controls */}
           <div className="problems-filters-desktop">
@@ -365,7 +365,7 @@ export const FilterBar: React.FC = () => {
         </div>
 
         {/* Right Controls: Sort + Table Density */}
-        <div className="problems-toolbar-right">
+        <div className="inline-flex items-center gap-2 shrink-0 ml-auto">
           <ToolbarDropdown
             label={currentSortLabel}
             value={filters.sortBy}
@@ -381,35 +381,36 @@ export const FilterBar: React.FC = () => {
             }
           />
 
-          <span className="problems-toolbar-sep" aria-hidden="true" />
+          <span className="w-px h-4 bg-border-subtle shrink-0" aria-hidden="true" />
 
-          <SidebarTooltip label={densityTooltip} placement="top" inline>
-            <button
-              type="button"
-              className="problems-density-btn"
-              onClick={() => setTableDensity(nextDensity)}
-              aria-label={densityTooltip}
-              aria-pressed={tableDensity === "compact"}
-            >
-              {tableDensity === "comfortable" ? (
-                <Rows3 size={16} strokeWidth={1.75} aria-hidden="true" />
-              ) : (
-                <Rows4 size={16} strokeWidth={1.75} aria-hidden="true" />
-              )}
-            </button>
-          </SidebarTooltip>
+          <IconButton
+            tooltip={densityTooltip}
+            className="w-[28px] h-[28px] p-0 rounded-[6px]"
+            onClick={() => setTableDensity(nextDensity)}
+            aria-label={densityTooltip}
+            aria-pressed={tableDensity === "compact"}
+          >
+            {tableDensity === "comfortable" ? (
+              <Rows3 size={16} strokeWidth={1.75} aria-hidden="true" />
+            ) : (
+              <Rows4 size={16} strokeWidth={1.75} aria-hidden="true" />
+            )}
+          </IconButton>
         </div>
       </div>
 
       {/* Removable Active Filter Chips + Clear All */}
       {activeChips.length > 0 && (
-        <div className="problems-active-filters" role="region" aria-label="Active filters">
+        <div className="flex items-center flex-wrap gap-[6px]" role="region" aria-label="Active filters">
           {activeChips.map((chip) => (
-            <span key={chip.key} className="problems-filter-chip">
-              <span className="problems-filter-chip-label">{chip.label}</span>
+            <span
+              key={chip.key}
+              className="inline-flex items-center gap-[5px] h-6 pl-[9px] pr-[5px] rounded-[6px] border border-border-subtle bg-card font-sans text-sm text-secondary"
+            >
+              <span className="whitespace-nowrap">{chip.label}</span>
               <button
                 type="button"
-                className="problems-filter-chip-remove"
+                className="inline-flex items-center justify-center w-4 h-4 p-0 border-0 rounded-xs bg-transparent text-muted cursor-pointer transition-[color,background-color] duration-[120ms] hover:text-primary hover:bg-surface-subtle focus-visible:outline-2 focus-visible:outline-border-emphasis focus-visible:outline-offset-1 motion-reduce:transition-none"
                 onClick={chip.onClear}
                 aria-label={`Remove ${chip.label}`}
               >
@@ -419,7 +420,7 @@ export const FilterBar: React.FC = () => {
           ))}
           <button
             type="button"
-            className="problems-clear-all-btn"
+            className="border-0 bg-transparent px-[6px] py-[2px] font-sans text-sm font-medium text-muted cursor-pointer rounded-sm transition-colors duration-[120ms] hover:text-primary focus-visible:outline-2 focus-visible:outline-border-emphasis focus-visible:outline-offset-1 motion-reduce:transition-none"
             onClick={resetFilters}
           >
             Clear all

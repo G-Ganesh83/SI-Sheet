@@ -7,7 +7,8 @@ import { RevisionBookmark } from "../common/RevisionBookmark";
 import { NotesModal } from "../common/NotesPopover";
 import { ChevronDown, ChevronUp, ExternalLink, FileEdit, FileText, Pencil } from "lucide-react";
 import { EditProblemModal } from "../admin/EditProblemModal";
-import { SidebarTooltip } from "../common/SidebarTooltip";
+import { IconButton, Tooltip, getIconButtonClasses } from "../ui";
+import tableStyles from "./ProblemTable.module.css";
 
 interface ProblemRowProps {
   problem: Problem;
@@ -85,9 +86,9 @@ export const ProblemRow: React.FC<ProblemRowProps> = ({
 
   return (
     <>
-      <tr className={`problem-row ${topicsExpanded ? "topics-expanded" : ""}`}>
+      <tr className={`${tableStyles.problemRow} ${topicsExpanded ? tableStyles.topicsExpanded : ""}`}>
         {/* Status Column */}
-        <td className="cell-status" data-tour-id={isTourTarget ? "progress-controls" : undefined}>
+        <td className={tableStyles.cellStatus} data-tour-id={isTourTarget ? "progress-controls" : undefined}>
           <StatusBadge
             status={progress.status}
             onChange={requireAuth((s: ProblemStatus) => updateStatus(problem.id, s))}
@@ -95,24 +96,24 @@ export const ProblemRow: React.FC<ProblemRowProps> = ({
         </td>
 
         {/* Problem Title & Platform */}
-        <td className="cell-title">
-          <div className="problem-title-cell">
+        <td className={tableStyles.cellTitle}>
+          <div className={tableStyles.problemTitleCell}>
             <button
               type="button"
-              className="problem-title-link"
+              className={tableStyles.problemTitleLink}
               onClick={() => setSelectedProblemId(problem.id)}
               title="View problem details and notes"
               aria-label={`View details and notes for ${problem.title}`}
             >
               {problem.title}
             </button>
-            <span className="problem-platform-sub">{problem.platform}</span>
+            <span className={tableStyles.problemPlatformSub}>{problem.platform}</span>
           </div>
         </td>
 
         {/* Algorithmic Topics (2 visible by default, inline expandable) */}
-        <td className="cell-topics">
-          <div className={`tags-container ${topicsExpanded ? "is-expanded" : ""}`}>
+        <td className={tableStyles.cellTopics}>
+          <div className={`${tableStyles.tagsContainer} ${topicsExpanded ? tableStyles.isExpanded : ""}`}>
             {visibleTopics.map((t) => (
               <button
                 key={t}
@@ -153,8 +154,8 @@ export const ProblemRow: React.FC<ProblemRowProps> = ({
         </td>
 
         {/* Lab Dates */}
-        <td className="cell-labs">
-          <div className="tags-container">
+        <td className={tableStyles.cellLabs}>
+          <div className={tableStyles.tagsContainer}>
             {problem.labDates.length > 0 ? (
               problem.labDates.map((date) => (
                 <button
@@ -174,7 +175,7 @@ export const ProblemRow: React.FC<ProblemRowProps> = ({
         </td>
 
         {/* Revision Toggle */}
-        <td className="cell-revision" style={{ textAlign: "center" }}>
+        <td className={tableStyles.cellRevision} style={{ textAlign: "center" }}>
           <RevisionBookmark
             checked={progress.revision}
             onChange={requireAuth(() => toggleRevision(problem.id))}
@@ -183,8 +184,8 @@ export const ProblemRow: React.FC<ProblemRowProps> = ({
         </td>
 
         {/* Notes Action */}
-        <td className="cell-notes" style={{ textAlign: "center" }}>
-          <SidebarTooltip
+        <td className={tableStyles.cellNotes} style={{ textAlign: "center" }}>
+          <Tooltip
             label={hasNotes ? "Edit notes (saved)" : "Add notes"}
             placement="top"
             inline
@@ -207,35 +208,33 @@ export const ProblemRow: React.FC<ProblemRowProps> = ({
                 <FileEdit size={14} aria-hidden="true" />
               )}
             </button>
-          </SidebarTooltip>
+          </Tooltip>
         </td>
 
         {/* External Link & Admin Edit */}
-        <td className="cell-open" style={{ textAlign: "right" }}>
+        <td className={tableStyles.cellOpen} style={{ textAlign: "right" }}>
           <div style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
             {isAdmin && (
-              <SidebarTooltip label={`Edit ${problem.title}`} placement="top" inline>
-                <button
-                  type="button"
-                  className="btn-icon"
-                  onClick={() => setIsEditOpen(true)}
-                  aria-label={`Edit ${problem.title}`}
-                >
-                  <Pencil size={13} />
-                </button>
-              </SidebarTooltip>
+              <IconButton
+                tone="secondary"
+                tooltip={`Edit ${problem.title}`}
+                onClick={() => setIsEditOpen(true)}
+                aria-label={`Edit ${problem.title}`}
+              >
+                <Pencil size={13} />
+              </IconButton>
             )}
-            <SidebarTooltip label={`Open on ${problem.platform}`} placement="top" inline>
+            <Tooltip label={`Open on ${problem.platform}`} placement="top" inline>
               <a
                 href={problem.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="btn-icon"
+                className={getIconButtonClasses({ tone: "secondary" })}
                 aria-label={`Open ${problem.title} on ${problem.platform} (opens in new tab)`}
               >
                 <ExternalLink size={13} />
               </a>
-            </SidebarTooltip>
+            </Tooltip>
           </div>
         </td>
       </tr>
