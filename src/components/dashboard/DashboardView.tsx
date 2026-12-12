@@ -39,9 +39,8 @@ import {
 import { RevisionBookmark } from "../common/RevisionBookmark";
 import { StatusBadge } from "../common/StatusBadge";
 import { ContestPreview } from "../contests/ContestPreview";
-import { SidebarTooltip } from "../common/SidebarTooltip";
 import { SectionDragHandle } from "./SectionDragHandle";
-import { Badge, ProgressBar, Skeleton, getIconButtonClasses } from "../ui";
+import { Badge, ProgressBar, Skeleton, Tooltip, getIconButtonClasses } from "../ui";
 import styles from "./DashboardView.module.css";
 
 interface GridSlotStyle {
@@ -837,7 +836,7 @@ export const DashboardView: React.FC = () => {
                           />
                         </div>
                       )}
-                      <SidebarTooltip label={`Open on ${p.platform}`} placement="top" inline>
+                      <Tooltip label={`Open on ${p.platform}`} placement="top" inline>
                         <a
                           href={p.url}
                           target="_blank"
@@ -848,7 +847,7 @@ export const DashboardView: React.FC = () => {
                         >
                           <ExternalLink size={12} aria-hidden="true" />
                         </a>
-                      </SidebarTooltip>
+                      </Tooltip>
                     </div>
                   </div>
                 );
@@ -940,7 +939,7 @@ export const DashboardView: React.FC = () => {
                       {p.topics[0] && (
                         <span className={styles.dashProblemTopic}>{p.topics[0]}</span>
                       )}
-                      <SidebarTooltip label={`Open on ${p.platform}`} placement="top" inline>
+                      <Tooltip label={`Open on ${p.platform}`} placement="top" inline>
                         <a
                           href={p.url}
                           target="_blank"
@@ -951,7 +950,7 @@ export const DashboardView: React.FC = () => {
                         >
                           <ExternalLink size={12} aria-hidden="true" />
                         </a>
-                      </SidebarTooltip>
+                      </Tooltip>
                     </div>
                   </div>
                 );
@@ -1243,7 +1242,7 @@ export const DashboardView: React.FC = () => {
                 }}
               >
                 {renderSectionContent(widgetId)}
-                <SidebarTooltip
+                <Tooltip
                   label="Drag to resize · Double-click for full width"
                   placement="top"
                   disabled={Boolean(resizingWidgetId || activeDrag)}
@@ -1274,7 +1273,7 @@ export const DashboardView: React.FC = () => {
                       }
                     }}
                   />
-                </SidebarTooltip>
+                </Tooltip>
               </div>
             );
           })}

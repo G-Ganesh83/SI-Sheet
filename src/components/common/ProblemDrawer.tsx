@@ -120,7 +120,13 @@ export const ProblemDrawer: React.FC = () => {
   };
 
   return (
-    <div className="drawer-overlay" onClick={requestCloseDrawer}>
+    <div
+      className="drawer-overlay"
+      onClick={requestCloseDrawer}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="drawer-problem-title"
+    >
       <div className="drawer-content" onClick={(e) => e.stopPropagation()}>
         <div className="drawer-handle" />
         <div className="drawer-header">
@@ -144,7 +150,7 @@ export const ProblemDrawer: React.FC = () => {
                 </Button>
               )}
             </div>
-            <h2 className="drawer-title">
+            <h2 id="drawer-problem-title" className="drawer-title">
               {problem.title}
             </h2>
           </div>

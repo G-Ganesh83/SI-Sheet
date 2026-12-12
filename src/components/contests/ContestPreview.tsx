@@ -20,8 +20,7 @@ import {
 } from "../../utils/contestUtils";
 import { CalendarMenu } from "./CalendarMenu";
 import { PlatformIcon } from "./PlatformIcon";
-import { SidebarTooltip } from "../common/SidebarTooltip";
-import { Button, getIconButtonClasses } from "../ui";
+import { Button, Tooltip, getIconButtonClasses } from "../ui";
 import styles from "./ContestPreview.module.css";
 
 const MAX_DASHBOARD_CONTESTS = 4;
@@ -124,7 +123,7 @@ export const ContestPreview: React.FC<ContestPreviewProps> = (props) => {
           </div>
 
           <div className={styles.dashContestFeaturedTitleRow}>
-            <SidebarTooltip
+            <Tooltip
               label={contest.title}
               placement="top"
               disabled={contest.title.length <= 36}
@@ -142,7 +141,7 @@ export const ContestPreview: React.FC<ContestPreviewProps> = (props) => {
               ) : (
                 <span className={styles.dashContestFeaturedTitle}>{contest.title}</span>
               )}
-            </SidebarTooltip>
+            </Tooltip>
           </div>
 
           <div className={styles.dashContestFeaturedMeta}>
@@ -175,7 +174,7 @@ export const ContestPreview: React.FC<ContestPreviewProps> = (props) => {
           <div className={styles.dashContestFeaturedActions}>
             <CalendarMenu contest={contest} iconOnly />
             {safeUrl && (
-              <SidebarTooltip label={`Open on ${platformLabel}`} placement="top" inline>
+              <Tooltip label={`Open on ${platformLabel}`} placement="top" inline>
                 <a
                   href={safeUrl}
                   target="_blank"
@@ -185,7 +184,7 @@ export const ContestPreview: React.FC<ContestPreviewProps> = (props) => {
                 >
                   <ExternalLink size={13} aria-hidden="true" />
                 </a>
-              </SidebarTooltip>
+              </Tooltip>
             )}
           </div>
         </div>
@@ -274,7 +273,7 @@ export const ContestPreview: React.FC<ContestPreviewProps> = (props) => {
 
                     <div className={styles.dashAgendaMain}>
                       <div className={styles.dashAgendaTitleLine}>
-                        <SidebarTooltip
+                        <Tooltip
                           label={contest.title}
                           placement="top"
                           disabled={contest.title.length <= 34}
@@ -292,7 +291,7 @@ export const ContestPreview: React.FC<ContestPreviewProps> = (props) => {
                           ) : (
                             <span className={styles.dashAgendaTitleLink}>{contest.title}</span>
                           )}
-                        </SidebarTooltip>
+                        </Tooltip>
                       </div>
 
                       <div className={styles.dashAgendaSubmeta}>
@@ -325,7 +324,7 @@ export const ContestPreview: React.FC<ContestPreviewProps> = (props) => {
                     </div>
 
                     {safeUrl && (
-                      <SidebarTooltip label={`Open on ${platformLabel}`} placement="top" inline>
+                      <Tooltip label={`Open on ${platformLabel}`} placement="top" inline>
                         <a
                           href={safeUrl}
                           target="_blank"
@@ -335,7 +334,7 @@ export const ContestPreview: React.FC<ContestPreviewProps> = (props) => {
                         >
                           <ExternalLink size={13} aria-hidden="true" />
                         </a>
-                      </SidebarTooltip>
+                      </Tooltip>
                     )}
                   </li>
                 );

@@ -7,8 +7,7 @@ import { RevisionBookmark } from "../common/RevisionBookmark";
 import { NotesModal } from "../common/NotesPopover";
 import { ChevronDown, ChevronUp, ExternalLink, FileEdit, FileText, Pencil } from "lucide-react";
 import { EditProblemModal } from "../admin/EditProblemModal";
-import { SidebarTooltip } from "../common/SidebarTooltip";
-import { IconButton, getIconButtonClasses } from "../ui";
+import { IconButton, Tooltip, getIconButtonClasses } from "../ui";
 import tableStyles from "./ProblemTable.module.css";
 
 interface ProblemRowProps {
@@ -186,7 +185,7 @@ export const ProblemRow: React.FC<ProblemRowProps> = ({
 
         {/* Notes Action */}
         <td className={tableStyles.cellNotes} style={{ textAlign: "center" }}>
-          <SidebarTooltip
+          <Tooltip
             label={hasNotes ? "Edit notes (saved)" : "Add notes"}
             placement="top"
             inline
@@ -209,7 +208,7 @@ export const ProblemRow: React.FC<ProblemRowProps> = ({
                 <FileEdit size={14} aria-hidden="true" />
               )}
             </button>
-          </SidebarTooltip>
+          </Tooltip>
         </td>
 
         {/* External Link & Admin Edit */}
@@ -225,7 +224,7 @@ export const ProblemRow: React.FC<ProblemRowProps> = ({
                 <Pencil size={13} />
               </IconButton>
             )}
-            <SidebarTooltip label={`Open on ${problem.platform}`} placement="top" inline>
+            <Tooltip label={`Open on ${problem.platform}`} placement="top" inline>
               <a
                 href={problem.url}
                 target="_blank"
@@ -235,7 +234,7 @@ export const ProblemRow: React.FC<ProblemRowProps> = ({
               >
                 <ExternalLink size={13} />
               </a>
-            </SidebarTooltip>
+            </Tooltip>
           </div>
         </td>
       </tr>

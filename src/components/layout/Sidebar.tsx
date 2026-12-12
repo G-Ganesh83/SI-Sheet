@@ -22,7 +22,7 @@ import {
   HelpCircle,
 } from "lucide-react";
 import { recordFooterClick } from "../../services/adminService";
-import { SidebarTooltip } from "../common/SidebarTooltip";
+import { Tooltip } from "../ui";
 import { UserAvatar } from "../common/UserAvatar";
 import styles from "./Sidebar.module.css";
 
@@ -58,7 +58,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ onRequestSignOut }) => {
   ) => {
     const isActive = activeTab === item.id;
     return (
-      <SidebarTooltip key={item.id} label={item.label} disabled={!sidebarCollapsed}>
+      <Tooltip key={item.id} label={item.label} disabled={!sidebarCollapsed}>
         <button
           type="button"
           className={`${styles.dualNavRow} ${isActive ? styles.isActive : ""}`}
@@ -75,7 +75,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ onRequestSignOut }) => {
             )}
           </span>
         </button>
-      </SidebarTooltip>
+      </Tooltip>
     );
   };
 
@@ -92,7 +92,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ onRequestSignOut }) => {
         </div>
 
         {sidebarCollapsed ? (
-          <SidebarTooltip label={collapseLabel} disabled={false}>
+          <Tooltip label={collapseLabel} disabled={false}>
             <button
               type="button"
               className={styles.dualCollapseBtn}
@@ -102,12 +102,12 @@ export const Sidebar: React.FC<SidebarProps> = ({ onRequestSignOut }) => {
             >
               <ChevronsRight size={15} strokeWidth={1.75} />
             </button>
-          </SidebarTooltip>
+          </Tooltip>
         ) : (
           <div className={styles.dualHeaderMain}>
             <span className={styles.dualBrandName}>SI Sheet</span>
             <div className={styles.dualHeaderActions}>
-              <SidebarTooltip label={collapseLabel} placement="bottom" inline>
+              <Tooltip label={collapseLabel} placement="bottom" inline>
                 <button
                   type="button"
                   className={styles.dualCollapseBtn}
@@ -117,7 +117,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ onRequestSignOut }) => {
                 >
                   <ChevronsLeft size={16} strokeWidth={1.75} />
                 </button>
-              </SidebarTooltip>
+              </Tooltip>
             </div>
           </div>
         )}
@@ -195,7 +195,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ onRequestSignOut }) => {
       </nav>
 
       <div className={styles.dualUtilities}>
-        <SidebarTooltip label={`Switch to ${themeActionLabel}`} disabled={!sidebarCollapsed}>
+        <Tooltip label={`Switch to ${themeActionLabel}`} disabled={!sidebarCollapsed}>
           <button
             type="button"
             className={styles.dualNavRow}
@@ -214,9 +214,9 @@ export const Sidebar: React.FC<SidebarProps> = ({ onRequestSignOut }) => {
               <span className={styles.dualNavCount}>{themeValueLabel}</span>
             </span>
           </button>
-        </SidebarTooltip>
+        </Tooltip>
 
-        <SidebarTooltip label="Quick Guide" disabled={!sidebarCollapsed}>
+        <Tooltip label="Quick Guide" disabled={!sidebarCollapsed}>
           <button
             type="button"
             className={styles.dualNavRow}
@@ -230,13 +230,13 @@ export const Sidebar: React.FC<SidebarProps> = ({ onRequestSignOut }) => {
               <span className={styles.dualNavLabel}>Quick Guide</span>
             </span>
           </button>
-        </SidebarTooltip>
+        </Tooltip>
       </div>
 
       <div className={styles.dualAccountSection}>
         {user ? (
           sidebarCollapsed ? (
-            <SidebarTooltip label={collapsedProfileLabel} disabled={false}>
+            <Tooltip label={collapsedProfileLabel} disabled={false}>
               <button
                 type="button"
                 className={styles.dualAccountCollapsedBtn}
@@ -252,7 +252,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ onRequestSignOut }) => {
                   />
                 </div>
               </button>
-            </SidebarTooltip>
+            </Tooltip>
           ) : (
             <div className={styles.dualAccountRow} data-tour-id="signin-cta">
               <div className={styles.dualAvatarCell}>
@@ -269,7 +269,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ onRequestSignOut }) => {
                   <span className={styles.dualAccountName}>{userDisplayName}</span>
                   <span className={styles.dualAccountEmail}>{user.email}</span>
                 </div>
-                <SidebarTooltip label="Sign out" placement="top" inline>
+                <Tooltip label="Sign out" placement="top" inline>
                   <button
                     type="button"
                     className={styles.dualHeaderBtn}
@@ -278,12 +278,12 @@ export const Sidebar: React.FC<SidebarProps> = ({ onRequestSignOut }) => {
                   >
                     <LogOut size={15} strokeWidth={NAV_ICON_STROKE} />
                   </button>
-                </SidebarTooltip>
+                </Tooltip>
               </div>
             </div>
           )
         ) : (
-          <SidebarTooltip label={collapsedProfileLabel} disabled={!sidebarCollapsed}>
+          <Tooltip label={collapsedProfileLabel} disabled={!sidebarCollapsed}>
             <button
               type="button"
               className={styles.dualNavRow}
@@ -298,7 +298,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ onRequestSignOut }) => {
                 <span className={styles.dualNavLabel}>Sign in</span>
               </span>
             </button>
-          </SidebarTooltip>
+          </Tooltip>
         )}
       </div>
 

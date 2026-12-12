@@ -3,7 +3,7 @@ import { useAuth } from "../../context/useAuth";
 import { fetchAdminUsers } from "../../services/adminService";
 import type { AdminUser } from "../../types/admin";
 import { UserAvatar } from "../common/UserAvatar";
-import { Button, EmptyState, Skeleton } from "../ui";
+import { Button, EmptyState, IconButton, Skeleton } from "../ui";
 import {
   Users,
   Search,
@@ -296,14 +296,13 @@ export const UsersView: React.FC = () => {
             onChange={(e) => setSearchQuery(e.target.value)}
           />
           {searchQuery && (
-            <button
-              type="button"
-              className="search-clear-btn"
+            <IconButton
+              className="absolute right-[7px] top-1/2 -translate-y-1/2 w-[22px] h-[22px] p-0"
               onClick={() => setSearchQuery("")}
               aria-label="Clear search"
             >
               <X size={13} />
-            </button>
+            </IconButton>
           )}
         </div>
 

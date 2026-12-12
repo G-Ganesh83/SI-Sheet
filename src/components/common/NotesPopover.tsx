@@ -30,21 +30,13 @@ export const NotesModal: React.FC<NotesPopoverProps> = ({
     onClose();
   }, [isDirty, onClose]);
 
-  useEffect(() => {
-    if (!isOpen) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        e.stopPropagation();
-        if (confirmDiscard) {
-          setConfirmDiscard(false);
-        } else {
-          requestClose();
-        }
-      }
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isOpen, confirmDiscard, requestClose]);
+  const handleEscape = useCallback(() => {
+    if (confirmDiscard) {
+      setConfirmDiscard(false);
+    } else {
+      requestClose();
+    }
+  }, [confirmDiscard, requestClose]);
 
   useEffect(() => {
     if (!isOpen || !isDirty) return;
@@ -68,9 +60,9 @@ export const NotesModal: React.FC<NotesPopoverProps> = ({
     <ModalShell
       isOpen={isOpen}
       onClose={requestClose}
+      onEscape={handleEscape}
       labelledBy="notes-title"
       size="notes"
-      closeOnEscape={false}
     >
       <div className="px-4 py-[11px] border-b border-border-subtle flex items-center justify-between">
         <div className="flex items-center gap-2">

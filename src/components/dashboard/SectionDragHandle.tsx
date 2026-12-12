@@ -1,7 +1,7 @@
 import React, { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ArrowDown, ArrowLeftRight, ArrowUp, GripVertical, Maximize2, RotateCcw } from "lucide-react";
-import { SidebarTooltip } from "../common/SidebarTooltip";
+import { Tooltip } from "../ui";
 import {
   areDashboardLayoutsEqual,
   DASHBOARD_WIDGET_LABELS,
@@ -89,7 +89,7 @@ export const SectionDragHandle: React.FC<SectionDragHandleProps> = ({
 
   return (
     <>
-      <SidebarTooltip
+      <Tooltip
         label="Drag to rearrange"
         placement="top"
         disabled={isDragging || menuOpen || isKeyboardPickedUp}
@@ -153,7 +153,7 @@ export const SectionDragHandle: React.FC<SectionDragHandleProps> = ({
         >
           <GripVertical size={14} strokeWidth={1.75} aria-hidden="true" />
         </button>
-      </SidebarTooltip>
+      </Tooltip>
 
       {menuOpen &&
         createPortal(
