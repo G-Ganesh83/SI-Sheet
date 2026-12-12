@@ -3,6 +3,11 @@
    Modular Architecture
    ========================================================================== */
 
+@layer theme, base, components, utilities;
+
+/* Tailwind CSS v4 Theme (Preflight intentionally excluded) */
+@import "tailwindcss/theme.css" layer(theme);
+
 /* Self-hosted Geist Fonts */
 @import "./styles/fonts.css";
 
@@ -10,31 +15,129 @@
 @import "./styles/tokens.css";
 
 /* 2. Global Reset, Base Typography & Scrollbars */
-@import "./styles/base.css";
+@import "./styles/base.css" layer(base);
 
 /* 3. App Shell, View Containers & Layout */
-@import "./styles/layout.css";
+@import "./styles/layout.css" layer(components);
 
 /* 4. Common Components (Badges, Buttons, Cards, Tags, Empty States) */
-@import "./styles/components.css";
+@import "./styles/components.css" layer(components);
 
 /* 5. Form Controls, Search, Filters & Import Workflow */
-@import "./styles/forms.css";
+@import "./styles/forms.css" layer(components);
 
 /* 6. Modals, Confirm Dialogs & Problem Detail Drawer */
-@import "./styles/modals.css";
+@import "./styles/modals.css" layer(components);
 
 /* 7. Global Transitions, Micro-Interactions & Keyframe Animations */
-@import "./styles/animations.css";
+@import "./styles/animations.css" layer(components);
 
 /* 8. Global Responsive Overrides (Tablet & Mobile Breakpoints) */
-@import "./styles/responsive.css";
+@import "./styles/responsive.css" layer(components);
 
 /* 9. Authentication, User Profile, Inline Auth Prompt & Toasts */
-@import "./styles/auth.css";
+@import "./styles/auth.css" layer(components);
 
 /* 10. Admin Dashboard, KPI Grid, Admin Tables & Admin Responsive */
-@import "./styles/admin.css";
+@import "./styles/admin.css" layer(components);
 
 /* 11. Contest Calendar & Dashboard Preview */
-@import "./styles/contests.css";
+@import "./styles/contests.css" layer(components);
+
+/* Tailwind CSS v4 Utilities Layer */
+@import "tailwindcss/utilities.css" layer(utilities);
+
+/* Bridge SI Sheet semantic design tokens from tokens.css into Tailwind v4 */
+@theme {
+  /* Fonts (invariant across themes) */
+  --font-sans: "Geist Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  /* Typography Scale */
+  --text-2xs: 10.5px;
+  --text-xs: 11.5px;
+  --text-sm: 12px;
+  --text-base: 13.5px;
+  --text-md: 14.5px;
+  --text-lg: 16px;
+  --text-xl: 19px;
+  --text-2xl: 23px;
+
+  /* Controlled Radii */
+  --radius-xs: 4px;
+  --radius-sm: 5px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 10px;
+  --radius-full: 9999px;
+}
+
+@theme inline {
+  /* Spacing Rhythm */
+  --spacing-1: var(--space-1);
+  --spacing-2: var(--space-2);
+  --spacing-3: var(--space-3);
+  --spacing-4: var(--space-4);
+  --spacing-5: var(--space-5);
+  --spacing-6: var(--space-6);
+  --spacing-8: var(--space-8);
+
+  /* Theme-reactive Elevation */
+  --shadow-sm: var(--elevation-sm);
+  --shadow-md: var(--elevation-md);
+  --shadow-lg: var(--elevation-lg);
+
+  /* Semantic Surfaces */
+  --color-app: var(--bg-app);
+  --color-card: var(--bg-card);
+  --color-card-hover: var(--bg-card-hover);
+  --color-elevated: var(--bg-elevated);
+  --color-surface-subtle: var(--bg-subtle);
+  --color-input: var(--bg-input);
+  --color-contest-panel: var(--bg-contest-panel);
+
+  /* Semantic Borders */
+  --color-border-subtle: var(--border-subtle);
+  --color-border: var(--border-default);
+  --color-border-strong: var(--border-strong);
+  --color-border-emphasis: var(--border-emphasis);
+  --color-border-contest: var(--border-contest);
+
+  /* Semantic Text */
+  --color-primary: var(--text-primary);
+  --color-secondary: var(--text-secondary);
+  --color-muted: var(--text-muted);
+  --color-faint: var(--text-faint);
+
+  /* Brand Accent & Contrast CTA */
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-subtle: var(--accent-subtle);
+  --color-accent-text: var(--accent-text);
+  --color-accent-border: var(--accent-border);
+  --color-cta-contrast: var(--cta-contrast-bg);
+  --color-cta-contrast-hover: var(--cta-contrast-bg-hover);
+  --color-cta-contrast-fg: var(--cta-contrast-text);
+
+  /* Semantic Status & Tags */
+  --color-status-not-started: var(--status-not-started);
+  --color-status-not-started-bg: var(--status-not-started-bg);
+  --color-status-not-started-border: var(--status-not-started-border);
+  --color-status-in-progress: var(--status-in-progress);
+  --color-status-in-progress-bg: var(--status-in-progress-bg);
+  --color-status-in-progress-border: var(--status-in-progress-border);
+  --color-status-completed: var(--status-completed);
+  --color-status-completed-bg: var(--status-completed-bg);
+  --color-status-completed-border: var(--status-completed-border);
+  --color-tag-bg: var(--tag-bg);
+  --color-tag-bg-hover: var(--tag-bg-hover);
+
+  /* Sidebar Rail Tokens */
+  --color-rail-bg: var(--rail-bg);
+  --color-rail-border: var(--rail-border);
+  --color-rail-hover-bg: var(--rail-hover-bg);
+  --color-rail-active-bg: var(--rail-active-bg);
+  --color-rail-text: var(--rail-text);
+  --color-rail-text-active: var(--rail-text-active);
+  --color-rail-muted: var(--rail-muted);
+}
