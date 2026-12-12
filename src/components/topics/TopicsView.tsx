@@ -5,6 +5,7 @@ import { ProblemRow } from "../problems/ProblemRow";
 import { ProblemTableColgroup, ProblemTableHead } from "../problems/ProblemTableStructure";
 import { ProgressSelectorCard } from "../common/ProgressSelectorCard";
 import { SearchInput } from "../common/SearchInput";
+import { Badge, Button, EmptyState } from "../ui";
 import selectorStyles from "../common/ProgressSelector.module.css";
 import tableStyles from "../problems/ProblemTable.module.css";
 import { ArrowUpRight, ChevronDown, ChevronUp } from "lucide-react";
@@ -77,18 +78,17 @@ export const TopicsView: React.FC = () => {
         <div className="view-title-row">
           <div className="view-title-group">
             <h1 className="view-title">Topics</h1>
-            <span className="result-count-badge">{topicStats.length} topics</span>
+            <Badge variant="count">{topicStats.length} topics</Badge>
           </div>
-          <button
-            type="button"
-            className="btn-secondary"
+          <Button
+            variant="secondary"
             onClick={() => selectTopicFilter(activeTopic)}
             disabled={!activeTopic}
             title="Open selected topic in the main problems table"
           >
             <span>Open in Problems Table</span>
             <ArrowUpRight size={13} aria-hidden="true" />
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -155,13 +155,9 @@ export const TopicsView: React.FC = () => {
             ) : (
               <div className={selectorStyles.topicsEmptySearch}>
                 <span>No topics match &ldquo;{topicSearch.trim()}&rdquo;.</span>
-                <button
-                  type="button"
-                  className="btn-secondary"
-                  onClick={() => setTopicSearch("")}
-                >
+                <Button variant="secondary" onClick={() => setTopicSearch("")}>
                   Clear filter
-                </button>
+                </Button>
               </div>
             )}
           </section>
@@ -222,23 +218,23 @@ export const TopicsView: React.FC = () => {
                   </table>
                 </div>
               ) : (
-                <div className="empty-state empty-state-card">
-                  <span className="empty-state-title">No problems found for this topic</span>
-                  <p className="empty-state-desc">
-                    Select another topic from the selector above.
-                  </p>
-                </div>
+                <EmptyState
+                  variant="card"
+                  titleAs="span"
+                  title="No problems found for this topic"
+                  description="Select another topic from the selector above."
+                />
               )}
             </section>
           )}
 
           {!isLoadingCatalog && topicStats.length === 0 && (
-            <div className="empty-state empty-state-card">
-              <span className="empty-state-title">No algorithmic topics found</span>
-              <p className="empty-state-desc">
-                Topics will appear once problem data is loaded.
-              </p>
-            </div>
+            <EmptyState
+              variant="card"
+              titleAs="span"
+              title="No algorithmic topics found"
+              description="Topics will appear once problem data is loaded."
+            />
           )}
         </>
       )}

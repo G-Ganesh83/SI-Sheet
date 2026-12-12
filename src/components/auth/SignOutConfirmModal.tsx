@@ -1,6 +1,7 @@
 import React, { useEffect } from "react";
 import { createPortal } from "react-dom";
 import { LogOut, X } from "lucide-react";
+import { Button, IconButton } from "../ui";
 
 interface SignOutConfirmModalProps {
   isOpen: boolean;
@@ -42,14 +43,9 @@ export const SignOutConfirmModal: React.FC<SignOutConfirmModalProps> = ({
               Sign out?
             </span>
           </div>
-          <button
-            type="button"
-            className="btn-icon"
-            onClick={onClose}
-            aria-label="Close dialog"
-          >
+          <IconButton onClick={onClose} aria-label="Close dialog">
             <X size={15} />
-          </button>
+          </IconButton>
         </div>
 
         <div className="confirm-dialog-body">
@@ -57,12 +53,12 @@ export const SignOutConfirmModal: React.FC<SignOutConfirmModalProps> = ({
         </div>
 
         <div className="confirm-dialog-footer">
-          <button type="button" className="btn-secondary" onClick={onClose} autoFocus>
+          <Button variant="secondary" onClick={onClose} autoFocus>
             Cancel
-          </button>
-          <button type="button" className="btn-primary" onClick={onConfirm}>
+          </Button>
+          <Button variant="primary" onClick={onConfirm}>
             Sign out
-          </button>
+          </Button>
         </div>
       </div>
     </div>,

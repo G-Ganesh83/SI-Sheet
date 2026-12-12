@@ -176,25 +176,13 @@
 }
 
 .progressSelectorBar {
-  width: 100%;
-  height: 5px;
-  border-radius: var(--radius-full);
   background-color: var(--selector-track-bg);
-  overflow: hidden;
   margin-top: auto;
   flex-shrink: 0;
-  transition: background-color 120ms ease;
 }
 
 .progressSelectorCard.isSelected .progressSelectorBar {
   background-color: var(--selector-track-selected-bg);
-}
-
-.progressSelectorBarFill {
-  height: 100%;
-  border-radius: var(--radius-full);
-  background-color: var(--status-completed);
-  transition: width var(--transition-normal);
 }
 
 .topicsEmptySearch {
@@ -300,7 +288,6 @@
 @media (prefers-reduced-motion: reduce) {
   .progressSelectorCard,
   .progressSelectorCard::before,
-  .progressSelectorBarFill,
   .topicsExpandToggle {
     transition: none !important;
   }

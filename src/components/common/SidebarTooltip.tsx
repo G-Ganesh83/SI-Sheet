@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
-type TooltipPlacement = "right" | "top" | "bottom";
+export type TooltipPlacement = "right" | "top" | "bottom";
 
 interface SidebarTooltipProps {
   label: string;

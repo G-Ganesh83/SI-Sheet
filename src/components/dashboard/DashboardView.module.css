@@ -194,24 +194,6 @@
   outline-offset: 1px;
 }
 
-.dashMetricProgressTrack {
-  width: 100%;
-  max-width: 168px;
-  height: 5px;
-  margin-top: 5px;
-  border-radius: var(--radius-full);
-  background-color: var(--border-subtle);
-  overflow: hidden;
-  align-self: flex-start;
-}
-
-.dashMetricProgressFill {
-  height: 100%;
-  border-radius: var(--radius-full);
-  background-color: var(--status-completed);
-  transition: width var(--transition-normal);
-}
-
 /* Flat 4-Section Sortable CSS Grid Canvas */
 .dashLayoutCanvas {
   --dash-contest-pad: 20px;
@@ -654,10 +636,6 @@
 
 .dashTopicBar {
   width: 108px;
-  height: 5px;
-  border-radius: var(--radius-full);
-  background-color: var(--border-subtle);
-  overflow: hidden;
   display: inline-block;
 }
 
@@ -667,14 +645,6 @@
   }
 }
 
-.dashTopicBarFill {
-  display: block;
-  height: 100%;
-  background-color: var(--status-completed);
-  border-radius: var(--radius-full);
-  transition: width var(--transition-normal);
-}
-
 .dashTopicChevron {
   color: var(--text-faint);
 }
@@ -682,7 +652,6 @@
 :global(.is-theme-transitioning) .dashMetricsBand,
 :global(.is-theme-transitioning) .dashMetricCell,
 :global(.is-theme-transitioning) .dashMetricLiveBtn,
-:global(.is-theme-transitioning) .dashMetricProgressTrack,
 :global(.is-theme-transitioning) .dashOpenHeader,
 :global(.is-theme-transitioning) .dashOpenTitle,
 :global(.is-theme-transitioning) .dashTopicsBand,

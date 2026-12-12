@@ -1,4 +1,5 @@
 import React from "react";
+import { ProgressBar } from "../ui";
 import styles from "./ProgressSelector.module.css";
 
 interface ProgressSelectorCardProps {
@@ -40,12 +41,11 @@ export const ProgressSelectorCard: React.FC<ProgressSelectorCardProps> = ({
         </div>
 
         {isAuthenticated && (
-          <div className={styles.progressSelectorBar} aria-hidden="true">
-            <div
-              className={styles.progressSelectorBarFill}
-              style={{ width: `${percentage}%` }}
-            />
-          </div>
+          <ProgressBar
+            value={percentage}
+            height="md"
+            className={styles.progressSelectorBar}
+          />
         )}
       </button>
     </div>

@@ -41,6 +41,7 @@ import { StatusBadge } from "../common/StatusBadge";
 import { ContestPreview } from "../contests/ContestPreview";
 import { SidebarTooltip } from "../common/SidebarTooltip";
 import { SectionDragHandle } from "./SectionDragHandle";
+import { Badge, ProgressBar } from "../ui";
 import styles from "./DashboardView.module.css";
 
 interface GridSlotStyle {
@@ -882,7 +883,7 @@ export const DashboardView: React.FC = () => {
                 Revision queue
               </h2>
               {user && (
-                <span className="section-count-badge">{revisionCount}</span>
+                <Badge variant="muted-count">{revisionCount}</Badge>
               )}
             </div>
 
@@ -1031,12 +1032,11 @@ export const DashboardView: React.FC = () => {
                         <span className={styles.dashTopicCount}>
                           {t.completed} / {t.total}
                         </span>
-                        <span className={styles.dashTopicBar} aria-hidden="true">
-                          <span
-                            className={styles.dashTopicBarFill}
-                            style={{ width: `${pct}%` }}
-                          />
-                        </span>
+                        <ProgressBar
+                          value={pct}
+                          height="md"
+                          className={styles.dashTopicBar}
+                        />
                       </>
                     ) : (
                       <>
@@ -1118,19 +1118,12 @@ export const DashboardView: React.FC = () => {
                   <div className={styles.dashMetricValueRow}>
                     <span className={styles.dashMetricValue}>{completionPercentage}%</span>
                   </div>
-                  <div
-                    className={styles.dashMetricProgressTrack}
-                    role="progressbar"
-                    aria-valuenow={completionPercentage}
-                    aria-valuemin={0}
-                    aria-valuemax={100}
-                    aria-label="Overall problem completion"
-                  >
-                    <div
-                      className={styles.dashMetricProgressFill}
-                      style={{ width: `${completionPercentage}%` }}
-                    />
-                  </div>
+                  <ProgressBar
+                    value={completionPercentage}
+                    height="md"
+                    label="Overall problem completion"
+                    className="max-w-[168px] mt-[5px] self-start"
+                  />
                 </div>
 
                 <div className={styles.dashMetricCell}>

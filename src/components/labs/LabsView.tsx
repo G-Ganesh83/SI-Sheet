@@ -4,6 +4,7 @@ import { useAuth } from "../../context/useAuth";
 import { ProblemRow } from "../problems/ProblemRow";
 import { ProblemTableColgroup, ProblemTableHead } from "../problems/ProblemTableStructure";
 import { ProgressSelectorCard } from "../common/ProgressSelectorCard";
+import { Badge, Button, EmptyState } from "../ui";
 import selectorStyles from "../common/ProgressSelector.module.css";
 import tableStyles from "../problems/ProblemTable.module.css";
 import { ArrowUpRight } from "lucide-react";
@@ -43,18 +44,17 @@ export const LabsView: React.FC = () => {
         <div className="view-title-row">
           <div className="view-title-group">
             <h1 className="view-title">Lab Sessions</h1>
-            <span className="result-count-badge">{labStats.length} sessions</span>
+            <Badge variant="count">{labStats.length} sessions</Badge>
           </div>
-          <button
-            type="button"
-            className="btn-secondary"
+          <Button
+            variant="secondary"
             onClick={() => selectLabFilter(selectedDate)}
             disabled={!selectedDate}
             title="Open selected lab in the main problems table"
           >
             <span>Open in Problems Table</span>
             <ArrowUpRight size={13} aria-hidden="true" />
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -137,23 +137,23 @@ export const LabsView: React.FC = () => {
                   </table>
                 </div>
               ) : (
-                <div className="empty-state empty-state-card">
-                  <span className="empty-state-title">No problems found for this lab session</span>
-                  <p className="empty-state-desc">
-                    Select another lab session date above.
-                  </p>
-                </div>
+                <EmptyState
+                  variant="card"
+                  titleAs="span"
+                  title="No problems found for this lab session"
+                  description="Select another lab session date above."
+                />
               )}
             </section>
           )}
 
           {!isLoadingCatalog && labStats.length === 0 && (
-            <div className="empty-state empty-state-card">
-              <span className="empty-state-title">No lab sessions found</span>
-              <p className="empty-state-desc">
-                Lab sessions will appear once problem data is loaded.
-              </p>
-            </div>
+            <EmptyState
+              variant="card"
+              titleAs="span"
+              title="No lab sessions found"
+              description="Lab sessions will appear once problem data is loaded."
+            />
           )}
         </>
       )}

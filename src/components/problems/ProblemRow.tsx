@@ -8,6 +8,7 @@ import { NotesModal } from "../common/NotesPopover";
 import { ChevronDown, ChevronUp, ExternalLink, FileEdit, FileText, Pencil } from "lucide-react";
 import { EditProblemModal } from "../admin/EditProblemModal";
 import { SidebarTooltip } from "../common/SidebarTooltip";
+import { IconButton } from "../ui";
 import tableStyles from "./ProblemTable.module.css";
 
 interface ProblemRowProps {
@@ -215,16 +216,14 @@ export const ProblemRow: React.FC<ProblemRowProps> = ({
         <td className={tableStyles.cellOpen} style={{ textAlign: "right" }}>
           <div style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
             {isAdmin && (
-              <SidebarTooltip label={`Edit ${problem.title}`} placement="top" inline>
-                <button
-                  type="button"
-                  className="btn-icon"
-                  onClick={() => setIsEditOpen(true)}
-                  aria-label={`Edit ${problem.title}`}
-                >
-                  <Pencil size={13} />
-                </button>
-              </SidebarTooltip>
+              <IconButton
+                tone="secondary"
+                tooltip={`Edit ${problem.title}`}
+                onClick={() => setIsEditOpen(true)}
+                aria-label={`Edit ${problem.title}`}
+              >
+                <Pencil size={13} />
+              </IconButton>
             )}
             <SidebarTooltip label={`Open on ${problem.platform}`} placement="top" inline>
               <a
