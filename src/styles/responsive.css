@@ -13,11 +13,6 @@
     gap: 8px;
   }
 
-  .btn-icon {
-    min-width: 30px;
-    min-height: 30px;
-  }
-
   .drawer-body {
     padding-bottom: max(24px, env(safe-area-inset-bottom, 24px));
   }
@@ -54,11 +49,6 @@
   }
   .import-tab {
     flex: 1;
-  }
-
-  .notes-dialog,
-  .confirm-dialog {
-    max-width: min(100%, 460px);
   }
 
   .drawer-overlay {
@@ -108,13 +98,6 @@
 
   .compact-item-tag {
     max-width: 75px;
-  }
-
-  .toast-container {
-    bottom: calc(64px + env(safe-area-inset-bottom, 10px));
-    left: 12px;
-    right: 12px;
-    max-width: calc(100% - 24px);
   }
 }
 

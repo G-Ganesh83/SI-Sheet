@@ -41,7 +41,7 @@ import { StatusBadge } from "../common/StatusBadge";
 import { ContestPreview } from "../contests/ContestPreview";
 import { SidebarTooltip } from "../common/SidebarTooltip";
 import { SectionDragHandle } from "./SectionDragHandle";
-import { Badge, ProgressBar } from "../ui";
+import { Badge, ProgressBar, Skeleton, getIconButtonClasses } from "../ui";
 import styles from "./DashboardView.module.css";
 
 interface GridSlotStyle {
@@ -772,7 +772,7 @@ export const DashboardView: React.FC = () => {
           {isLoadingCatalog && problems.length === 0 ? (
             <div className={styles.dashListSkeletons} aria-busy="true" aria-label="Loading problems">
               {Array.from({ length: 4 }).map((_, idx) => (
-                <div key={idx} className="skeleton-row" />
+                <Skeleton key={idx} variant="row" />
               ))}
             </div>
           ) : practiceProblems.length > 0 ? (
@@ -842,7 +842,7 @@ export const DashboardView: React.FC = () => {
                           href={p.url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className={`btn-icon ${styles.dashRowExt}`}
+                          className={getIconButtonClasses({ className: styles.dashRowExt })}
                           onClick={(e) => e.stopPropagation()}
                           aria-label={`Open ${p.title} on ${p.platform}`}
                         >
@@ -945,7 +945,7 @@ export const DashboardView: React.FC = () => {
                           href={p.url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className={`btn-icon ${styles.dashRowExt}`}
+                          className={getIconButtonClasses({ className: styles.dashRowExt })}
                           onClick={(e) => e.stopPropagation()}
                           aria-label={`Open ${p.title} on ${p.platform}`}
                         >
@@ -1009,7 +1009,7 @@ export const DashboardView: React.FC = () => {
         {isLoadingCatalog && problems.length === 0 ? (
           <div className={styles.dashTopicGrid} aria-busy="true" aria-label="Loading topics">
             {Array.from({ length: 8 }).map((_, idx) => (
-              <div key={idx} className="skeleton-row" />
+              <Skeleton key={idx} variant="row" />
             ))}
           </div>
         ) : (

@@ -247,11 +247,7 @@
   line-height: 1.25;
 }
 
-.problemTable :global(.btn-icon) {
-  color: var(--text-secondary);
-}
-
-.problemTable :global(.btn-icon:hover) {
+.problemTable :global(.btn-notes-icon):hover {
   color: var(--text-primary);
 }
 

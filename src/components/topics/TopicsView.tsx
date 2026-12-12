@@ -5,7 +5,7 @@ import { ProblemRow } from "../problems/ProblemRow";
 import { ProblemTableColgroup, ProblemTableHead } from "../problems/ProblemTableStructure";
 import { ProgressSelectorCard } from "../common/ProgressSelectorCard";
 import { SearchInput } from "../common/SearchInput";
-import { Badge, Button, EmptyState } from "../ui";
+import { Badge, Button, EmptyState, Skeleton } from "../ui";
 import selectorStyles from "../common/ProgressSelector.module.css";
 import tableStyles from "../problems/ProblemTable.module.css";
 import { ArrowUpRight, ChevronDown, ChevronUp } from "lucide-react";
@@ -96,7 +96,7 @@ export const TopicsView: React.FC = () => {
       {isLoadingCatalog && problems.length === 0 ? (
         <div className={selectorStyles.progressSelectorGrid} aria-busy="true" aria-label="Loading topics">
           {Array.from({ length: 10 }).map((_, idx) => (
-            <div key={idx} className="skeleton-card" />
+            <Skeleton key={idx} variant="card" />
           ))}
         </div>
       ) : (

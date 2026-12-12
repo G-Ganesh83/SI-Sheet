@@ -5,6 +5,7 @@ import { Sidebar } from "./Sidebar";
 import { ProblemDrawer } from "../common/ProblemDrawer";
 import { UserAvatar } from "../common/UserAvatar";
 import { SignOutConfirmModal } from "../auth/SignOutConfirmModal";
+import { IconButton } from "../ui";
 import styles from "./AppLayout.module.css";
 import type { ViewTab } from "../../types/tracker";
 import {
@@ -141,27 +142,25 @@ export const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children })
                     email={user.email}
                   />
                 </div>
-                <button
-                  type="button"
-                  className={`btn-icon ${styles.mobileLogoutBtn}`}
+                <IconButton
+                  className={styles.mobileLogoutBtn}
                   onClick={() => setShowSignOutConfirm(true)}
                   title="Sign out"
                   aria-label="Sign out"
                 >
                   <LogOut size={15} />
-                </button>
+                </IconButton>
               </div>
             ) : (
-              <button
-                type="button"
-                className={`btn-icon ${styles.mobileSigninBtn}`}
+              <IconButton
+                className={styles.mobileSigninBtn}
                 onClick={showAuthPrompt}
                 title="Sign in"
                 aria-label="Sign in"
                 data-tour-id="signin-cta"
               >
                 <LogIn size={15} />
-              </button>
+              </IconButton>
             )}
           </div>
         </header>

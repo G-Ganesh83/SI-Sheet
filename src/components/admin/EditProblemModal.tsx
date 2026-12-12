@@ -1,10 +1,10 @@
-import React, { useState, useEffect } from "react";
-import { createPortal } from "react-dom";
+import React, { useState } from "react";
 import { Pencil, X, AlertCircle, Loader2 } from "lucide-react";
 import type { Problem } from "../../types/tracker";
 import { resolveDbProblemId } from "../../services/progressService";
 import { adminEditProblem } from "../../services/adminEditService";
 import { useTracker } from "../../context/useTracker";
+import { Button, FIELD_INPUT_CLASS, FormField, IconButton, ModalShell } from "../ui";
 
 interface EditProblemModalProps {
   problem: Problem | null;
@@ -35,17 +35,6 @@ const EditProblemModalInner: React.FC<EditProblemModalInnerProps> = ({
   const [labDatesInput, setLabDatesInput] = useState(problem.labDates.join(", "));
   const [isSaving, setIsSaving] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-
-  // Handle Escape key
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !isSaving) {
-        onClose();
-      }
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isSaving, onClose]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -119,194 +108,134 @@ const EditProblemModalInner: React.FC<EditProblemModalInnerProps> = ({
     }
   };
 
-  return createPortal(
-    <div
-      className="modal-overlay"
-      onClick={() => {
+  return (
+    <ModalShell
+      isOpen={true}
+      onClose={() => {
         if (!isSaving) onClose();
       }}
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="edit-problem-dialog-title"
+      labelledBy="edit-problem-dialog-title"
+      size="form"
+      closeOnEscape={!isSaving}
+      closeOnBackdrop={!isSaving}
     >
-      <div
-        className="confirm-dialog"
-        style={{ maxWidth: "480px", width: "100%", maxHeight: "90vh", display: "flex", flexDirection: "column" }}
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* Header */}
-        <div className="confirm-dialog-header">
-          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            <Pencil size={15} style={{ color: "var(--accent-text)" }} />
-            <span id="edit-problem-dialog-title" className="confirm-dialog-title">
-              Edit Catalog Problem
-            </span>
-          </div>
-          <button
-            type="button"
-            className="btn-icon"
-            onClick={onClose}
-            disabled={isSaving}
-            aria-label="Close dialog"
+      {/* Header */}
+      <div className="px-4 py-[11px] border-b border-border-subtle flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <Pencil size={15} className="text-accent-text" />
+          <span
+            id="edit-problem-dialog-title"
+            className="text-[13px] font-semibold text-primary tracking-[-0.01em]"
           >
-            <X size={15} />
-          </button>
+            Edit Catalog Problem
+          </span>
+        </div>
+        <IconButton onClick={onClose} disabled={isSaving} aria-label="Close dialog">
+          <X size={15} />
+        </IconButton>
+      </div>
+
+      {/* Form Body */}
+      <form onSubmit={handleSubmit} className="flex flex-col overflow-hidden flex-1">
+        <div className="overflow-y-auto px-[14px] py-4 flex flex-col gap-3">
+          {errorMessage && (
+            <div
+              className="flex items-start gap-2 px-[10px] py-2 rounded-sm bg-accent-subtle border border-accent-border text-accent-text text-sm leading-[1.4]"
+              role="alert"
+            >
+              <AlertCircle size={15} className="shrink-0 mt-[1px]" />
+              <span>{errorMessage}</span>
+            </div>
+          )}
+
+          <FormField label="Title">
+            <input
+              type="text"
+              className={FIELD_INPUT_CLASS}
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder="Problem title"
+              disabled={isSaving}
+              required
+            />
+          </FormField>
+
+          <FormField label="Problem URL">
+            <input
+              type="url"
+              className={FIELD_INPUT_CLASS}
+              value={url}
+              onChange={(e) => setUrl(e.target.value)}
+              placeholder="https://leetcode.com/problems/..."
+              disabled={isSaving}
+              required
+            />
+          </FormField>
+
+          <FormField label="Platform">
+            <select
+              className="filter-select w-full h-[34px] pl-[10px]"
+              value={platform}
+              onChange={(e) => setPlatform(e.target.value)}
+              disabled={isSaving}
+            >
+              {PLATFORM_OPTIONS.map((opt) => (
+                <option key={opt} value={opt}>
+                  {opt}
+                </option>
+              ))}
+              {!PLATFORM_OPTIONS.includes(platform) && platform && (
+                <option value={platform}>{platform}</option>
+              )}
+            </select>
+          </FormField>
+
+          <FormField
+            label="Topics (comma-separated)"
+            hint="Add or remove topics separated by commas. Existing topics will be linked and removed topics unlinked."
+          >
+            <input
+              type="text"
+              className={FIELD_INPUT_CLASS}
+              value={topicsInput}
+              onChange={(e) => setTopicsInput(e.target.value)}
+              placeholder="Arrays, Binary Search, Dynamic Programming"
+              disabled={isSaving}
+            />
+          </FormField>
+
+          <FormField
+            label="Lab Dates (comma-separated)"
+            hint={
+              <>
+                Format: <code className="font-mono">DD Mon YYYY</code> (e.g. 21 Sep 2026). At least one date required.
+              </>
+            }
+          >
+            <input
+              type="text"
+              className={FIELD_INPUT_CLASS}
+              value={labDatesInput}
+              onChange={(e) => setLabDatesInput(e.target.value)}
+              placeholder="21 Sep 2026, 04 Aug 2026"
+              disabled={isSaving}
+              required
+            />
+          </FormField>
         </div>
 
-        {/* Form Body */}
-        <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", overflow: "hidden", flex: 1 }}>
-          <div
-            className="confirm-dialog-body"
-            style={{
-              overflowY: "auto",
-              padding: "16px 14px",
-              display: "flex",
-              flexDirection: "column",
-              gap: 12,
-            }}
-          >
-            {errorMessage && (
-              <div
-                style={{
-                  display: "flex",
-                  alignItems: "flex-start",
-                  gap: 8,
-                  padding: "8px 10px",
-                  borderRadius: "var(--radius-sm)",
-                  backgroundColor: "rgba(239, 68, 68, 0.12)",
-                  border: "1px solid rgba(239, 68, 68, 0.35)",
-                  color: "#ef4444",
-                  fontSize: "12px",
-                  lineHeight: 1.4,
-                }}
-                role="alert"
-              >
-                <AlertCircle size={15} style={{ flexShrink: 0, marginTop: 1 }} />
-                <span>{errorMessage}</span>
-              </div>
-            )}
-
-            {/* Title */}
-            <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-              <label style={{ fontSize: "11px", fontWeight: 600, color: "var(--text-secondary)", textTransform: "uppercase", letterSpacing: "0.04em" }}>
-                Title
-              </label>
-              <input
-                type="text"
-                className="search-input"
-                style={{ height: "34px", padding: "0 10px" }}
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                placeholder="Problem title"
-                disabled={isSaving}
-                required
-              />
-            </div>
-
-            {/* URL */}
-            <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-              <label style={{ fontSize: "11px", fontWeight: 600, color: "var(--text-secondary)", textTransform: "uppercase", letterSpacing: "0.04em" }}>
-                Problem URL
-              </label>
-              <input
-                type="url"
-                className="search-input"
-                style={{ height: "34px", padding: "0 10px" }}
-                value={url}
-                onChange={(e) => setUrl(e.target.value)}
-                placeholder="https://leetcode.com/problems/..."
-                disabled={isSaving}
-                required
-              />
-            </div>
-
-            {/* Platform */}
-            <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-              <label style={{ fontSize: "11px", fontWeight: 600, color: "var(--text-secondary)", textTransform: "uppercase", letterSpacing: "0.04em" }}>
-                Platform
-              </label>
-              <select
-                className="filter-select"
-                style={{ height: "34px", width: "100%", paddingLeft: "10px" }}
-                value={platform}
-                onChange={(e) => setPlatform(e.target.value)}
-                disabled={isSaving}
-              >
-                {PLATFORM_OPTIONS.map((opt) => (
-                  <option key={opt} value={opt}>
-                    {opt}
-                  </option>
-                ))}
-                {!PLATFORM_OPTIONS.includes(platform) && platform && (
-                  <option value={platform}>{platform}</option>
-                )}
-              </select>
-            </div>
-
-            {/* Topics */}
-            <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-              <label style={{ fontSize: "11px", fontWeight: 600, color: "var(--text-secondary)", textTransform: "uppercase", letterSpacing: "0.04em" }}>
-                Topics (comma-separated)
-              </label>
-              <input
-                type="text"
-                className="search-input"
-                style={{ height: "34px", padding: "0 10px" }}
-                value={topicsInput}
-                onChange={(e) => setTopicsInput(e.target.value)}
-                placeholder="Arrays, Binary Search, Dynamic Programming"
-                disabled={isSaving}
-              />
-              <span style={{ fontSize: "11px", color: "var(--text-muted)" }}>
-                Add or remove topics separated by commas. Existing topics will be linked and removed topics unlinked.
-              </span>
-            </div>
-
-            {/* Lab Dates */}
-            <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-              <label style={{ fontSize: "11px", fontWeight: 600, color: "var(--text-secondary)", textTransform: "uppercase", letterSpacing: "0.04em" }}>
-                Lab Dates (comma-separated)
-              </label>
-              <input
-                type="text"
-                className="search-input"
-                style={{ height: "34px", padding: "0 10px" }}
-                value={labDatesInput}
-                onChange={(e) => setLabDatesInput(e.target.value)}
-                placeholder="21 Sep 2026, 04 Aug 2026"
-                disabled={isSaving}
-                required
-              />
-              <span style={{ fontSize: "11px", color: "var(--text-muted)" }}>
-                Format: <code style={{ fontFamily: "var(--font-mono)" }}>DD Mon YYYY</code> (e.g. 21 Sep 2026). At least one date required.
-              </span>
-            </div>
-          </div>
-
-          {/* Footer Actions */}
-          <div className="confirm-dialog-footer">
-            <button
-              type="button"
-              className="btn-secondary"
-              onClick={onClose}
-              disabled={isSaving}
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              className="btn-primary"
-              disabled={isSaving}
-              style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
-            >
-              {isSaving && <Loader2 size={13} className="animate-spin" />}
-              <span>{isSaving ? "Saving Changes..." : "Save Changes"}</span>
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>,
-    document.body
+        {/* Footer Actions */}
+        <div className="px-4 py-[10px] border-t border-border-subtle flex items-center justify-end gap-2">
+          <Button variant="secondary" onClick={onClose} disabled={isSaving}>
+            Cancel
+          </Button>
+          <Button type="submit" variant="primary" className="gap-[6px]" disabled={isSaving}>
+            {isSaving && <Loader2 size={13} className="animate-spin" />}
+            <span>{isSaving ? "Saving Changes..." : "Save Changes"}</span>
+          </Button>
+        </div>
+      </form>
+    </ModalShell>
   );
 };
 

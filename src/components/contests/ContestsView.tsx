@@ -22,7 +22,7 @@ import {
   splitAndSortWeekContests,
 } from "../../utils/contestUtils";
 import { ContestRow } from "./ContestRow";
-import { SidebarTooltip } from "../common/SidebarTooltip";
+import { Button, IconButton } from "../ui";
 
 type PlatformFilter = "all" | ContestPlatform;
 type ContestStatusFilter = "all" | "live";
@@ -180,9 +180,8 @@ export const ContestsView: React.FC = () => {
                   <span>{freshnessLabel}</span>
                 </span>
               )}
-              <button
-                type="button"
-                className="btn-secondary"
+              <Button
+                variant="secondary"
                 onClick={() => void refresh()}
                 disabled={refreshing}
                 aria-label="Refresh contest schedule"
@@ -193,7 +192,7 @@ export const ContestsView: React.FC = () => {
                   aria-hidden="true"
                 />
                 <span>{refreshing ? "Refreshing..." : "Refresh"}</span>
-              </button>
+              </Button>
             </div>
           </div>
         </div>
@@ -212,34 +211,32 @@ export const ContestsView: React.FC = () => {
                       : "Schedule refresh is slightly behind the 30-minute cadence."}
               </span>
             </div>
-            <button
-              type="button"
-              className="btn-secondary contest-inline-retry"
+            <Button
+              variant="secondary"
+              className="contest-inline-retry"
               onClick={() => void refresh()}
               disabled={refreshing}
             >
               Retry
-            </button>
+            </Button>
           </div>
         )}
 
         {/* Week Navigation + Status & Platform Filter Bar */}
         <div className="contests-toolbar">
           <div className="contests-week-nav" role="group" aria-label="Week selection">
-            <SidebarTooltip label="Previous week" placement="top" inline>
-              <button
-                type="button"
-                className="btn-icon contest-week-arrow"
-                onClick={() => {
-                  setStatusFilter("all");
-                  setWeekOffset((w) => Math.max(-4, w - 1));
-                }}
-                disabled={statusFilter === "live" || weekOffset <= -4}
-                aria-label="Previous week"
-              >
-                <ChevronLeft size={15} aria-hidden="true" />
-              </button>
-            </SidebarTooltip>
+            <IconButton
+              tooltip="Previous week"
+              className="contest-week-arrow"
+              onClick={() => {
+                setStatusFilter("all");
+                setWeekOffset((w) => Math.max(-4, w - 1));
+              }}
+              disabled={statusFilter === "live" || weekOffset <= -4}
+              aria-label="Previous week"
+            >
+              <ChevronLeft size={15} aria-hidden="true" />
+            </IconButton>
 
             <div className="contest-week-display">
               <CalendarClock size={14} aria-hidden="true" />
@@ -257,32 +254,30 @@ export const ContestsView: React.FC = () => {
               </span>
             </div>
 
-            <SidebarTooltip label="Next week" placement="top" inline>
-              <button
-                type="button"
-                className="btn-icon contest-week-arrow"
-                onClick={() => {
-                  setStatusFilter("all");
-                  setWeekOffset((w) => Math.min(7, w + 1));
-                }}
-                disabled={statusFilter === "live" || weekOffset >= 7}
-                aria-label="Next week"
-              >
-                <ChevronRight size={15} aria-hidden="true" />
-              </button>
-            </SidebarTooltip>
+            <IconButton
+              tooltip="Next week"
+              className="contest-week-arrow"
+              onClick={() => {
+                setStatusFilter("all");
+                setWeekOffset((w) => Math.min(7, w + 1));
+              }}
+              disabled={statusFilter === "live" || weekOffset >= 7}
+              aria-label="Next week"
+            >
+              <ChevronRight size={15} aria-hidden="true" />
+            </IconButton>
 
             {(weekOffset !== 0 || statusFilter === "live") && (
-              <button
-                type="button"
-                className="btn-secondary contest-today-btn"
+              <Button
+                variant="secondary"
+                className="contest-today-btn"
                 onClick={() => {
                   setStatusFilter("all");
                   setWeekOffset(0);
                 }}
               >
                 This week
-              </button>
+              </Button>
             )}
           </div>
 
@@ -361,34 +356,25 @@ export const ContestsView: React.FC = () => {
             </p>
             <div className="contest-empty-actions">
               {statusFilter === "live" && (
-                <button
-                  type="button"
-                  className="btn-primary"
+                <Button
+                  variant="primary"
                   onClick={() => {
                     setStatusFilter("all");
                     setPlatformFilter("all");
                   }}
                 >
                   View this week&apos;s schedule
-                </button>
+                </Button>
               )}
               {platformFilter !== "all" && (
-                <button
-                  type="button"
-                  className="btn-secondary"
-                  onClick={() => setPlatformFilter("all")}
-                >
+                <Button variant="secondary" onClick={() => setPlatformFilter("all")}>
                   Show all platforms
-                </button>
+                </Button>
               )}
               {statusFilter !== "live" && weekOffset !== 0 && (
-                <button
-                  type="button"
-                  className="btn-primary"
-                  onClick={() => setWeekOffset(0)}
-                >
+                <Button variant="primary" onClick={() => setWeekOffset(0)}>
                   Back to this week
-                </button>
+                </Button>
               )}
             </div>
           </div>

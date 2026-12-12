@@ -46,19 +46,13 @@
 .is-theme-transitioning .search-input,
 .is-theme-transitioning .problems-search-input,
 .is-theme-transitioning .toolbar-popover-menu,
-.is-theme-transitioning .problems-filter-chip,
 .is-theme-transitioning .filter-select,
-.is-theme-transitioning .btn-primary,
-.is-theme-transitioning .btn-secondary,
-.is-theme-transitioning .btn-icon,
 .is-theme-transitioning .btn-notes-icon,
 .is-theme-transitioning .status-badge,
 .is-theme-transitioning .topic-tag,
 .is-theme-transitioning .topic-expand-btn,
 .is-theme-transitioning .lab-date-tag,
 .is-theme-transitioning .platform-badge,
-.is-theme-transitioning .notes-dialog,
-.is-theme-transitioning .confirm-dialog,
 .is-theme-transitioning .drawer-content,
 .is-theme-transitioning .tour-tooltip,
 .is-theme-transitioning .sidebar-tooltip,
@@ -193,9 +187,4 @@
   100% {
     background-position: -50% 0;
   }
-}
-
-.btn-primary:active:not(:disabled),
-.btn-secondary:active:not(:disabled) {
-  transform: translateY(1px);
 }

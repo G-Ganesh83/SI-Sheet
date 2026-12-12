@@ -5,7 +5,7 @@ import { ProblemRow } from "./ProblemRow";
 import { ProblemTableColgroup, ProblemTableHead } from "./ProblemTableStructure";
 import type { Problem } from "../../types/tracker";
 import { SearchX } from "lucide-react";
-import { Badge, Button, EmptyState } from "../ui";
+import { Badge, Button, EmptyState, Skeleton } from "../ui";
 import tableStyles from "./ProblemTable.module.css";
 
 export const ProblemsView: React.FC = () => {
@@ -168,9 +168,9 @@ export const ProblemsView: React.FC = () => {
       {/* Problem Table / List */}
       {isLoadingCatalog && problems.length === 0 ? (
         <div className={tableStyles.problemTableContainer} aria-busy="true" aria-label="Loading problems">
-          <div className="skeleton-table">
+          <div className="flex flex-col gap-2 p-3">
             {Array.from({ length: 8 }).map((_, idx) => (
-              <div key={idx} className="skeleton-row" />
+              <Skeleton key={idx} variant="row" />
             ))}
           </div>
         </div>

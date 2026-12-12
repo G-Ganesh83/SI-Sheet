@@ -66,14 +66,16 @@
 }
 
 .mobileHeader :global(.theme-toggle-btn),
-.mobileHeader :global(.btn-icon) {
+.mobileHeader .mobileLogoutBtn,
+.mobileHeader .mobileSigninBtn {
   color: var(--rail-text);
   border-color: transparent;
   background: transparent;
 }
 
 .mobileHeader :global(.theme-toggle-btn:hover),
-.mobileHeader :global(.btn-icon:hover) {
+.mobileHeader .mobileLogoutBtn:hover,
+.mobileHeader .mobileSigninBtn:hover {
   background-color: var(--rail-hover-bg);
   color: var(--rail-text-active);
 }

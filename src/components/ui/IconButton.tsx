@@ -1,7 +1,6 @@
 import React from "react";
-import { SidebarTooltip, type TooltipPlacement } from "../common/SidebarTooltip";
-
-export type IconButtonTone = "muted" | "secondary";
+import { getIconButtonClasses, type IconButtonTone } from "./buttonStyles";
+import { Tooltip, type TooltipPlacement } from "./Tooltip";
 
 export interface IconButtonProps extends React.ComponentPropsWithRef<"button"> {
   tone?: IconButtonTone;
@@ -9,14 +8,6 @@ export interface IconButtonProps extends React.ComponentPropsWithRef<"button"> {
   tooltipPlacement?: TooltipPlacement;
   tooltipDisabled?: boolean;
 }
-
-const BASE_CLASSES =
-  "inline-flex items-center justify-center bg-transparent border-0 p-[4px] rounded-xs cursor-pointer transition-colors duration-[120ms] hover:text-primary focus-visible:outline-2 focus-visible:outline-border-strong focus-visible:outline-offset-1 active:not-disabled:translate-y-[1px] disabled:opacity-45 disabled:cursor-not-allowed disabled:pointer-events-none max-md:min-w-[30px] max-md:min-h-[30px] motion-reduce:transition-none";
-
-const TONE_CLASSES: Record<IconButtonTone, string> = {
-  muted: "text-muted",
-  secondary: "text-secondary",
-};
 
 export const IconButton: React.FC<IconButtonProps> = ({
   tone = "muted",
@@ -33,7 +24,7 @@ export const IconButton: React.FC<IconButtonProps> = ({
     <button
       ref={ref}
       type={type}
-      className={`${BASE_CLASSES} ${TONE_CLASSES[tone]} ${className}`.trim()}
+      className={getIconButtonClasses({ tone, className })}
       {...rest}
     >
       {children}
@@ -45,8 +36,8 @@ export const IconButton: React.FC<IconButtonProps> = ({
   }
 
   return (
-    <SidebarTooltip label={tooltip} placement={tooltipPlacement} disabled={tooltipDisabled} inline>
+    <Tooltip label={tooltip} placement={tooltipPlacement} disabled={tooltipDisabled} inline>
       {button}
-    </SidebarTooltip>
+    </Tooltip>
   );
 };

@@ -21,6 +21,7 @@ import {
 import { CalendarMenu } from "./CalendarMenu";
 import { PlatformIcon } from "./PlatformIcon";
 import { SidebarTooltip } from "../common/SidebarTooltip";
+import { Button, getIconButtonClasses } from "../ui";
 import styles from "./ContestPreview.module.css";
 
 const MAX_DASHBOARD_CONTESTS = 4;
@@ -179,7 +180,7 @@ export const ContestPreview: React.FC<ContestPreviewProps> = (props) => {
                   href={safeUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className={`btn-icon ${styles.dashIconAction}`}
+                  className={getIconButtonClasses({ className: styles.dashIconAction })}
                   aria-label={`Open ${contest.title} on ${platformLabel}`}
                 >
                   <ExternalLink size={13} aria-hidden="true" />
@@ -244,14 +245,14 @@ export const ContestPreview: React.FC<ContestPreviewProps> = (props) => {
       ) : error && contests.length === 0 ? (
         <div className="contest-inline-notice">
           <span>Unable to load this week&apos;s contests.</span>
-          <button
-            type="button"
-            className="btn-secondary contest-inline-retry"
+          <Button
+            variant="secondary"
+            className="contest-inline-retry"
             onClick={() => void refresh()}
           >
             <RefreshCw size={12} aria-hidden="true" />
             <span>Retry</span>
-          </button>
+          </Button>
         </div>
       ) : highlighted ? (
         <div className={styles.dashContestBody}>
@@ -329,7 +330,7 @@ export const ContestPreview: React.FC<ContestPreviewProps> = (props) => {
                           href={safeUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className={`btn-icon ${styles.dashAgendaExt}`}
+                          className={getIconButtonClasses({ className: styles.dashAgendaExt })}
                           aria-label={`Open ${contest.title} on ${platformLabel}`}
                         >
                           <ExternalLink size={13} aria-hidden="true" />

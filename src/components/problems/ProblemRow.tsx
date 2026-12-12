@@ -8,7 +8,7 @@ import { NotesModal } from "../common/NotesPopover";
 import { ChevronDown, ChevronUp, ExternalLink, FileEdit, FileText, Pencil } from "lucide-react";
 import { EditProblemModal } from "../admin/EditProblemModal";
 import { SidebarTooltip } from "../common/SidebarTooltip";
-import { IconButton } from "../ui";
+import { IconButton, getIconButtonClasses } from "../ui";
 import tableStyles from "./ProblemTable.module.css";
 
 interface ProblemRowProps {
@@ -230,7 +230,7 @@ export const ProblemRow: React.FC<ProblemRowProps> = ({
                 href={problem.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="btn-icon"
+                className={getIconButtonClasses({ tone: "secondary" })}
                 aria-label={`Open ${problem.title} on ${problem.platform} (opens in new tab)`}
               >
                 <ExternalLink size={13} />

@@ -1,87 +1,6 @@
 /* ==========================================================================
-   ADMIN MANAGEMENT VIEWS & ADMIN RESPONSIVE
+   ADMIN MANAGEMENT TABLES, FILTERS & ADMIN RESPONSIVE
    ========================================================================== */
-
-/* ==========================================================================
-   ADMIN MANAGEMENT VIEWS
-   ========================================================================== */
-.admin-page-container {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  width: 100%;
-}
-
-.admin-page-header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 16px;
-  padding-bottom: 4px;
-}
-
-.admin-header-tag {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 11px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--accent-text);
-  background-color: var(--accent-subtle);
-  border: 1px solid var(--accent-border);
-  padding: 2px 8px;
-  border-radius: var(--radius-sm);
-  margin-bottom: 6px;
-}
-
-.admin-page-title {
-  font-size: 20px;
-  font-weight: 700;
-  color: var(--text-primary);
-  letter-spacing: -0.02em;
-  margin: 0 0 4px 0;
-}
-
-.admin-page-subtitle {
-  font-size: 13px;
-  color: var(--text-muted);
-  margin: 0;
-  max-width: 600px;
-  line-height: 1.45;
-}
-
-.admin-kpi-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-  gap: 12px;
-}
-
-.admin-kpi-card {
-  background-color: var(--bg-card);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
-  padding: 12px 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.admin-kpi-label {
-  font-size: 11px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: var(--text-muted);
-}
-
-.admin-kpi-val {
-  font-size: 20px;
-  font-weight: 700;
-  font-family: var(--font-mono);
-  color: var(--text-primary);
-}
 
 .admin-filter-bar {
   display: flex;
@@ -139,24 +58,6 @@
 .admin-results-count {
   font-size: 12px;
   font-family: var(--font-mono);
-  color: var(--text-muted);
-}
-
-.admin-loading-container {
-  padding: 48px 20px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-}
-
-.admin-loading-spinner {
-  color: var(--accent-text);
-}
-
-.admin-loading-text {
-  font-size: 13px;
   color: var(--text-muted);
 }
 
@@ -461,30 +362,6 @@
 }
 
 @media (max-width: 768px) {
-  .admin-page-container {
-    padding: 0;
-    gap: 12px;
-  }
-
-  .admin-page-header {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 10px;
-  }
-
-  .admin-page-header > button {
-    align-self: flex-start;
-  }
-
-  .admin-page-subtitle {
-    font-size: 12px;
-  }
-
-  .admin-kpi-grid {
-    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
-    gap: 8px;
-  }
-
   .admin-filter-bar {
     padding: 8px 10px;
     gap: 8px;
