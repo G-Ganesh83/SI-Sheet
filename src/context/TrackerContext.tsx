@@ -28,6 +28,7 @@ import { emitToast } from "../utils/toastBus";
 import { usePreferencesActions } from "./usePreferences";
 import {
   applyProgressFieldUpdate,
+  createKeyedWriteQueue,
   defaultUserProgress as sharedDefaultUserProgress,
   reconcileFieldMutationResult,
   type FieldSeqState,
@@ -784,6 +785,8 @@ export const TrackerProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const problemsRef = useRef(problems);
   const progressRef = useRef(progress);
   const fieldMutationSeqRef = useRef<Map<string, FieldSeqState>>(new Map());
+  const problemWriteQueueRef = useRef(createKeyedWriteQueue());
+  const resetEpochRef = useRef(0);
   useEffect(() => {
     problemsRef.current = problems;
   }, [problems]);
@@ -844,33 +847,39 @@ export const TrackerProvider: React.FC<{ children: React.ReactNode }> = ({ child
       );
       commitProgressEntry(problemId, optimisticState);
 
-      const { data, error } = await saveStatus(
-        user.id,
-        problemId,
-        status,
-        prevProgress,
-        problem?.url,
-        problem?.title
-      );
+      const startResetEpoch = resetEpochRef.current;
+      await problemWriteQueueRef.current.enqueue(problemId, async () => {
+        if (activeUserIdRef.current !== user.id || resetEpochRef.current !== startResetEpoch) return;
 
-      if (activeUserIdRef.current !== user.id) return;
+        const latestBase = progressRef.current[problemId] ?? prevProgress;
+        const { data, error } = await saveStatus(
+          user.id,
+          problemId,
+          status,
+          latestBase,
+          problem?.url,
+          problem?.title
+        );
 
-      const reconciled = reconcileFieldMutationResult({
-        current: progressRef.current[problemId],
-        field: "status",
-        previousValue: prevStatus,
-        serverData: data ? normalizeProblemState(data) : null,
-        hadError: Boolean(error),
-        isLatestForField: isLatestFieldSeq(problemId, "status", seq),
+        if (activeUserIdRef.current !== user.id || resetEpochRef.current !== startResetEpoch) return;
+
+        const reconciled = reconcileFieldMutationResult({
+          current: progressRef.current[problemId],
+          field: "status",
+          previousValue: prevStatus,
+          serverData: data ? normalizeProblemState(data) : null,
+          hadError: Boolean(error),
+          isLatestForField: isLatestFieldSeq(problemId, "status", seq),
+        });
+
+        if (error) {
+          console.error(`[TrackerContext] Failed to save status for ${problemId}:`, error);
+          if (reconciled) commitProgressEntry(problemId, reconciled);
+          showToast("Failed to update status on server. Please try again.", "error");
+        } else if (reconciled) {
+          commitProgressEntry(problemId, reconciled);
+        }
       });
-
-      if (error) {
-        console.error(`[TrackerContext] Failed to save status for ${problemId}:`, error);
-        if (reconciled) commitProgressEntry(problemId, reconciled);
-        showToast("Failed to update status on server. Please try again.", "error");
-      } else if (reconciled) {
-        commitProgressEntry(problemId, reconciled);
-      }
     },
     [user, showAuthPrompt, showToast, nextFieldSeq, isLatestFieldSeq, commitProgressEntry]
   );
@@ -896,33 +905,39 @@ export const TrackerProvider: React.FC<{ children: React.ReactNode }> = ({ child
       );
       commitProgressEntry(problemId, optimisticState);
 
-      const { data, error } = await saveRevision(
-        user.id,
-        problemId,
-        nextRevision,
-        prevProgress,
-        problem?.url,
-        problem?.title
-      );
+      const startResetEpoch = resetEpochRef.current;
+      await problemWriteQueueRef.current.enqueue(problemId, async () => {
+        if (activeUserIdRef.current !== user.id || resetEpochRef.current !== startResetEpoch) return;
 
-      if (activeUserIdRef.current !== user.id) return;
+        const latestBase = progressRef.current[problemId] ?? prevProgress;
+        const { data, error } = await saveRevision(
+          user.id,
+          problemId,
+          nextRevision,
+          latestBase,
+          problem?.url,
+          problem?.title
+        );
 
-      const reconciled = reconcileFieldMutationResult({
-        current: progressRef.current[problemId],
-        field: "revision",
-        previousValue: prevRevision,
-        serverData: data ? normalizeProblemState(data) : null,
-        hadError: Boolean(error),
-        isLatestForField: isLatestFieldSeq(problemId, "revision", seq),
+        if (activeUserIdRef.current !== user.id || resetEpochRef.current !== startResetEpoch) return;
+
+        const reconciled = reconcileFieldMutationResult({
+          current: progressRef.current[problemId],
+          field: "revision",
+          previousValue: prevRevision,
+          serverData: data ? normalizeProblemState(data) : null,
+          hadError: Boolean(error),
+          isLatestForField: isLatestFieldSeq(problemId, "revision", seq),
+        });
+
+        if (error) {
+          console.error(`[TrackerContext] Failed to save revision for ${problemId}:`, error);
+          if (reconciled) commitProgressEntry(problemId, reconciled);
+          showToast("Failed to update revision status. Please try again.", "error");
+        } else if (reconciled) {
+          commitProgressEntry(problemId, reconciled);
+        }
       });
-
-      if (error) {
-        console.error(`[TrackerContext] Failed to save revision for ${problemId}:`, error);
-        if (reconciled) commitProgressEntry(problemId, reconciled);
-        showToast("Failed to update revision status. Please try again.", "error");
-      } else if (reconciled) {
-        commitProgressEntry(problemId, reconciled);
-      }
     },
     [user, showAuthPrompt, showToast, nextFieldSeq, isLatestFieldSeq, commitProgressEntry]
   );
@@ -947,34 +962,40 @@ export const TrackerProvider: React.FC<{ children: React.ReactNode }> = ({ child
       );
       commitProgressEntry(problemId, optimisticState);
 
-      const { data, error } = await saveNotesToDb(
-        user.id,
-        problemId,
-        notes,
-        prevProgress,
-        problem?.url,
-        problem?.title
-      );
+      const startResetEpoch = resetEpochRef.current;
+      await problemWriteQueueRef.current.enqueue(problemId, async () => {
+        if (activeUserIdRef.current !== user.id || resetEpochRef.current !== startResetEpoch) return;
 
-      if (activeUserIdRef.current !== user.id) return;
+        const latestBase = progressRef.current[problemId] ?? prevProgress;
+        const { data, error } = await saveNotesToDb(
+          user.id,
+          problemId,
+          notes,
+          latestBase,
+          problem?.url,
+          problem?.title
+        );
 
-      const reconciled = reconcileFieldMutationResult({
-        current: progressRef.current[problemId],
-        field: "notes",
-        previousValue: prevNotes,
-        serverData: data ? normalizeProblemState(data) : null,
-        hadError: Boolean(error),
-        isLatestForField: isLatestFieldSeq(problemId, "notes", seq),
+        if (activeUserIdRef.current !== user.id || resetEpochRef.current !== startResetEpoch) return;
+
+        const reconciled = reconcileFieldMutationResult({
+          current: progressRef.current[problemId],
+          field: "notes",
+          previousValue: prevNotes,
+          serverData: data ? normalizeProblemState(data) : null,
+          hadError: Boolean(error),
+          isLatestForField: isLatestFieldSeq(problemId, "notes", seq),
+        });
+
+        if (error) {
+          console.error(`[TrackerContext] Failed to save notes for ${problemId}:`, error);
+          if (reconciled) commitProgressEntry(problemId, reconciled);
+          showToast("Failed to save personal notes to server.", "error");
+        } else {
+          if (reconciled) commitProgressEntry(problemId, reconciled);
+          showToast("Notes saved.", "success");
+        }
       });
-
-      if (error) {
-        console.error(`[TrackerContext] Failed to save notes for ${problemId}:`, error);
-        if (reconciled) commitProgressEntry(problemId, reconciled);
-        showToast("Failed to save personal notes to server.", "error");
-      } else {
-        if (reconciled) commitProgressEntry(problemId, reconciled);
-        showToast("Notes saved.", "success");
-      }
     },
     [user, showAuthPrompt, showToast, nextFieldSeq, isLatestFieldSeq, commitProgressEntry]
   );
@@ -990,6 +1011,8 @@ export const TrackerProvider: React.FC<{ children: React.ReactNode }> = ({ child
     }
 
     const previousProgress = progressRef.current;
+    resetEpochRef.current += 1;
+    problemWriteQueueRef.current.clear();
     progressRef.current = {};
     fieldMutationSeqRef.current.clear();
     setProgress({});

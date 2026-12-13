@@ -8,6 +8,7 @@ import {
 import { PROBLEMS } from "../src/data/problems";
 import {
   applyProgressFieldUpdate,
+  createKeyedWriteQueue,
   defaultUserProgress,
   reconcileFieldMutationResult,
 } from "../src/utils/progressState";
@@ -137,4 +138,26 @@ runTest("Concurrent progress mutations preserve sibling fields and ignore stale 
     isLatestForField: false,
   });
   assert.equal(staleIgnored, null);
+});
+
+runTest("createKeyedWriteQueue serializes same-key writes while keeping distinct keys concurrent", async () => {
+  const queue = createKeyedWriteQueue();
+  const order: string[] = [];
+
+  const p1 = queue.enqueue("p1", async () => {
+    order.push("p1-start-1");
+    await new Promise((r) => setTimeout(r, 25));
+    order.push("p1-end-1");
+  });
+  const p2 = queue.enqueue("p1", async () => {
+    order.push("p1-start-2");
+    order.push("p1-end-2");
+  });
+  const pOther = queue.enqueue("p2", async () => {
+    order.push("p2-run");
+  });
+
+  await Promise.all([p1, p2, pOther]);
+  assert.ok(order.indexOf("p1-end-1") < order.indexOf("p1-start-2"));
+  assert.ok(order.indexOf("p2-run") < order.indexOf("p1-end-1"));
 });

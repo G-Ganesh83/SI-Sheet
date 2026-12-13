@@ -68,3 +68,31 @@ export function reconcileFieldMutationResult<K extends ProgressField>(options: {
 
   return null;
 }
+
+/**
+ * Serializes async persistence operations per key (problemId) so concurrent
+ * mutations on the same problem cannot arrive at Supabase out of order and
+ * clobber newer field values on the server.
+ */
+export function createKeyedWriteQueue(): {
+  enqueue: (key: string, task: () => Promise<void>) => Promise<void>;
+  clear: () => void;
+} {
+  const queues = new Map<string, Promise<void>>();
+  return {
+    enqueue(key: string, task: () => Promise<void>): Promise<void> {
+      const prev = queues.get(key) ?? Promise.resolve();
+      const run = prev.catch(() => undefined).then(task);
+      const tracked = run.finally(() => {
+        if (queues.get(key) === tracked) {
+          queues.delete(key);
+        }
+      });
+      queues.set(key, tracked);
+      return run;
+    },
+    clear() {
+      queues.clear();
+    },
+  };
+}
