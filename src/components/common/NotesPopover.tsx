@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import { FileText, X, Check } from "lucide-react";
 import { Button, IconButton, ModalShell } from "../ui";
 
@@ -7,7 +7,7 @@ interface NotesPopoverProps {
   initialNotes: string;
   isOpen: boolean;
   onClose: () => void;
-  onSave: (notes: string) => void;
+  onSave: (notes: string) => Promise<{ ok: boolean; error?: string } | void> | void;
 }
 
 export const NotesModal: React.FC<NotesPopoverProps> = ({
@@ -18,17 +18,33 @@ export const NotesModal: React.FC<NotesPopoverProps> = ({
   onSave,
 }) => {
   const [text, setText] = useState(initialNotes);
+  const [isSaving, setIsSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const textRef = useRef(text);
+  const isMountedRef = useRef(true);
+
+  useEffect(() => {
+    textRef.current = text;
+  }, [text]);
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
 
   const isDirty = text !== initialNotes;
 
   const requestClose = useCallback(() => {
+    if (isSaving) return;
     if (isDirty) {
       setConfirmDiscard(true);
       return;
     }
     onClose();
-  }, [isDirty, onClose]);
+  }, [isSaving, isDirty, onClose]);
 
   const handleEscape = useCallback(() => {
     if (confirmDiscard) {
@@ -50,10 +66,33 @@ export const NotesModal: React.FC<NotesPopoverProps> = ({
 
   if (!isOpen) return null;
 
-  const handleSave = () => {
-    onSave(text);
-    setConfirmDiscard(false);
-    onClose();
+  const handleSave = async () => {
+    if (isSaving) return;
+    const submittedText = text;
+    setIsSaving(true);
+    setSaveError(null);
+
+    try {
+      const result = await onSave(submittedText);
+      if (!isMountedRef.current) return;
+
+      if (result && result.ok === false) {
+        setSaveError(result.error || "Failed to save notes. Please try again.");
+        return;
+      }
+
+      setConfirmDiscard(false);
+      if (textRef.current === submittedText) {
+        onClose();
+      }
+    } catch (err: unknown) {
+      if (!isMountedRef.current) return;
+      setSaveError(err instanceof Error ? err.message : "Failed to save notes. Please try again.");
+    } finally {
+      if (isMountedRef.current) {
+        setIsSaving(false);
+      }
+    }
   };
 
   return (
@@ -83,14 +122,22 @@ export const NotesModal: React.FC<NotesPopoverProps> = ({
         </div>
         <textarea
           className="notes-textarea"
+          maxLength={10000}
           placeholder="Key insights, edge cases, time/space complexity notes, optimal data structure..."
           value={text}
           onChange={(e) => {
+            textRef.current = e.target.value;
             setText(e.target.value);
+            if (saveError) setSaveError(null);
             if (confirmDiscard) setConfirmDiscard(false);
           }}
           autoFocus
         />
+        {saveError && (
+          <p className="text-[12px] text-[var(--status-error,#dc2626)] m-0" role="alert">
+            {saveError}
+          </p>
+        )}
       </div>
 
       {confirmDiscard ? (
@@ -116,12 +163,12 @@ export const NotesModal: React.FC<NotesPopoverProps> = ({
         </div>
       ) : (
         <div className="px-4 py-[10px] border-t border-border-subtle flex items-center justify-end gap-2">
-          <Button variant="secondary" onClick={requestClose}>
+          <Button variant="secondary" onClick={requestClose} disabled={isSaving}>
             Cancel
           </Button>
-          <Button variant="primary" onClick={handleSave}>
+          <Button variant="primary" onClick={handleSave} disabled={isSaving}>
             <Check size={13} />
-            <span>Save</span>
+            <span>{isSaving ? "Saving…" : saveError ? "Retry Save" : "Save"}</span>
           </Button>
         </div>
       )}

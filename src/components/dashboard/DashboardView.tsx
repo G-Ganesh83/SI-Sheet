@@ -17,10 +17,8 @@ import {
   getIstWeekRange,
   getWeekContestBreakdown,
 } from "../../utils/contestUtils";
-import {
-  selectDashboardPracticeProblems,
-  selectDashboardTopics,
-} from "../../utils/dashboardUtils";
+import { selectDashboardPracticeProblems, selectDashboardTopics } from "../../utils/dashboardUtils";
+import { sanitizeHttpUrl } from "../../utils/url";
 import {
   areDashboardLayoutsEqual,
   DASHBOARD_WIDGET_LABELS,
@@ -146,9 +144,23 @@ export const DashboardView: React.FC = () => {
     offsetY: number;
     width: number;
     height: number;
-    cloneHtml: string;
+    sourceEl: HTMLElement;
   } | null>(null);
   const dragOverlayRef = useRef<HTMLDivElement | null>(null);
+
+  useLayoutEffect(() => {
+    const overlay = dragOverlayRef.current;
+    if (!overlay || !activeDrag) return;
+    const cloned = activeDrag.sourceEl.cloneNode(true) as HTMLElement;
+    if (cloned.hasAttribute("id")) cloned.removeAttribute("id");
+    for (const el of cloned.querySelectorAll("[id]")) {
+      el.removeAttribute("id");
+    }
+    overlay.replaceChildren(cloned);
+    return () => {
+      overlay.replaceChildren();
+    };
+  }, [activeDrag]);
   const dragPointerRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
   const [previewLayout, setPreviewLayout] = useState<DashboardLayoutConfig | null>(null);
   const [resizingWidgetId, setResizingWidgetId] = useState<DashboardWidgetId | null>(null);
@@ -432,7 +444,7 @@ export const DashboardView: React.FC = () => {
             offsetY,
             width: rect.width,
             height: rect.height,
-            cloneHtml: sectionEl.innerHTML,
+            sourceEl: sectionEl,
           });
           setPreviewLayout(dashboardLayout);
           rafAutoScroll = window.requestAnimationFrame(stepAutoScroll);
@@ -896,7 +908,7 @@ export const DashboardView: React.FC = () => {
                       )}
                       <Tooltip label={`Open on ${p.platform}`} placement="top" inline>
                         <a
-                          href={p.url}
+                          href={sanitizeHttpUrl(p.url)}
                           target="_blank"
                           rel="noopener noreferrer"
                           className={getIconButtonClasses({ className: styles.dashRowExt })}
@@ -999,7 +1011,7 @@ export const DashboardView: React.FC = () => {
                       )}
                       <Tooltip label={`Open on ${p.platform}`} placement="top" inline>
                         <a
-                          href={p.url}
+                          href={sanitizeHttpUrl(p.url)}
                           target="_blank"
                           rel="noopener noreferrer"
                           className={getIconButtonClasses({ className: styles.dashRowExt })}
@@ -1351,7 +1363,6 @@ export const DashboardView: React.FC = () => {
                   activeDrag.initialY - activeDrag.offsetY
                 }px, 0)`,
               }}
-              dangerouslySetInnerHTML={{ __html: activeDrag.cloneHtml }}
             />,
             document.body
           )}

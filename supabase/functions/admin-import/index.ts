@@ -1,10 +1,8 @@
 import { serve } from "https://deno.land/std@0.177.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.7";
+import { buildCorsHeaders } from "../_shared/cors.ts";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-};
+const MAX_IMPORT_CANDIDATES = 250;
 
 interface ImportCandidatePayload {
   id: string;
@@ -32,13 +30,22 @@ interface RpcImportResult {
 }
 
 serve(async (req: Request) => {
+  const { headers: corsHeaders, origin, originTrusted } = buildCorsHeaders(req, "POST, OPTIONS");
+
   if (req.method === "OPTIONS") {
-    return new Response("ok", { headers: corsHeaders });
+    return new Response("ok", { status: origin && !originTrusted ? 403 : 200, headers: corsHeaders });
+  }
+
+  if (origin && !originTrusted) {
+    return new Response(
+      JSON.stringify({ ok: false, error: "Origin not allowed" }),
+      { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+    );
   }
 
   if (req.method !== "POST") {
     return new Response(
-      JSON.stringify({ error: "Method not allowed" }),
+      JSON.stringify({ ok: false, error: "Method not allowed" }),
       { status: 405, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   }
@@ -151,6 +158,16 @@ serve(async (req: Request) => {
       );
     }
 
+    if (actionable.length > MAX_IMPORT_CANDIDATES) {
+      return new Response(
+        JSON.stringify({
+          ok: false,
+          error: `Batch exceeds maximum of ${MAX_IMPORT_CANDIDATES} candidates.`,
+        }),
+        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
     // ── Step 5: Execute atomic catalog mutations inside single PostgreSQL transaction ──
     const { data: rpcData, error: rpcError } = await supabaseAdmin.rpc(
       "admin_import_catalog",
@@ -185,13 +202,11 @@ serve(async (req: Request) => {
     );
 
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : "Internal Server Error";
     console.error("[admin-import] Unexpected exception:", err);
     return new Response(
       JSON.stringify({
         ok: false,
         error: "Import failed. No changes were made to the shared catalog.",
-        details: message,
       }),
       { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );

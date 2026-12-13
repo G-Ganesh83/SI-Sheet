@@ -94,7 +94,7 @@ export interface TrackerContextValue {
   // Progress Mutations
   updateStatus: (problemId: string, status: ProblemStatus) => Promise<void> | void;
   toggleRevision: (problemId: string) => Promise<void> | void;
-  saveNotes: (problemId: string, notes: string) => Promise<void> | void;
+  saveNotes: (problemId: string, notes: string) => Promise<{ ok: boolean; error?: string }>;
   resetAllProgress: () => Promise<void> | void;
   exportData: () => void;
   importData: (jsonData: string) => boolean;
@@ -943,10 +943,10 @@ export const TrackerProvider: React.FC<{ children: React.ReactNode }> = ({ child
   );
 
   const saveNotes = useCallback(
-    async (problemId: string, notes: string) => {
+    async (problemId: string, notes: string): Promise<{ ok: boolean; error?: string }> => {
       if (!user) {
         showAuthPrompt();
-        return;
+        return { ok: false, error: "Sign in required to save personal notes." };
       }
 
       const problem = problemsRef.current.find((p) => p.id === problemId);
@@ -963,8 +963,10 @@ export const TrackerProvider: React.FC<{ children: React.ReactNode }> = ({ child
       commitProgressEntry(problemId, optimisticState);
 
       const startResetEpoch = resetEpochRef.current;
-      await problemWriteQueueRef.current.enqueue(problemId, async () => {
-        if (activeUserIdRef.current !== user.id || resetEpochRef.current !== startResetEpoch) return;
+      return problemWriteQueueRef.current.enqueue(problemId, async () => {
+        if (activeUserIdRef.current !== user.id || resetEpochRef.current !== startResetEpoch) {
+          return { ok: false, error: "Notes save was cancelled." };
+        }
 
         const latestBase = progressRef.current[problemId] ?? prevProgress;
         const { data, error } = await saveNotesToDb(
@@ -976,7 +978,9 @@ export const TrackerProvider: React.FC<{ children: React.ReactNode }> = ({ child
           problem?.title
         );
 
-        if (activeUserIdRef.current !== user.id || resetEpochRef.current !== startResetEpoch) return;
+        if (activeUserIdRef.current !== user.id || resetEpochRef.current !== startResetEpoch) {
+          return { ok: false, error: "Notes save was cancelled." };
+        }
 
         const reconciled = reconcileFieldMutationResult({
           current: progressRef.current[problemId],
@@ -991,10 +995,15 @@ export const TrackerProvider: React.FC<{ children: React.ReactNode }> = ({ child
           console.error(`[TrackerContext] Failed to save notes for ${problemId}:`, error);
           if (reconciled) commitProgressEntry(problemId, reconciled);
           showToast("Failed to save personal notes to server.", "error");
-        } else {
-          if (reconciled) commitProgressEntry(problemId, reconciled);
-          showToast("Notes saved.", "success");
+          return {
+            ok: false,
+            error: error.message || "Failed to save personal notes to server.",
+          };
         }
+
+        if (reconciled) commitProgressEntry(problemId, reconciled);
+        showToast("Notes saved.", "success");
+        return { ok: true };
       });
     },
     [user, showAuthPrompt, showToast, nextFieldSeq, isLatestFieldSeq, commitProgressEntry]

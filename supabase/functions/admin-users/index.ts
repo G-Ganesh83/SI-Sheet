@@ -1,14 +1,26 @@
 import { serve } from "https://deno.land/std@0.177.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.7";
-
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-};
+import { buildCorsHeaders } from "../_shared/cors.ts";
 
 serve(async (req: Request) => {
+  const { headers: corsHeaders, origin, originTrusted } = buildCorsHeaders(req, "GET, POST, OPTIONS");
+
   if (req.method === "OPTIONS") {
-    return new Response("ok", { headers: corsHeaders });
+    return new Response("ok", { status: origin && !originTrusted ? 403 : 200, headers: corsHeaders });
+  }
+
+  if (origin && !originTrusted) {
+    return new Response(
+      JSON.stringify({ error: "Origin not allowed" }),
+      { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+    );
+  }
+
+  if (req.method !== "GET" && req.method !== "POST") {
+    return new Response(
+      JSON.stringify({ error: "Method not allowed" }),
+      { status: 405, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+    );
   }
 
   try {
@@ -76,8 +88,9 @@ serve(async (req: Request) => {
     } = await supabaseAdmin.auth.admin.listUsers({ perPage: 1000 });
 
     if (listUsersErr) {
+      console.error("[admin-users] Failed to list auth users:", listUsersErr.message);
       return new Response(
-        JSON.stringify({ error: `Failed to list auth users: ${listUsersErr.message}` }),
+        JSON.stringify({ error: "Failed to list auth users" }),
         { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
@@ -88,8 +101,9 @@ serve(async (req: Request) => {
       .select("user_id, display_name, avatar_url, role, created_at, last_seen_at");
 
     if (profilesFetchErr) {
+      console.error("[admin-users] Failed to load profiles:", profilesFetchErr.message);
       return new Response(
-        JSON.stringify({ error: `Failed to load profiles: ${profilesFetchErr.message}` }),
+        JSON.stringify({ error: "Failed to load profiles" }),
         { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
@@ -100,8 +114,9 @@ serve(async (req: Request) => {
       .select("user_id, status, revision");
 
     if (progressErr) {
+      console.error("[admin-users] Failed to aggregate progress:", progressErr.message);
       return new Response(
-        JSON.stringify({ error: `Failed to aggregate progress: ${progressErr.message}` }),
+        JSON.stringify({ error: "Failed to aggregate progress" }),
         { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
@@ -198,8 +213,8 @@ serve(async (req: Request) => {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : "Internal Server Error";
-    return new Response(JSON.stringify({ error: message }), {
+    console.error("[admin-users] Unexpected error:", err);
+    return new Response(JSON.stringify({ error: "Internal Server Error" }), {
       status: 500,
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });

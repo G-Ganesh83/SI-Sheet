@@ -1,4 +1,4 @@
-import React, { Suspense, useState, useEffect, useCallback } from "react";
+import React, { Suspense, useState, useEffect, useCallback, useRef } from "react";
 import { useTracker } from "../../context/useTracker";
 import { useAuth } from "../../context/useAuth";
 import { StatusBadge } from "./StatusBadge";
@@ -8,6 +8,7 @@ import { LazyEditProblemModal } from "../../routes/routeRegistry";
 import { OverlayLoadingFallback } from "./OverlayLoadingFallback";
 import { RouteErrorBoundary } from "./RouteErrorBoundary";
 import { Button, IconButton, getButtonClasses } from "../ui";
+import { sanitizeHttpUrl } from "../../utils/url";
 
 export const ProblemDrawer: React.FC = () => {
   const {
@@ -28,9 +29,22 @@ export const ProblemDrawer: React.FC = () => {
   const progress = selectedProblemId ? getProgress(selectedProblemId) : null;
 
   const [notes, setNotes] = useState("");
+  const [isSaving, setIsSaving] = useState(false);
   const [isSaved, setIsSaved] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
+
+  const notesRef = useRef(notes);
+  const activeProblemIdRef = useRef(selectedProblemId);
+
+  useEffect(() => {
+    notesRef.current = notes;
+  }, [notes]);
+
+  useEffect(() => {
+    activeProblemIdRef.current = selectedProblemId;
+  }, [selectedProblemId]);
 
   const storedNotes = progress?.notes || "";
   const isDirty = Boolean(user && problem && notes !== storedNotes);
@@ -41,7 +55,9 @@ export const ProblemDrawer: React.FC = () => {
     // every time the stored notes change (e.g. after saving).
     if (progress) {
       setNotes(progress.notes || "");
+      setIsSaving(false);
       setIsSaved(false);
+      setSaveError(null);
       setConfirmDiscard(false);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -95,15 +111,42 @@ export const ProblemDrawer: React.FC = () => {
 
   if (!problem || !progress) return null;
 
-  const handleSaveNotes = () => {
+  const handleSaveNotes = async () => {
     if (!user) {
       showAuthPrompt();
       return;
     }
-    saveNotes(problem.id, notes);
-    setConfirmDiscard(false);
-    setIsSaved(true);
-    setTimeout(() => setIsSaved(false), 2000);
+    if (isSaving) return;
+
+    const targetProblemId = problem.id;
+    const submittedNotes = notes;
+    setIsSaving(true);
+    setIsSaved(false);
+    setSaveError(null);
+
+    try {
+      const result = await saveNotes(targetProblemId, submittedNotes);
+      if (activeProblemIdRef.current !== targetProblemId) return;
+
+      if (result && !result.ok) {
+        setSaveError(result.error || "Failed to save personal notes. Please try again.");
+        return;
+      }
+
+      setConfirmDiscard(false);
+      if (notesRef.current === submittedNotes) {
+        setIsSaved(true);
+      }
+    } catch (err: unknown) {
+      if (activeProblemIdRef.current !== targetProblemId) return;
+      setSaveError(
+        err instanceof Error ? err.message : "Failed to save personal notes. Please try again."
+      );
+    } finally {
+      if (activeProblemIdRef.current === targetProblemId) {
+        setIsSaving(false);
+      }
+    }
   };
 
 
@@ -188,7 +231,7 @@ export const ProblemDrawer: React.FC = () => {
 
           {/* External Problem Link button */}
           <a
-            href={problem.url}
+            href={sanitizeHttpUrl(problem.url)}
             target="_blank"
             rel="noopener noreferrer"
             className={getButtonClasses({
@@ -266,11 +309,15 @@ export const ProblemDrawer: React.FC = () => {
                 <FileText size={12} />
                 <span>Personal Notes</span>
               </div>
-              {isSaved && (
-                <span className="drawer-notes-saved">
+              {isSaving ? (
+                <span className="text-[11.5px] font-medium text-muted" aria-live="polite">
+                  Saving…
+                </span>
+              ) : isSaved && !isDirty ? (
+                <span className="drawer-notes-saved" aria-live="polite">
                   <Check size={12} /> Saved
                 </span>
-              )}
+              ) : null}
             </div>
             {!user ? (
               <button
@@ -286,13 +333,22 @@ export const ProblemDrawer: React.FC = () => {
               <>
                 <textarea
                   className="notes-textarea drawer-textarea"
+                  maxLength={10000}
                   placeholder="Record your solution intuition, complexity (O(N) / O(1)), edge cases to remember..."
                   value={notes}
                   onChange={(e) => {
+                    notesRef.current = e.target.value;
                     setNotes(e.target.value);
+                    if (isSaved) setIsSaved(false);
+                    if (saveError) setSaveError(null);
                     if (confirmDiscard) setConfirmDiscard(false);
                   }}
                 />
+                {saveError && (
+                  <p className="text-[12px] text-[var(--status-error,#dc2626)] m-0" role="alert">
+                    {saveError}
+                  </p>
+                )}
                 {confirmDiscard ? (
                   <div className="drawer-notes-footer notes-discard-bar" role="alert">
                     <span className="unsaved-prompt-text">Unsaved note changes — discard?</span>
@@ -313,9 +369,9 @@ export const ProblemDrawer: React.FC = () => {
                   </div>
                 ) : (
                   <div className="drawer-notes-footer">
-                    <Button variant="secondary" onClick={handleSaveNotes}>
+                    <Button variant="secondary" onClick={handleSaveNotes} disabled={isSaving}>
                       <Check size={13} />
-                      <span>Save Notes</span>
+                      <span>{isSaving ? "Saving…" : saveError ? "Retry Save" : "Save Notes"}</span>
                     </Button>
                   </div>
                 )}
