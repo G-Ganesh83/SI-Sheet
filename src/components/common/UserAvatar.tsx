@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { sanitizeHttpUrl } from "../../utils/url";
 
 const failedAvatarUrls = new Set<string>();
 
@@ -13,7 +14,8 @@ interface UserAvatarProps {
  * Caches failed URLs in memory so broken images are never retried repeatedly.
  */
 export const UserAvatar: React.FC<UserAvatarProps> = ({ src, name, email }) => {
-  const trimmedSrc = src?.trim() || "";
+  const safeSrc = sanitizeHttpUrl(src);
+  const trimmedSrc = safeSrc === "#" ? "" : safeSrc;
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
 
   const initial = (name || email || "U").trim().charAt(0).toUpperCase() || "U";

@@ -254,7 +254,7 @@ async function authorizeRequest(
       const { data: profile } = await adminClient
         .from("profiles")
         .select("role")
-        .eq("id", user.id)
+        .eq("user_id", user.id)
         .maybeSingle();
 
       if (profile?.role === "admin") {

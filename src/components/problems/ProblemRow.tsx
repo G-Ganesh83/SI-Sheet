@@ -7,6 +7,7 @@ import { LazyEditProblemModal, LazyNotesModal } from "../../routes/routeRegistry
 import { OverlayLoadingFallback } from "../common/OverlayLoadingFallback";
 import { RouteErrorBoundary } from "../common/RouteErrorBoundary";
 import { IconButton, Tooltip, getIconButtonClasses } from "../ui";
+import { sanitizeHttpUrl } from "../../utils/url";
 import tableStyles from "./ProblemTable.module.css";
 
 interface ProblemRowProps {
@@ -246,7 +247,7 @@ const ProblemRowImpl: React.FC<ProblemRowProps> = ({
             )}
             <Tooltip label={`Open on ${problem.platform}`} placement="top" inline>
               <a
-                href={problem.url}
+                href={sanitizeHttpUrl(problem.url)}
                 target="_blank"
                 rel="noopener noreferrer"
                 className={getIconButtonClasses({ tone: "secondary" })}

@@ -12,11 +12,13 @@ export async function recordFooterClick(): Promise<void> {
       body: {},
     });
 
-    if (error) {
+    if (error && import.meta.env.DEV) {
       console.warn("[FooterClick] Edge function invoke notice:", error.message);
     }
   } catch (err: unknown) {
     // Fail silently so clicking the link is never delayed or disrupted
-    console.warn("[FooterClick] Recording notice:", err);
+    if (import.meta.env.DEV) {
+      console.warn("[FooterClick] Recording notice:", err);
+    }
   }
 }

@@ -122,6 +122,7 @@ export const NotesModal: React.FC<NotesPopoverProps> = ({
         </div>
         <textarea
           className="notes-textarea"
+          maxLength={10000}
           placeholder="Key insights, edge cases, time/space complexity notes, optimal data structure..."
           value={text}
           onChange={(e) => {

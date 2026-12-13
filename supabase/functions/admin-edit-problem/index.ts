@@ -1,10 +1,6 @@
 import { serve } from "https://deno.land/std@0.177.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.7";
-
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-};
+import { buildCorsHeaders } from "../_shared/cors.ts";
 
 interface EditProblemPayload {
   problemId?: string;
@@ -17,8 +13,17 @@ interface EditProblemPayload {
 }
 
 serve(async (req: Request) => {
+  const { headers: corsHeaders, origin, originTrusted } = buildCorsHeaders(req, "POST, OPTIONS");
+
   if (req.method === "OPTIONS") {
-    return new Response("ok", { headers: corsHeaders });
+    return new Response("ok", { status: origin && !originTrusted ? 403 : 200, headers: corsHeaders });
+  }
+
+  if (origin && !originTrusted) {
+    return new Response(
+      JSON.stringify({ ok: false, error: "Origin not allowed" }),
+      { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+    );
   }
 
   if (req.method !== "POST") {
@@ -149,13 +154,11 @@ serve(async (req: Request) => {
     );
 
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : "Internal Server Error";
     console.error("[admin-edit-problem] Unexpected exception:", err);
     return new Response(
       JSON.stringify({
         ok: false,
         error: "Edit failed. No changes were made to the shared catalog.",
-        details: message,
       }),
       { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );

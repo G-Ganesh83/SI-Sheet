@@ -1,14 +1,26 @@
 import { serve } from "https://deno.land/std@0.177.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.7";
-
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-};
+import { buildCorsHeaders } from "../_shared/cors.ts";
 
 serve(async (req: Request) => {
+  const { headers: corsHeaders, origin, originTrusted } = buildCorsHeaders(req, "GET, POST, OPTIONS");
+
   if (req.method === "OPTIONS") {
-    return new Response("ok", { headers: corsHeaders });
+    return new Response("ok", { status: origin && !originTrusted ? 403 : 200, headers: corsHeaders });
+  }
+
+  if (origin && !originTrusted) {
+    return new Response(
+      JSON.stringify({ error: "Origin not allowed" }),
+      { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+    );
+  }
+
+  if (req.method !== "GET" && req.method !== "POST") {
+    return new Response(
+      JSON.stringify({ error: "Method not allowed" }),
+      { status: 405, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+    );
   }
 
   try {
@@ -75,8 +87,9 @@ serve(async (req: Request) => {
       .order("clicked_at", { ascending: false });
 
     if (clicksErr) {
+      console.error("[admin-footer-clicks] Failed to load clicks:", clicksErr.message);
       return new Response(
-        JSON.stringify({ error: `Failed to load footer clicks: ${clicksErr.message}` }),
+        JSON.stringify({ error: "Failed to load footer clicks" }),
         { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
@@ -162,8 +175,8 @@ serve(async (req: Request) => {
       { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : "Internal Server Error";
-    return new Response(JSON.stringify({ error: message }), {
+    console.error("[admin-footer-clicks] Unexpected error:", err);
+    return new Response(JSON.stringify({ error: "Internal Server Error" }), {
       status: 500,
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });

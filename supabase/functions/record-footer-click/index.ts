@@ -1,14 +1,58 @@
 import { serve } from "https://deno.land/std@0.177.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.7";
+import { buildCorsHeaders } from "../_shared/cors.ts";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-};
+const RATE_LIMIT_MAX_REQUESTS = 10;
+const RATE_LIMIT_WINDOW_SECONDS = 60;
+
+async function sha256Hex(input: string): Promise<string> {
+  const bytes = new TextEncoder().encode(input);
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  return Array.from(new Uint8Array(digest))
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+}
+
+function getTrustedClientIp(req: Request): string {
+  const cfIp = req.headers.get("cf-connecting-ip")?.trim();
+  if (cfIp) return cfIp;
+
+  const realIp = req.headers.get("x-real-ip")?.trim();
+  if (realIp) return realIp;
+
+  const forwarded = req.headers.get("x-forwarded-for");
+  if (forwarded) {
+    const parts = forwarded
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
+    if (parts.length > 0) {
+      return parts[parts.length - 1];
+    }
+  }
+
+  return "unknown";
+}
 
 serve(async (req: Request) => {
+  const { headers: corsHeaders, origin, originTrusted } = buildCorsHeaders(req, "POST, OPTIONS");
+
   if (req.method === "OPTIONS") {
-    return new Response("ok", { headers: corsHeaders });
+    return new Response("ok", { status: origin && !originTrusted ? 403 : 200, headers: corsHeaders });
+  }
+
+  if (origin && !originTrusted) {
+    return new Response(
+      JSON.stringify({ error: "Origin not allowed" }),
+      { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+    );
+  }
+
+  if (req.method !== "POST") {
+    return new Response(
+      JSON.stringify({ error: "Method not allowed" }),
+      { status: 405, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+    );
   }
 
   try {
@@ -18,7 +62,7 @@ serve(async (req: Request) => {
 
     if (!supabaseUrl || !supabaseAnonKey || !supabaseServiceRoleKey) {
       return new Response(
-        JSON.stringify({ error: "Missing Supabase server configuration" }),
+        JSON.stringify({ error: "Service unavailable" }),
         { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
@@ -26,7 +70,6 @@ serve(async (req: Request) => {
     let authenticatedUserId: string | null = null;
     const authHeader = req.headers.get("Authorization");
 
-    // If Authorization header is provided, attempt to verify user session
     if (authHeader && authHeader.startsWith("Bearer ")) {
       try {
         const supabaseUserClient = createClient(supabaseUrl, supabaseAnonKey, {
@@ -42,15 +85,50 @@ serve(async (req: Request) => {
           authenticatedUserId = user.id;
         }
       } catch {
-        // Fallback to anonymous if auth token is invalid or expired
         authenticatedUserId = null;
       }
     }
 
-    // Initialize privileged client to record the click record securely
     const supabaseAdmin = createClient(supabaseUrl, supabaseServiceRoleKey, {
       auth: { persistSession: false },
     });
+
+    const salt = Deno.env.get("RATE_LIMIT_SALT") ?? supabaseUrl;
+    const rateSubject = authenticatedUserId
+      ? `footer:user:${authenticatedUserId}`
+      : `footer:ip:${await sha256Hex(`${salt}:${getTrustedClientIp(req)}`)}`;
+
+    const { data: rateData, error: rateError } = await supabaseAdmin.rpc(
+      "enforce_api_rate_limit",
+      {
+        p_rate_key: rateSubject,
+        p_max_requests: RATE_LIMIT_MAX_REQUESTS,
+        p_window_seconds: RATE_LIMIT_WINDOW_SECONDS,
+      }
+    );
+
+    if (rateError) {
+      console.error("[record-footer-click] Rate limit RPC error:", rateError.message);
+      return new Response(
+        JSON.stringify({ error: "Rate limiter unavailable" }),
+        { status: 503, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    if (rateData && rateData.allowed === false) {
+      const retryAfter = Math.max(1, Number(rateData.retry_after_seconds ?? RATE_LIMIT_WINDOW_SECONDS));
+      return new Response(
+        JSON.stringify({ error: "Too many requests" }),
+        {
+          status: 429,
+          headers: {
+            ...corsHeaders,
+            "Content-Type": "application/json",
+            "Retry-After": String(retryAfter),
+          },
+        }
+      );
+    }
 
     const { error: insertErr } = await supabaseAdmin.from("footer_clicks").insert({
       user_id: authenticatedUserId,
@@ -58,20 +136,20 @@ serve(async (req: Request) => {
     });
 
     if (insertErr) {
+      console.error("[record-footer-click] Insert error:", insertErr.message);
       return new Response(
-        JSON.stringify({ error: `Failed to record click: ${insertErr.message}` }),
+        JSON.stringify({ error: "Failed to record click" }),
         { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
 
-    // Only return success/failure status (do NOT return existing click records)
     return new Response(JSON.stringify({ ok: true }), {
       status: 200,
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : "Internal Server Error";
-    return new Response(JSON.stringify({ error: message }), {
+    console.error("[record-footer-click] Unexpected error:", err);
+    return new Response(JSON.stringify({ error: "Internal Server Error" }), {
       status: 500,
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });

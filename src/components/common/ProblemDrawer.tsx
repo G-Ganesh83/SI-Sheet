@@ -8,6 +8,7 @@ import { LazyEditProblemModal } from "../../routes/routeRegistry";
 import { OverlayLoadingFallback } from "./OverlayLoadingFallback";
 import { RouteErrorBoundary } from "./RouteErrorBoundary";
 import { Button, IconButton, getButtonClasses } from "../ui";
+import { sanitizeHttpUrl } from "../../utils/url";
 
 export const ProblemDrawer: React.FC = () => {
   const {
@@ -230,7 +231,7 @@ export const ProblemDrawer: React.FC = () => {
 
           {/* External Problem Link button */}
           <a
-            href={problem.url}
+            href={sanitizeHttpUrl(problem.url)}
             target="_blank"
             rel="noopener noreferrer"
             className={getButtonClasses({
@@ -332,6 +333,7 @@ export const ProblemDrawer: React.FC = () => {
               <>
                 <textarea
                   className="notes-textarea drawer-textarea"
+                  maxLength={10000}
                   placeholder="Record your solution intuition, complexity (O(N) / O(1)), edge cases to remember..."
                   value={notes}
                   onChange={(e) => {
