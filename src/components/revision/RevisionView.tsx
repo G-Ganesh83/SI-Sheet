@@ -1,5 +1,6 @@
 import React, { useState, useCallback } from "react";
 import { useTracker } from "../../context/useTracker";
+import { usePreferences } from "../../context/usePreferences";
 import { useAuth } from "../../context/useAuth";
 import { ProblemRow } from "../problems/ProblemRow";
 import { ProblemTableColgroup, ProblemTableHead } from "../problems/ProblemTableStructure";
@@ -8,8 +9,21 @@ import tableStyles from "../problems/ProblemTable.module.css";
 import { RotateCcw, LogIn } from "lucide-react";
 
 export const RevisionView: React.FC = () => {
-  const { revisionProblems, setActiveTab, tableDensity } = useTracker();
-  const { user, showAuthPrompt } = useAuth();
+  const {
+    revisionProblems,
+    setActiveTab,
+    getProgress,
+    updateStatus,
+    toggleRevision,
+    saveNotes,
+    setSelectedProblemId,
+    selectTopicFilter,
+    selectLabFilter,
+  } = useTracker();
+  const { tableDensity } = usePreferences();
+  const { user, profile, showAuthPrompt } = useAuth();
+  const isAuthenticated = Boolean(user);
+  const isAdmin = profile?.role === "admin";
   const [expandedTopicIds, setExpandedTopicIds] = useState<Set<string>>(() => new Set());
 
   const handleToggleProblemTopics = useCallback((problemId: string) => {
@@ -74,8 +88,18 @@ export const RevisionView: React.FC = () => {
                 <ProblemRow
                   key={problem.id}
                   problem={problem}
+                  progress={getProgress(problem.id)}
+                  isAuthenticated={isAuthenticated}
+                  isAdmin={isAdmin}
                   isTopicsExpanded={expandedTopicIds.has(problem.id)}
                   onToggleTopics={handleToggleProblemTopics}
+                  onStatusChange={updateStatus}
+                  onToggleRevision={toggleRevision}
+                  onSaveNotes={saveNotes}
+                  onSelectProblem={setSelectedProblemId}
+                  onSelectTopicFilter={selectTopicFilter}
+                  onSelectLabFilter={selectLabFilter}
+                  onShowAuthPrompt={showAuthPrompt}
                 />
               ))}
             </tbody>

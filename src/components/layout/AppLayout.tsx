@@ -1,5 +1,6 @@
 import React, { Suspense, useState, useEffect, useRef } from "react";
 import { useTracker } from "../../context/useTracker";
+import { usePreferences } from "../../context/usePreferences";
 import { useAuth } from "../../context/useAuth";
 import { Sidebar } from "./Sidebar";
 import { UserAvatar } from "../common/UserAvatar";
@@ -34,8 +35,6 @@ export const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children })
   const {
     activeTab,
     setActiveTab,
-    theme,
-    toggleTheme,
     revisionCount,
     catalogStatus,
     catalogError,
@@ -46,6 +45,7 @@ export const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children })
     selectedProblemId,
     setSelectedProblemId,
   } = useTracker();
+  const { theme, toggleTheme } = usePreferences();
   const { user, profile, signOut, showAuthPrompt } = useAuth();
   const [showSignOutConfirm, setShowSignOutConfirm] = useState(false);
   const [isRetrying, setIsRetrying] = useState(false);
@@ -189,7 +189,7 @@ export const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children })
         )}
 
         {/* View Child Components */}
-        {children}
+        <main className={styles.mainRegion}>{children}</main>
 
         {/* Mobile Bottom Navigation */}
         <nav className={styles.mobileBottomNav} aria-label="Mobile navigation">

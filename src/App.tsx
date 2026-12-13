@@ -2,6 +2,7 @@ import React, { Suspense, useEffect } from "react";
 import { Analytics } from "@vercel/analytics/react";
 import { AuthProvider } from "./context/AuthContext";
 import { useAuth } from "./context/useAuth";
+import { PreferencesProvider } from "./context/PreferencesContext";
 import { TrackerProvider } from "./context/TrackerContext";
 import { useTracker } from "./context/useTracker";
 import { AppLayout } from "./components/layout/AppLayout";
@@ -147,14 +148,16 @@ const AppRoot: React.FC = () => {
   }, [isLoading, showStartup]);
 
   return (
-    <TrackerProvider>
-      <AppLayout>
-        <AppContent />
-      </AppLayout>
-      <GuidedTourHost ready={!showStartup} />
-      {authPromptOpen && <AuthPromptModal onClose={closeAuthPrompt} />}
-      {showStartup && <LoadingScreen isExiting={isExiting} />}
-    </TrackerProvider>
+    <PreferencesProvider>
+      <TrackerProvider>
+        <AppLayout>
+          <AppContent />
+        </AppLayout>
+        <GuidedTourHost ready={!showStartup} />
+        {authPromptOpen && <AuthPromptModal onClose={closeAuthPrompt} />}
+        {showStartup && <LoadingScreen isExiting={isExiting} />}
+      </TrackerProvider>
+    </PreferencesProvider>
   );
 };
 

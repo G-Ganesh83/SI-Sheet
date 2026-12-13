@@ -1,5 +1,4 @@
 import React, { useState, useEffect, useMemo, useCallback, useRef } from "react";
-import { flushSync } from "react-dom";
 import type {
   Problem,
   ProblemStatus,
@@ -24,9 +23,18 @@ import {
   fetchLiveCatalogProblems,
   type DbProblem,
 } from "../services/progressService";
-import { Toast, type ToastMessage } from "../components/common/Toast";
+import { ToastHost } from "../components/common/Toast";
+import { emitToast } from "../utils/toastBus";
+import { usePreferencesActions } from "./usePreferences";
 import {
-  getSystemTheme,
+  applyProgressFieldUpdate,
+  createKeyedWriteQueue,
+  defaultUserProgress as sharedDefaultUserProgress,
+  reconcileFieldMutationResult,
+  type FieldSeqState,
+  type ProgressField,
+} from "../utils/progressState";
+import {
   loadImportHistory,
   loadNavSession,
   loadPreferences,
@@ -34,18 +42,10 @@ import {
   resolveTheme,
   saveImportHistory,
   saveNavSession,
-  savePreferences,
   savePublicCatalogCache,
   saveRouteScrollPosition,
   getRouteScrollPosition,
-  type TableDensity,
-  type ThemePreference,
-  type UserPreferences,
 } from "../utils/storage";
-import {
-  DEFAULT_DASHBOARD_LAYOUT,
-  type DashboardLayoutConfig,
-} from "../utils/dashboardLayout";
 import {
   buildUrlForRoute,
   createInitialFilters,
@@ -59,18 +59,6 @@ import {
 export type CatalogStatus = "loading" | "live" | "stale-cache" | "offline-fallback" | "error";
 
 export interface TrackerContextValue {
-  // Theme & UI Preferences
-  theme: "dark" | "light";
-  themePreference: ThemePreference;
-  toggleTheme: () => void;
-  sidebarCollapsed: boolean;
-  toggleSidebar: () => void;
-  tableDensity: TableDensity;
-  setTableDensity: (density: TableDensity) => void;
-  dashboardLayout: DashboardLayoutConfig;
-  setDashboardLayout: (layout: DashboardLayoutConfig) => void;
-  resetDashboardLayout: () => void;
-
   // Navigation & Routing
   activeTab: ViewTab;
   setActiveTab: (
@@ -143,22 +131,25 @@ export interface TrackerContextValue {
   selectLabFilter: (labDate: string) => void;
 }
 
-const defaultUserProgress: UserProblemState = {
-  status: "not-started",
-  revision: false,
-  notes: "",
-};
+const defaultUserProgress: UserProblemState = sharedDefaultUserProgress;
+
+const BASE_PROBLEM_BY_URL = new Map<string, Problem>();
+const BASE_PROBLEM_BY_TITLE_PLATFORM = new Map<string, Problem>();
+for (const p of PROBLEMS) {
+  BASE_PROBLEM_BY_URL.set(p.url.trim().toLowerCase(), p);
+  BASE_PROBLEM_BY_TITLE_PLATFORM.set(
+    `${normalizeTitle(p.title)}\0${normalizePlatform(p.platform)}`,
+    p
+  );
+}
 
 function mapDbCatalogToProblems(catalogProblems: DbProblem[]): Problem[] {
   return catalogProblems.map((dbProblem) => {
     const urlKey = dbProblem.url.trim().toLowerCase();
     const dbPlatform = normalizePlatform(dbProblem.platform ?? "Unknown");
-    const baseProb = PROBLEMS.find(
-      (p) =>
-        p.url.trim().toLowerCase() === urlKey ||
-        (normalizeTitle(p.title) === normalizeTitle(dbProblem.title) &&
-          normalizePlatform(p.platform) === dbPlatform)
-    );
+    const baseProb =
+      BASE_PROBLEM_BY_URL.get(urlKey) ??
+      BASE_PROBLEM_BY_TITLE_PLATFORM.get(`${normalizeTitle(dbProblem.title)}\0${dbPlatform}`);
 
     return {
       id: baseProb ? baseProb.id : dbProblem.id,
@@ -190,6 +181,16 @@ function normalizeProblemState(value: unknown): UserProblemState {
   };
 }
 
+function normalizeProgressMap(
+  raw: Record<string, UserProblemState>
+): Record<string, UserProblemState> {
+  const normalized: Record<string, UserProblemState> = {};
+  for (const [id, entry] of Object.entries(raw)) {
+    normalized[id] = normalizeProblemState(entry);
+  }
+  return normalized;
+}
+
 function getActiveViewContainer(): Element | null {
   if (typeof document === "undefined") return null;
   return document.querySelector('.view-container:not([data-route-fallback="true"])');
@@ -212,6 +213,7 @@ function applyScrollTop(scrollTop: number): void {
 
 export const TrackerProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { user, profile, isLoading: isAuthLoading, showAuthPrompt } = useAuth();
+  const { setProblemSortPreference } = usePreferencesActions();
 
   useEffect(() => {
     if (import.meta.env.DEV) {
@@ -221,153 +223,14 @@ export const TrackerProvider: React.FC<{ children: React.ReactNode }> = ({ child
     }
   }, []);
 
-  // Centralized preferences (theme, sidebar collapse, default problem sort, density)
-  const [preferences, setPreferences] = useState<UserPreferences>(() => loadPreferences());
-  const [systemTheme, setSystemTheme] = useState<"dark" | "light">(() => getSystemTheme());
-
-  const theme: "dark" | "light" =
-    preferences.theme === "system" ? systemTheme : resolveTheme(preferences.theme);
-
-  // Listen to OS theme changes when preference is "system"
-  useEffect(() => {
-    if (typeof window === "undefined" || !window.matchMedia) return;
-    const media = window.matchMedia("(prefers-color-scheme: light)");
-    const handleChange = () => {
-      setSystemTheme(media.matches ? "light" : "dark");
-    };
-    media.addEventListener("change", handleChange);
-    return () => media.removeEventListener("change", handleChange);
-  }, []);
-
-  const applyThemeToDocument = useCallback((resolved: "dark" | "light") => {
-    const root = document.documentElement;
-    root.setAttribute("data-theme", resolved);
-    root.style.colorScheme = resolved;
-    root.classList.toggle("dark", resolved === "dark");
-    const themeColorMeta = document.querySelector('meta[name="theme-color"]');
-    if (themeColorMeta) {
-      themeColorMeta.setAttribute("content", resolved === "dark" ? "#090a0d" : "#fcfcfd");
-    }
-  }, []);
-
-  // Sync resolved theme to DOM and persist preferences (no animation on initial mount)
-  useEffect(() => {
-    savePreferences(preferences);
-    applyThemeToDocument(theme);
-  }, [preferences, theme, applyThemeToDocument]);
-
-  const preferencesRef = useRef(preferences);
-  const systemThemeRef = useRef(systemTheme);
-  useEffect(() => {
-    preferencesRef.current = preferences;
-  }, [preferences]);
-  useEffect(() => {
-    systemThemeRef.current = systemTheme;
-  }, [systemTheme]);
-
-  const themeTransitionRef = useRef<{ skipTransition?: () => void } | null>(null);
-  const themeFallbackTimerRef = useRef<number | null>(null);
-
-  const toggleTheme = useCallback(() => {
-    const currentResolved =
-      preferencesRef.current.theme === "system"
-        ? systemThemeRef.current
-        : preferencesRef.current.theme;
-    const nextTheme: ThemePreference = currentResolved === "dark" ? "light" : "dark";
-    const reducedMotion =
-      typeof window !== "undefined" &&
-      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-
-    if (themeTransitionRef.current?.skipTransition) {
-      themeTransitionRef.current.skipTransition();
-      themeTransitionRef.current = null;
-    }
-    if (themeFallbackTimerRef.current !== null) {
-      window.clearTimeout(themeFallbackTimerRef.current);
-      themeFallbackTimerRef.current = null;
-    }
-
-    const commitTheme = () => {
-      applyThemeToDocument(nextTheme);
-      setPreferences((prev) => ({ ...prev, theme: nextTheme }));
-    };
-
-    if (reducedMotion) {
-      commitTheme();
-      return;
-    }
-
-    const docWithVT = document as Document & {
-      startViewTransition?: (cb: () => void) => {
-        finished: Promise<void>;
-        skipTransition: () => void;
-      };
-    };
-
-    if (typeof docWithVT.startViewTransition === "function") {
-      document.documentElement.classList.add("is-theme-vt");
-      const transition = docWithVT.startViewTransition(() => {
-        flushSync(() => {
-          commitTheme();
-        });
-      });
-      themeTransitionRef.current = transition;
-      void transition.finished.finally(() => {
-        document.documentElement.classList.remove("is-theme-vt");
-        if (themeTransitionRef.current === transition) {
-          themeTransitionRef.current = null;
-        }
-      });
-      return;
-    }
-
-    // Compatible fallback for browsers without View Transition API
-    document.documentElement.classList.add("is-theme-transitioning");
-    commitTheme();
-    themeFallbackTimerRef.current = window.setTimeout(() => {
-      document.documentElement.classList.remove("is-theme-transitioning");
-      themeFallbackTimerRef.current = null;
-    }, 220);
-  }, [applyThemeToDocument]);
-
-  const toggleSidebar = useCallback(() => {
-    setPreferences((prev) => ({
-      ...prev,
-      sidebarCollapsed: !prev.sidebarCollapsed,
-    }));
-  }, []);
-
-  const setTableDensity = useCallback((tableDensity: TableDensity) => {
-    setPreferences((prev) => ({
-      ...prev,
-      tableDensity,
-    }));
-  }, []);
-
-  const setDashboardLayout = useCallback((dashboardLayout: DashboardLayoutConfig) => {
-    setPreferences((prev) => ({
-      ...prev,
-      dashboardLayout,
-    }));
-  }, []);
-
-  const resetDashboardLayout = useCallback(() => {
-    setPreferences((prev) => ({
-      ...prev,
-      dashboardLayout: DEFAULT_DASHBOARD_LAYOUT,
-    }));
-  }, []);
-
   // Progress state: strictly Supabase-backed in-memory state (never localStorage)
   const [progress, setProgress] = useState<Record<string, UserProblemState>>({});
   const [isLoadingProgress, setIsLoadingProgress] = useState<boolean>(false);
   const [progressError, setProgressError] = useState<string | null>(null);
   const activeUserIdRef = useRef<string | null>(null);
 
-  // Toast feedback state
-  const [toast, setToast] = useState<ToastMessage | null>(null);
   const showToast = useCallback((message: string, type: "error" | "success" | "info" = "info") => {
-    setToast({ id: `${Date.now()}-${Math.random()}`, message, type });
+    emitToast(message, type);
   }, []);
 
   // Quick Guide manual trigger counter
@@ -377,10 +240,10 @@ export const TrackerProvider: React.FC<{ children: React.ReactNode }> = ({ child
   }, []);
 
   // Initial route & session navigation context
-  const initialPrefsRef = useRef(preferences);
+  const initialDefaultSort = useMemo(() => loadPreferences().problemSort, []);
   const initialRoute = useMemo(
-    () => parseRouteFromLocation(initialPrefsRef.current.problemSort),
-    []
+    () => parseRouteFromLocation(initialDefaultSort),
+    [initialDefaultSort]
   );
   const initialNavSession = useMemo(() => loadNavSession(), []);
 
@@ -417,7 +280,7 @@ export const TrackerProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const hasRestoredInitialScrollRef = useRef<boolean>(initialSavedScroll <= 0);
   const activeTabRef = useRef<ViewTab>(activeTab);
   const filtersRef = useRef<FilterState>(filters);
-  const defaultSortRef = useRef<FilterState["sortBy"]>(preferences.problemSort);
+  const defaultSortRef = useRef<FilterState["sortBy"]>(initialDefaultSort);
   const selectedTopicRef = useRef<string>(selectedTopic);
   const selectedLabRef = useRef<string>(selectedLab);
 
@@ -427,9 +290,6 @@ export const TrackerProvider: React.FC<{ children: React.ReactNode }> = ({ child
   useEffect(() => {
     filtersRef.current = filters;
   }, [filters]);
-  useEffect(() => {
-    defaultSortRef.current = preferences.problemSort;
-  }, [preferences.problemSort]);
   useEffect(() => {
     selectedTopicRef.current = selectedTopic;
   }, [selectedTopic]);
@@ -645,7 +505,7 @@ export const TrackerProvider: React.FC<{ children: React.ReactNode }> = ({ child
     if (hasAuthCallbackParams()) return;
     if (activeTab !== "problems") return;
 
-    const targetUrl = buildUrlForRoute("problems", filters, preferences.problemSort);
+    const targetUrl = buildUrlForRoute("problems", filters, defaultSortRef.current);
     const currentUrl = `${window.location.pathname}${window.location.search}`;
     if (targetUrl === currentUrl) return;
 
@@ -667,29 +527,28 @@ export const TrackerProvider: React.FC<{ children: React.ReactNode }> = ({ child
         window.clearTimeout(syncUrlTimerRef.current);
       }
     };
-  }, [activeTab, filters, preferences.problemSort]);
+  }, [activeTab, filters]);
 
   // Persist selected sort preference when changed in Problems view and reset scroll on filter change
-  const setFilters: React.Dispatch<React.SetStateAction<FilterState>> = useCallback(
-    (updater) => {
-      setFiltersState((prev) => {
-        const next = typeof updater === "function" ? updater(prev) : updater;
-        if (next.sortBy !== prev.sortBy) {
-          setPreferences((prefPrev) =>
-            prefPrev.problemSort === next.sortBy
-              ? prefPrev
-              : { ...prefPrev, problemSort: next.sortBy }
-          );
-        }
-        if (next !== prev && activeTabRef.current === "problems") {
-          saveRouteScrollPosition(currentScrollKeyRef.current, 0);
-          applyScrollTop(0);
-        }
-        return next;
-      });
-    },
-    []
-  );
+  const pendingFilterScrollResetRef = useRef(false);
+  const setFilters: React.Dispatch<React.SetStateAction<FilterState>> = useCallback((updater) => {
+    pendingFilterScrollResetRef.current = true;
+    setFiltersState(updater);
+  }, []);
+
+  useEffect(() => {
+    if (filters.sortBy !== defaultSortRef.current) {
+      defaultSortRef.current = filters.sortBy;
+      setProblemSortPreference(filters.sortBy);
+    }
+    if (pendingFilterScrollResetRef.current) {
+      pendingFilterScrollResetRef.current = false;
+      if (activeTabRef.current === "problems") {
+        saveRouteScrollPosition(currentScrollKeyRef.current, 0);
+        applyScrollTop(0);
+      }
+    }
+  }, [filters, setProblemSortPreference]);
 
   const setSelectedTopic = useCallback((topic: string) => {
     setSelectedTopicState(topic);
@@ -859,7 +718,10 @@ export const TrackerProvider: React.FC<{ children: React.ReactNode }> = ({ child
           setProgressError("Could not load your progress from Supabase.");
           showToast("Failed to load your personal progress from Supabase.", "error");
         } else {
-          setProgress(data);
+          const normalizedAll = normalizeProgressMap(data);
+          progressRef.current = normalizedAll;
+          fieldMutationSeqRef.current.clear();
+          setProgress(normalizedAll);
         }
       } catch (err) {
         if (activeUserIdRef.current !== userId) return;
@@ -886,6 +748,8 @@ export const TrackerProvider: React.FC<{ children: React.ReactNode }> = ({ child
       activeUserIdRef.current = null;
       queueMicrotask(() => {
         if (isSubscribed) {
+          progressRef.current = {};
+          fieldMutationSeqRef.current.clear();
           setProgress((prev) => (Object.keys(prev).length === 0 ? prev : {}));
           setIsLoadingProgress(false);
           setProgressError(null);
@@ -900,6 +764,8 @@ export const TrackerProvider: React.FC<{ children: React.ReactNode }> = ({ child
       activeUserIdRef.current = user.id;
       queueMicrotask(() => {
         if (isSubscribed) {
+          progressRef.current = {};
+          fieldMutationSeqRef.current.clear();
           setProgress({});
         }
       });
@@ -916,12 +782,48 @@ export const TrackerProvider: React.FC<{ children: React.ReactNode }> = ({ child
     };
   }, [user, fetchProgressForUser]);
 
+  const problemsRef = useRef(problems);
+  const progressRef = useRef(progress);
+  const fieldMutationSeqRef = useRef<Map<string, FieldSeqState>>(new Map());
+  const problemWriteQueueRef = useRef(createKeyedWriteQueue());
+  const resetEpochRef = useRef(0);
+  useEffect(() => {
+    problemsRef.current = problems;
+  }, [problems]);
+  useEffect(() => {
+    progressRef.current = progress;
+  }, [progress]);
+
+  const nextFieldSeq = useCallback((problemId: string, field: ProgressField): number => {
+    const current = fieldMutationSeqRef.current.get(problemId) ?? {
+      status: 0,
+      revision: 0,
+      notes: 0,
+    };
+    const next = current[field] + 1;
+    fieldMutationSeqRef.current.set(problemId, { ...current, [field]: next });
+    return next;
+  }, []);
+
+  const isLatestFieldSeq = useCallback((problemId: string, field: ProgressField, seq: number): boolean => {
+    const current = fieldMutationSeqRef.current.get(problemId);
+    return current ? current[field] === seq : true;
+  }, []);
+
+  const commitProgressEntry = useCallback((problemId: string, nextEntry: UserProblemState) => {
+    const updatedMap = {
+      ...progressRef.current,
+      [problemId]: nextEntry,
+    };
+    progressRef.current = updatedMap;
+    setProgress((prev) => ({
+      ...prev,
+      [problemId]: nextEntry,
+    }));
+  }, []);
+
   const getProgress = useCallback(
-    (problemId: string): UserProblemState => {
-      const item = progress[problemId];
-      if (!item) return defaultUserProgress;
-      return normalizeProblemState(item);
-    },
+    (problemId: string): UserProblemState => progress[problemId] ?? defaultUserProgress,
     [progress]
   );
 
@@ -932,46 +834,54 @@ export const TrackerProvider: React.FC<{ children: React.ReactNode }> = ({ child
         return;
       }
 
-      const problem = problems.find((p) => p.id === problemId);
-      const prevProgress = progress[problemId] ?? defaultUserProgress;
+      const problem = problemsRef.current.find((p) => p.id === problemId);
+      const prevProgress = progressRef.current[problemId] ?? defaultUserProgress;
+      const prevStatus = prevProgress.status;
+      const seq = nextFieldSeq(problemId, "status");
 
-      const optimisticState: UserProblemState = {
-        ...prevProgress,
-        status,
-        updatedAt: new Date().toISOString(),
-      };
-
-      setProgress((prev) => ({
-        ...prev,
-        [problemId]: optimisticState,
-      }));
-
-      const { data, error } = await saveStatus(
-        user.id,
-        problemId,
-        status,
+      const optimisticState = applyProgressFieldUpdate(
         prevProgress,
-        problem?.url,
-        problem?.title
+        "status",
+        status,
+        new Date().toISOString()
       );
+      commitProgressEntry(problemId, optimisticState);
 
-      if (activeUserIdRef.current !== user.id) return;
+      const startResetEpoch = resetEpochRef.current;
+      await problemWriteQueueRef.current.enqueue(problemId, async () => {
+        if (activeUserIdRef.current !== user.id || resetEpochRef.current !== startResetEpoch) return;
 
-      if (error) {
-        console.error(`[TrackerContext] Failed to save status for ${problemId}:`, error);
-        setProgress((prev) => ({
-          ...prev,
-          [problemId]: prevProgress,
-        }));
-        showToast("Failed to update status on server. Please try again.", "error");
-      } else if (data) {
-        setProgress((prev) => ({
-          ...prev,
-          [problemId]: data,
-        }));
-      }
+        const latestBase = progressRef.current[problemId] ?? prevProgress;
+        const { data, error } = await saveStatus(
+          user.id,
+          problemId,
+          status,
+          latestBase,
+          problem?.url,
+          problem?.title
+        );
+
+        if (activeUserIdRef.current !== user.id || resetEpochRef.current !== startResetEpoch) return;
+
+        const reconciled = reconcileFieldMutationResult({
+          current: progressRef.current[problemId],
+          field: "status",
+          previousValue: prevStatus,
+          serverData: data ? normalizeProblemState(data) : null,
+          hadError: Boolean(error),
+          isLatestForField: isLatestFieldSeq(problemId, "status", seq),
+        });
+
+        if (error) {
+          console.error(`[TrackerContext] Failed to save status for ${problemId}:`, error);
+          if (reconciled) commitProgressEntry(problemId, reconciled);
+          showToast("Failed to update status on server. Please try again.", "error");
+        } else if (reconciled) {
+          commitProgressEntry(problemId, reconciled);
+        }
+      });
     },
-    [user, problems, progress, showAuthPrompt, showToast]
+    [user, showAuthPrompt, showToast, nextFieldSeq, isLatestFieldSeq, commitProgressEntry]
   );
 
   const toggleRevision = useCallback(
@@ -981,47 +891,55 @@ export const TrackerProvider: React.FC<{ children: React.ReactNode }> = ({ child
         return;
       }
 
-      const problem = problems.find((p) => p.id === problemId);
-      const prevProgress = progress[problemId] ?? defaultUserProgress;
-      const nextRevision = !prevProgress.revision;
+      const problem = problemsRef.current.find((p) => p.id === problemId);
+      const prevProgress = progressRef.current[problemId] ?? defaultUserProgress;
+      const prevRevision = prevProgress.revision;
+      const nextRevision = !prevRevision;
+      const seq = nextFieldSeq(problemId, "revision");
 
-      const optimisticState: UserProblemState = {
-        ...prevProgress,
-        revision: nextRevision,
-        updatedAt: new Date().toISOString(),
-      };
-
-      setProgress((prev) => ({
-        ...prev,
-        [problemId]: optimisticState,
-      }));
-
-      const { data, error } = await saveRevision(
-        user.id,
-        problemId,
-        nextRevision,
+      const optimisticState = applyProgressFieldUpdate(
         prevProgress,
-        problem?.url,
-        problem?.title
+        "revision",
+        nextRevision,
+        new Date().toISOString()
       );
+      commitProgressEntry(problemId, optimisticState);
 
-      if (activeUserIdRef.current !== user.id) return;
+      const startResetEpoch = resetEpochRef.current;
+      await problemWriteQueueRef.current.enqueue(problemId, async () => {
+        if (activeUserIdRef.current !== user.id || resetEpochRef.current !== startResetEpoch) return;
 
-      if (error) {
-        console.error(`[TrackerContext] Failed to save revision for ${problemId}:`, error);
-        setProgress((prev) => ({
-          ...prev,
-          [problemId]: prevProgress,
-        }));
-        showToast("Failed to update revision status. Please try again.", "error");
-      } else if (data) {
-        setProgress((prev) => ({
-          ...prev,
-          [problemId]: data,
-        }));
-      }
+        const latestBase = progressRef.current[problemId] ?? prevProgress;
+        const { data, error } = await saveRevision(
+          user.id,
+          problemId,
+          nextRevision,
+          latestBase,
+          problem?.url,
+          problem?.title
+        );
+
+        if (activeUserIdRef.current !== user.id || resetEpochRef.current !== startResetEpoch) return;
+
+        const reconciled = reconcileFieldMutationResult({
+          current: progressRef.current[problemId],
+          field: "revision",
+          previousValue: prevRevision,
+          serverData: data ? normalizeProblemState(data) : null,
+          hadError: Boolean(error),
+          isLatestForField: isLatestFieldSeq(problemId, "revision", seq),
+        });
+
+        if (error) {
+          console.error(`[TrackerContext] Failed to save revision for ${problemId}:`, error);
+          if (reconciled) commitProgressEntry(problemId, reconciled);
+          showToast("Failed to update revision status. Please try again.", "error");
+        } else if (reconciled) {
+          commitProgressEntry(problemId, reconciled);
+        }
+      });
     },
-    [user, problems, progress, showAuthPrompt, showToast]
+    [user, showAuthPrompt, showToast, nextFieldSeq, isLatestFieldSeq, commitProgressEntry]
   );
 
   const saveNotes = useCallback(
@@ -1031,47 +949,55 @@ export const TrackerProvider: React.FC<{ children: React.ReactNode }> = ({ child
         return;
       }
 
-      const problem = problems.find((p) => p.id === problemId);
-      const prevProgress = progress[problemId] ?? defaultUserProgress;
+      const problem = problemsRef.current.find((p) => p.id === problemId);
+      const prevProgress = progressRef.current[problemId] ?? defaultUserProgress;
+      const prevNotes = prevProgress.notes;
+      const seq = nextFieldSeq(problemId, "notes");
 
-      const optimisticState: UserProblemState = {
-        ...prevProgress,
-        notes,
-        updatedAt: new Date().toISOString(),
-      };
-
-      setProgress((prev) => ({
-        ...prev,
-        [problemId]: optimisticState,
-      }));
-
-      const { data, error } = await saveNotesToDb(
-        user.id,
-        problemId,
-        notes,
+      const optimisticState = applyProgressFieldUpdate(
         prevProgress,
-        problem?.url,
-        problem?.title
+        "notes",
+        notes,
+        new Date().toISOString()
       );
+      commitProgressEntry(problemId, optimisticState);
 
-      if (activeUserIdRef.current !== user.id) return;
+      const startResetEpoch = resetEpochRef.current;
+      await problemWriteQueueRef.current.enqueue(problemId, async () => {
+        if (activeUserIdRef.current !== user.id || resetEpochRef.current !== startResetEpoch) return;
 
-      if (error) {
-        console.error(`[TrackerContext] Failed to save notes for ${problemId}:`, error);
-        setProgress((prev) => ({
-          ...prev,
-          [problemId]: prevProgress,
-        }));
-        showToast("Failed to save personal notes to server.", "error");
-      } else if (data) {
-        setProgress((prev) => ({
-          ...prev,
-          [problemId]: data,
-        }));
-        showToast("Notes saved.", "success");
-      }
+        const latestBase = progressRef.current[problemId] ?? prevProgress;
+        const { data, error } = await saveNotesToDb(
+          user.id,
+          problemId,
+          notes,
+          latestBase,
+          problem?.url,
+          problem?.title
+        );
+
+        if (activeUserIdRef.current !== user.id || resetEpochRef.current !== startResetEpoch) return;
+
+        const reconciled = reconcileFieldMutationResult({
+          current: progressRef.current[problemId],
+          field: "notes",
+          previousValue: prevNotes,
+          serverData: data ? normalizeProblemState(data) : null,
+          hadError: Boolean(error),
+          isLatestForField: isLatestFieldSeq(problemId, "notes", seq),
+        });
+
+        if (error) {
+          console.error(`[TrackerContext] Failed to save notes for ${problemId}:`, error);
+          if (reconciled) commitProgressEntry(problemId, reconciled);
+          showToast("Failed to save personal notes to server.", "error");
+        } else {
+          if (reconciled) commitProgressEntry(problemId, reconciled);
+          showToast("Notes saved.", "success");
+        }
+      });
     },
-    [user, problems, progress, showAuthPrompt, showToast]
+    [user, showAuthPrompt, showToast, nextFieldSeq, isLatestFieldSeq, commitProgressEntry]
   );
 
   const resetAllProgress = useCallback(async () => {
@@ -1084,18 +1010,23 @@ export const TrackerProvider: React.FC<{ children: React.ReactNode }> = ({ child
       return;
     }
 
-    const previousProgress = progress;
+    const previousProgress = progressRef.current;
+    resetEpochRef.current += 1;
+    problemWriteQueueRef.current.clear();
+    progressRef.current = {};
+    fieldMutationSeqRef.current.clear();
     setProgress({});
 
     const { error } = await deleteAllUserProgress(user.id);
     if (error) {
       console.error("[TrackerContext] Failed to reset progress in Supabase:", error);
+      progressRef.current = previousProgress;
       setProgress(previousProgress);
       showToast("Failed to reset progress. Please try again.", "error");
     } else {
       showToast("All personal progress has been reset.", "info");
     }
-  }, [user, progress, showAuthPrompt, showToast]);
+  }, [user, showAuthPrompt, showToast]);
 
   const exportData = useCallback(() => {
     const dataStr =
@@ -1104,8 +1035,8 @@ export const TrackerProvider: React.FC<{ children: React.ReactNode }> = ({ child
         JSON.stringify(
           {
             version: 1,
-            progress,
-            theme,
+            progress: progressRef.current,
+            theme: resolveTheme(loadPreferences().theme),
           },
           null,
           2
@@ -1117,7 +1048,7 @@ export const TrackerProvider: React.FC<{ children: React.ReactNode }> = ({ child
     document.body.appendChild(downloadAnchor);
     downloadAnchor.click();
     downloadAnchor.remove();
-  }, [progress, theme]);
+  }, []);
 
   const importData = useCallback((): boolean => {
     console.warn("[TrackerContext] importData is disabled. Supabase user_progress is the authoritative store.");
@@ -1127,14 +1058,14 @@ export const TrackerProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const exportDataset = useCallback(() => {
     const dataStr =
       "data:text/json;charset=utf-8," +
-      encodeURIComponent(JSON.stringify({ schemaVersion: 1, problems }, null, 2));
+      encodeURIComponent(JSON.stringify({ schemaVersion: 1, problems: problemsRef.current }, null, 2));
     const downloadAnchor = document.createElement("a");
     downloadAnchor.setAttribute("href", dataStr);
     downloadAnchor.setAttribute("download", `dsa-tracker-dataset-${new Date().toISOString().slice(0, 10)}.json`);
     document.body.appendChild(downloadAnchor);
     downloadAnchor.click();
     downloadAnchor.remove();
-  }, [problems]);
+  }, []);
 
   const recordImportHistory = useCallback((entry: Omit<ImportHistoryEntry, "id" | "timestamp">) => {
     const newEntry: ImportHistoryEntry = {
@@ -1235,127 +1166,175 @@ export const TrackerProvider: React.FC<{ children: React.ReactNode }> = ({ child
     };
   }, [problems, progress]);
 
-  const topicStats: TopicStat[] = useMemo(() => {
-    return allTopics
-      .map((topic) => {
-        const topicProblems = problems.filter((p) => p.topics.includes(topic));
-        let completed = 0;
-        let inProgress = 0;
-        let notStarted = 0;
-        let revision = 0;
+  const { topicStats, labStats } = useMemo(() => {
+    const topicMap = new Map<string, TopicStat>();
+    for (const topic of allTopics) {
+      topicMap.set(topic, {
+        topic,
+        total: 0,
+        completed: 0,
+        inProgress: 0,
+        notStarted: 0,
+        revision: 0,
+      });
+    }
 
-        for (const p of topicProblems) {
-          const state = normalizeProblemState(progress[p.id]);
-          if (state.status === "completed") completed++;
-          else if (state.status === "in-progress") inProgress++;
-          else notStarted++;
-          if (state.revision) revision++;
-        }
+    const labMap = new Map<string, LabStat>();
+    for (const date of allLabDates) {
+      labMap.set(date, {
+        date,
+        total: 0,
+        completed: 0,
+        inProgress: 0,
+        notStarted: 0,
+        problems: [],
+      });
+    }
 
-        return {
-          topic,
-          total: topicProblems.length,
-          completed,
-          inProgress,
-          notStarted,
-          revision,
-        };
-      })
-      .sort((a, b) => b.total - a.total || a.topic.localeCompare(b.topic));
-  }, [allTopics, problems, progress]);
+    for (const p of problems) {
+      const state = progress[p.id] ?? defaultUserProgress;
+      const isCompleted = state.status === "completed";
+      const isInProgress = state.status === "in-progress";
+      const isNotStarted = !isCompleted && !isInProgress;
 
-  const labStats: LabStat[] = useMemo(() => {
-    return allLabDates.map((date) => {
-      const labProblems = problems.filter((p) => p.labDates.includes(date));
-      let completed = 0;
-      let inProgress = 0;
-      let notStarted = 0;
-
-      for (const p of labProblems) {
-        const state = normalizeProblemState(progress[p.id]);
-        if (state.status === "completed") completed++;
-        else if (state.status === "in-progress") inProgress++;
-        else notStarted++;
+      for (const topic of p.topics) {
+        const stat = topicMap.get(topic);
+        if (!stat) continue;
+        stat.total += 1;
+        if (isCompleted) stat.completed += 1;
+        else if (isInProgress) stat.inProgress += 1;
+        else stat.notStarted += 1;
+        if (state.revision) stat.revision += 1;
       }
 
-      return {
-        date,
-        total: labProblems.length,
-        completed,
-        inProgress,
-        notStarted,
-        problems: labProblems,
-      };
-    });
-  }, [allLabDates, problems, progress]);
+      for (const date of p.labDates) {
+        const stat = labMap.get(date);
+        if (!stat) continue;
+        stat.total += 1;
+        if (isCompleted) stat.completed += 1;
+        else if (isInProgress) stat.inProgress += 1;
+        else if (isNotStarted) stat.notStarted += 1;
+        stat.problems.push(p);
+      }
+    }
 
-  const value: TrackerContextValue = {
-    theme,
-    themePreference: preferences.theme,
-    toggleTheme,
-    sidebarCollapsed: preferences.sidebarCollapsed,
-    toggleSidebar,
-    tableDensity: preferences.tableDensity,
-    setTableDensity,
-    dashboardLayout: preferences.dashboardLayout,
-    setDashboardLayout,
-    resetDashboardLayout,
-    activeTab,
-    setActiveTab,
-    notifyRouteReady,
-    selectedTopic,
-    setSelectedTopic,
-    selectedLab,
-    setSelectedLab,
-    selectedProblemId,
-    setSelectedProblemId,
-    problems,
-    isLoadingCatalog,
-    catalogStatus,
-    catalogError,
-    retryCatalogFetch,
-    allTopics,
-    allLabDates,
-    allPlatforms,
-    getProgress,
-    isLoadingProgress,
-    progressError,
-    retryProgressFetch,
-    updateStatus,
-    toggleRevision,
-    saveNotes,
-    resetAllProgress,
-    exportData,
-    importData,
-    exportDataset,
-    importHistory,
-    recordImportHistory,
-    showToast,
-    refreshImportedProblems,
-    manualTourTrigger,
-    triggerQuickGuide,
-    totalProblems,
-    completedCount,
-    inProgressCount,
-    notStartedCount,
-    revisionCount,
-    completionPercentage,
-    inProgressProblems,
-    recentWorkedProblems,
-    revisionProblems,
-    topicStats,
-    labStats,
-    filters,
-    setFilters,
-    resetFilters,
-    selectTopicFilter,
-    selectLabFilter,
-  };
+    const computedTopics = Array.from(topicMap.values()).sort(
+      (a, b) => b.total - a.total || a.topic.localeCompare(b.topic)
+    );
+    const computedLabs = allLabDates.map((date) => labMap.get(date)!);
+    return { topicStats: computedTopics, labStats: computedLabs };
+  }, [allTopics, allLabDates, problems, progress]);
+
+  const value = useMemo<TrackerContextValue>(
+    () => ({
+      activeTab,
+      setActiveTab,
+      notifyRouteReady,
+      selectedTopic,
+      setSelectedTopic,
+      selectedLab,
+      setSelectedLab,
+      selectedProblemId,
+      setSelectedProblemId,
+      problems,
+      isLoadingCatalog,
+      catalogStatus,
+      catalogError,
+      retryCatalogFetch,
+      allTopics,
+      allLabDates,
+      allPlatforms,
+      getProgress,
+      isLoadingProgress,
+      progressError,
+      retryProgressFetch,
+      updateStatus,
+      toggleRevision,
+      saveNotes,
+      resetAllProgress,
+      exportData,
+      importData,
+      exportDataset,
+      importHistory,
+      recordImportHistory,
+      showToast,
+      refreshImportedProblems,
+      manualTourTrigger,
+      triggerQuickGuide,
+      totalProblems,
+      completedCount,
+      inProgressCount,
+      notStartedCount,
+      revisionCount,
+      completionPercentage,
+      inProgressProblems,
+      recentWorkedProblems,
+      revisionProblems,
+      topicStats,
+      labStats,
+      filters,
+      setFilters,
+      resetFilters,
+      selectTopicFilter,
+      selectLabFilter,
+    }),
+    [
+      activeTab,
+      setActiveTab,
+      notifyRouteReady,
+      selectedTopic,
+      setSelectedTopic,
+      selectedLab,
+      setSelectedLab,
+      selectedProblemId,
+      problems,
+      isLoadingCatalog,
+      catalogStatus,
+      catalogError,
+      retryCatalogFetch,
+      allTopics,
+      allLabDates,
+      allPlatforms,
+      getProgress,
+      isLoadingProgress,
+      progressError,
+      retryProgressFetch,
+      updateStatus,
+      toggleRevision,
+      saveNotes,
+      resetAllProgress,
+      exportData,
+      importData,
+      exportDataset,
+      importHistory,
+      recordImportHistory,
+      showToast,
+      refreshImportedProblems,
+      manualTourTrigger,
+      triggerQuickGuide,
+      totalProblems,
+      completedCount,
+      inProgressCount,
+      notStartedCount,
+      revisionCount,
+      completionPercentage,
+      inProgressProblems,
+      recentWorkedProblems,
+      revisionProblems,
+      topicStats,
+      labStats,
+      filters,
+      setFilters,
+      resetFilters,
+      selectTopicFilter,
+      selectLabFilter,
+    ]
+  );
 
   return (
     <TrackerContext.Provider value={value}>
       {children}
-      <Toast toast={toast} onClose={() => setToast(null)} />
+      <ToastHost />
     </TrackerContext.Provider>
   );
 };

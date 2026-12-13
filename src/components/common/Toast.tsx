@@ -1,12 +1,20 @@
-import React, { useEffect } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { AlertCircle, CheckCircle2, Info, X } from "lucide-react";
 import { IconButton } from "../ui";
+import { subscribeToasts, type ToastMessage } from "../../utils/toastBus";
 
-export interface ToastMessage {
-  id: string;
-  type: "error" | "success" | "info";
-  message: string;
-}
+export type { ToastMessage };
+
+export const ToastHost: React.FC = () => {
+  const [toast, setToast] = useState<ToastMessage | null>(null);
+
+  useEffect(() => {
+    return subscribeToasts((next) => setToast(next));
+  }, []);
+
+  const handleClose = useCallback(() => setToast(null), []);
+  return <Toast toast={toast} onClose={handleClose} />;
+};
 
 interface ToastProps {
   toast: ToastMessage | null;
