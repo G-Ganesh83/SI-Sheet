@@ -90,7 +90,7 @@ export const GuidedTour: React.FC<GuidedTourProps> = ({ ready }) => {
 
   const tooltipRef = useRef<HTMLDivElement | null>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
-  const lastManualTriggerRef = useRef(manualTourTrigger);
+  const lastManualTriggerRef = useRef(0);
   const hasAutoEvaluatedRef = useRef(false);
 
   // Auto-start once for first-time logged-out visitors after auth, layout, and catalog are ready

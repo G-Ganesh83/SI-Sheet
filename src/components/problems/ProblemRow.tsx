@@ -1,12 +1,13 @@
-import React, { useState, useCallback, useMemo } from "react";
+import React, { Suspense, useState, useCallback, useMemo } from "react";
 import type { Problem, ProblemStatus } from "../../types/tracker";
 import { useTracker } from "../../context/useTracker";
 import { useAuth } from "../../context/useAuth";
 import { StatusBadge } from "../common/StatusBadge";
 import { RevisionBookmark } from "../common/RevisionBookmark";
-import { NotesModal } from "../common/NotesPopover";
 import { ChevronDown, ChevronUp, ExternalLink, FileEdit, FileText, Pencil } from "lucide-react";
-import { EditProblemModal } from "../admin/EditProblemModal";
+import { LazyEditProblemModal, LazyNotesModal } from "../../routes/routeRegistry";
+import { OverlayLoadingFallback } from "../common/OverlayLoadingFallback";
+import { RouteErrorBoundary } from "../common/RouteErrorBoundary";
 import { IconButton, Tooltip, getIconButtonClasses } from "../ui";
 import tableStyles from "./ProblemTable.module.css";
 
@@ -240,22 +241,58 @@ export const ProblemRow: React.FC<ProblemRowProps> = ({
       </tr>
 
       {/* Inline Notes Modal */}
-      <NotesModal
-        key={`${problem.id}:${progress.updatedAt ?? "never"}:${isNotesOpen ? "open" : "closed"}`}
-        problemTitle={problem.title}
-        initialNotes={progress.notes}
-        isOpen={isNotesOpen}
-        onClose={() => setIsNotesOpen(false)}
-        onSave={requireAuth((newNotes) => saveNotes(problem.id, newNotes))}
-      />
+      {isNotesOpen && (
+        <RouteErrorBoundary
+          resetKey={`${problem.id}:notes`}
+          compact
+          onDismiss={() => setIsNotesOpen(false)}
+        >
+          <Suspense
+            fallback={
+              <OverlayLoadingFallback
+                variant="modal"
+                label="Loading notes…"
+                modalSize="notes"
+                onCancel={() => setIsNotesOpen(false)}
+              />
+            }
+          >
+            <LazyNotesModal
+              key={`${problem.id}:${progress.updatedAt ?? "never"}:open`}
+              problemTitle={problem.title}
+              initialNotes={progress.notes}
+              isOpen={isNotesOpen}
+              onClose={() => setIsNotesOpen(false)}
+              onSave={requireAuth((newNotes) => saveNotes(problem.id, newNotes))}
+            />
+          </Suspense>
+        </RouteErrorBoundary>
+      )}
 
       {/* Admin Edit Modal */}
       {isAdmin && isEditOpen && (
-        <EditProblemModal
-          problem={problem}
-          isOpen={isEditOpen}
-          onClose={() => setIsEditOpen(false)}
-        />
+        <RouteErrorBoundary
+          resetKey={`${problem.id}:edit`}
+          compact
+          onDismiss={() => setIsEditOpen(false)}
+        >
+          <Suspense
+            fallback={
+              <OverlayLoadingFallback
+                variant="modal"
+                label="Loading problem editor…"
+                modalSize="form"
+                onCancel={() => setIsEditOpen(false)}
+              />
+            }
+          >
+            <LazyEditProblemModal
+              problem={problem}
+              isOpen={isEditOpen}
+              onClose={() => setIsEditOpen(false)}
+            />
+          </Suspense>
+        </RouteErrorBoundary>
       )}
     </>
   );

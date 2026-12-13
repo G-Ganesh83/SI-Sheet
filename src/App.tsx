@@ -1,4 +1,4 @@
-import React from "react";
+import React, { Suspense, useEffect } from "react";
 import { Analytics } from "@vercel/analytics/react";
 import { AuthProvider } from "./context/AuthContext";
 import { useAuth } from "./context/useAuth";
@@ -6,39 +6,59 @@ import { TrackerProvider } from "./context/TrackerContext";
 import { useTracker } from "./context/useTracker";
 import { AppLayout } from "./components/layout/AppLayout";
 import { DashboardView } from "./components/dashboard/DashboardView";
-import { ProblemsView } from "./components/problems/ProblemsView";
-import { TopicsView } from "./components/topics/TopicsView";
-import { LabsView } from "./components/labs/LabsView";
-import { RevisionView } from "./components/revision/RevisionView";
-import { ContestsView } from "./components/contests/ContestsView";
-import { ImportView } from "./components/import/ImportView";
-import { UsersView } from "./components/admin/UsersView";
-import { FooterClicksView } from "./components/admin/FooterClicksView";
 import { AuthPromptModal } from "./components/auth/AuthPromptModal";
 import { LoadingScreen } from "./components/auth/LoadingScreen";
-import { GuidedTour } from "./components/onboarding/GuidedTour";
+import { RouteErrorBoundary } from "./components/common/RouteErrorBoundary";
+import { RouteViewFallback } from "./components/common/RouteViewFallback";
+import { isAdminTab } from "./utils/routing";
+import { loadOnboardingState } from "./utils/storage";
+import type { ViewTab } from "./types/tracker";
+import {
+  LazyContestsView,
+  LazyFooterClicksView,
+  LazyGuidedTour,
+  LazyImportView,
+  LazyLabsView,
+  LazyProblemsView,
+  LazyRevisionView,
+  LazyTopicsView,
+  LazyUsersView,
+} from "./routes/routeRegistry";
+
+const RouteContentReady: React.FC<{ tab: ViewTab; onReady: (tab: ViewTab) => void }> = ({
+  tab,
+  onReady,
+}) => {
+  useEffect(() => {
+    onReady(tab);
+  }, [tab, onReady]);
+  return null;
+};
 
 const AppContent: React.FC = () => {
-  const { activeTab } = useTracker();
+  const { activeTab, notifyRouteReady } = useTracker();
+  const { isLoading: isAuthLoading, profile } = useAuth();
+  const isAdmin = profile?.role === "admin";
+  const isBlockedAdminView = isAdminTab(activeTab) && (isAuthLoading || !isAdmin);
 
   const renderView = () => {
     switch (activeTab) {
       case "problems":
-        return <ProblemsView />;
+        return <LazyProblemsView />;
       case "topics":
-        return <TopicsView />;
+        return <LazyTopicsView />;
       case "labs":
-        return <LabsView />;
+        return <LazyLabsView />;
       case "revision":
-        return <RevisionView />;
+        return <LazyRevisionView />;
       case "contests":
-        return <ContestsView />;
+        return <LazyContestsView />;
       case "import":
-        return <ImportView />;
+        return <LazyImportView />;
       case "users":
-        return <UsersView />;
+        return <LazyUsersView />;
       case "footer-clicks":
-        return <FooterClicksView />;
+        return <LazyFooterClicksView />;
       case "dashboard":
       default:
         return <DashboardView />;
@@ -47,8 +67,36 @@ const AppContent: React.FC = () => {
 
   return (
     <div key={activeTab} className="view-animated-wrapper">
-      {renderView()}
+      {isBlockedAdminView ? (
+        <RouteViewFallback />
+      ) : (
+        <RouteErrorBoundary resetKey={activeTab}>
+          <Suspense fallback={<RouteViewFallback />}>
+            <RouteContentReady tab={activeTab} onReady={notifyRouteReady} />
+            {renderView()}
+          </Suspense>
+        </RouteErrorBoundary>
+      )}
     </div>
+  );
+};
+
+const GuidedTourHost: React.FC<{ ready: boolean }> = ({ ready }) => {
+  const { user, isLoading: isAuthLoading } = useAuth();
+  const { manualTourTrigger, isLoadingCatalog } = useTracker();
+
+  const shouldMountTour =
+    manualTourTrigger > 0 ||
+    (ready && !isAuthLoading && !isLoadingCatalog && !user && loadOnboardingState() === null);
+
+  if (!shouldMountTour) return null;
+
+  return (
+    <RouteErrorBoundary compact>
+      <Suspense fallback={null}>
+        <LazyGuidedTour ready={ready} />
+      </Suspense>
+    </RouteErrorBoundary>
   );
 };
 
@@ -103,7 +151,7 @@ const AppRoot: React.FC = () => {
       <AppLayout>
         <AppContent />
       </AppLayout>
-      <GuidedTour ready={!showStartup} />
+      <GuidedTourHost ready={!showStartup} />
       {authPromptOpen && <AuthPromptModal onClose={closeAuthPrompt} />}
       {showStartup && <LoadingScreen isExiting={isExiting} />}
     </TrackerProvider>

@@ -1,6 +1,6 @@
 import { getSupabaseClient, isSupabaseConfigured } from "../lib/supabase";
 import { PROBLEMS } from "../data/problems";
-import { normalizePlatform } from "../data/importer";
+import { normalizePlatform } from "../utils/problemNormalize";
 import type { Problem, ProblemStatus, UserProblemState } from "../types/tracker";
 
 export type DbProblemStatus = "not_started" | "in_progress" | "completed";

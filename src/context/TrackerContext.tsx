@@ -11,9 +11,8 @@ import type {
   FilterState,
 } from "../types/tracker";
 import { PROBLEMS } from "../data/problems";
-import { runDevDatasetValidation } from "../data/validator";
 import { TrackerContext } from "./TrackerContextBase";
-import { normalizePlatform, normalizeTitle } from "../data/importer";
+import { normalizePlatform, normalizeTitle } from "../utils/problemNormalize";
 import { useAuth } from "./useAuth";
 import {
   loadUserProgress,
@@ -78,6 +77,7 @@ export interface TrackerContextValue {
     tab: ViewTab,
     options?: { replace?: boolean; contestStatus?: "all" | "live" }
   ) => void;
+  notifyRouteReady: (tab: ViewTab) => void;
   selectedTopic: string;
   setSelectedTopic: (topic: string) => void;
   selectedLab: string;
@@ -190,16 +190,20 @@ function normalizeProblemState(value: unknown): UserProblemState {
   };
 }
 
+function getActiveViewContainer(): Element | null {
+  if (typeof document === "undefined") return null;
+  return document.querySelector('.view-container:not([data-route-fallback="true"])');
+}
+
 function readCurrentScrollTop(): number {
-  if (typeof document === "undefined") return 0;
-  const container = document.querySelector(".view-container");
+  const container = getActiveViewContainer();
   return container ? container.scrollTop : 0;
 }
 
 function applyScrollTop(scrollTop: number): void {
   if (typeof document === "undefined") return;
   window.requestAnimationFrame(() => {
-    const container = document.querySelector(".view-container");
+    const container = getActiveViewContainer();
     if (container) {
       container.scrollTop = scrollTop;
     }
@@ -211,7 +215,9 @@ export const TrackerProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
   useEffect(() => {
     if (import.meta.env.DEV) {
-      runDevDatasetValidation();
+      void import("../data/validator").then(({ runDevDatasetValidation }) => {
+        runDevDatasetValidation();
+      });
     }
   }, []);
 
@@ -379,6 +385,13 @@ export const TrackerProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const initialNavSession = useMemo(() => loadNavSession(), []);
 
   const [activeTab, setActiveTabState] = useState<ViewTab>(initialRoute.tab);
+  const [routeReady, setRouteReady] = useState<{ tab: ViewTab; seq: number }>({
+    tab: initialRoute.tab,
+    seq: 0,
+  });
+  const notifyRouteReady = useCallback((tab: ViewTab) => {
+    setRouteReady((prev) => ({ tab, seq: prev.seq + 1 }));
+  }, []);
   const [filters, setFiltersState] = useState<FilterState>(initialRoute.filters);
   const [selectedTopic, setSelectedTopicState] = useState<string>(
     initialRoute.topicSelection ?? initialNavSession.selectedTopic ?? ""
@@ -476,7 +489,8 @@ export const TrackerProvider: React.FC<{ children: React.ReactNode }> = ({ child
   // Track .view-container scroll position continuously (debounced) without overwriting pending restores
   useEffect(() => {
     if (typeof document === "undefined") return;
-    const container = document.querySelector(".view-container");
+    if (routeReady.tab !== activeTab) return;
+    const container = getActiveViewContainer();
     if (!container) return;
 
     let timerId: number | null = null;
@@ -499,11 +513,12 @@ export const TrackerProvider: React.FC<{ children: React.ReactNode }> = ({ child
       }
       container.removeEventListener("scroll", handleScroll);
     };
-  }, [activeTab]);
+  }, [activeTab, routeReady]);
 
-  // Restore scroll position once catalog & view content have rendered
+  // Restore scroll position once catalog AND lazy route view content have rendered
   useEffect(() => {
     if (isLoadingCatalog) return;
+    if (routeReady.tab !== activeTab) return;
     if (pendingScrollRestoreRef.current === null) {
       hasRestoredInitialScrollRef.current = true;
       return;
@@ -516,7 +531,7 @@ export const TrackerProvider: React.FC<{ children: React.ReactNode }> = ({ child
       hasRestoredInitialScrollRef.current = true;
     });
     return () => window.cancelAnimationFrame(rafDone);
-  }, [activeTab, isLoadingCatalog, problems.length]);
+  }, [activeTab, routeReady, isLoadingCatalog, problems.length]);
 
   // Listen to browser Back / Forward (popstate)
   useEffect(() => {
@@ -595,7 +610,7 @@ export const TrackerProvider: React.FC<{ children: React.ReactNode }> = ({ child
         const nextScrollKey = createScrollKey();
         currentScrollKeyRef.current = nextScrollKey;
         pendingScrollRestoreRef.current = 0;
-        hasRestoredInitialScrollRef.current = true;
+        hasRestoredInitialScrollRef.current = false;
         window.history.pushState({ siSheetNav: true, scrollKey: nextScrollKey }, "", targetUrl);
       }
 
@@ -1287,6 +1302,7 @@ export const TrackerProvider: React.FC<{ children: React.ReactNode }> = ({ child
     resetDashboardLayout,
     activeTab,
     setActiveTab,
+    notifyRouteReady,
     selectedTopic,
     setSelectedTopic,
     selectedLab,

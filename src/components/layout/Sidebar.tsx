@@ -21,9 +21,10 @@ import {
   ChevronsRight,
   HelpCircle,
 } from "lucide-react";
-import { recordFooterClick } from "../../services/adminService";
 import { Tooltip } from "../ui";
 import { UserAvatar } from "../common/UserAvatar";
+import { preloadRoute } from "../../routes/routeRegistry";
+import { recordFooterClick } from "../../services/footerTelemetry";
 import styles from "./Sidebar.module.css";
 
 interface SidebarProps {
@@ -63,6 +64,8 @@ export const Sidebar: React.FC<SidebarProps> = ({ onRequestSignOut }) => {
           type="button"
           className={`${styles.dualNavRow} ${isActive ? styles.isActive : ""}`}
           onClick={() => setActiveTab(item.id)}
+          onMouseEnter={() => preloadRoute(item.id)}
+          onFocus={() => preloadRoute(item.id)}
           aria-current={isActive ? "page" : undefined}
           aria-label={item.label}
           data-tour-id={tourId}
