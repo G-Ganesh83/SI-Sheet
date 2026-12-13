@@ -1,10 +1,12 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, { Suspense, useState, useEffect, useCallback } from "react";
 import { useTracker } from "../../context/useTracker";
 import { useAuth } from "../../context/useAuth";
 import { StatusBadge } from "./StatusBadge";
 import { RevisionBookmark } from "./RevisionBookmark";
 import { ExternalLink, X, Calendar, Tag, FileText, Check, Lock, Pencil } from "lucide-react";
-import { EditProblemModal } from "../admin/EditProblemModal";
+import { LazyEditProblemModal } from "../../routes/routeRegistry";
+import { OverlayLoadingFallback } from "./OverlayLoadingFallback";
+import { RouteErrorBoundary } from "./RouteErrorBoundary";
 import { Button, IconButton, getButtonClasses } from "../ui";
 
 export const ProblemDrawer: React.FC = () => {
@@ -325,11 +327,28 @@ export const ProblemDrawer: React.FC = () => {
 
       {/* Admin Edit Problem Modal */}
       {isAdmin && isEditOpen && (
-        <EditProblemModal
-          problem={problem}
-          isOpen={isEditOpen}
-          onClose={() => setIsEditOpen(false)}
-        />
+        <RouteErrorBoundary
+          resetKey={`${problem.id}:drawer-edit`}
+          compact
+          onDismiss={() => setIsEditOpen(false)}
+        >
+          <Suspense
+            fallback={
+              <OverlayLoadingFallback
+                variant="modal"
+                label="Loading problem editor…"
+                modalSize="form"
+                onCancel={() => setIsEditOpen(false)}
+              />
+            }
+          >
+            <LazyEditProblemModal
+              problem={problem}
+              isOpen={isEditOpen}
+              onClose={() => setIsEditOpen(false)}
+            />
+          </Suspense>
+        </RouteErrorBoundary>
       )}
     </div>
   );

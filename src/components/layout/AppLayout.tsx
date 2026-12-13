@@ -1,10 +1,12 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { Suspense, useState, useEffect, useRef } from "react";
 import { useTracker } from "../../context/useTracker";
 import { useAuth } from "../../context/useAuth";
 import { Sidebar } from "./Sidebar";
-import { ProblemDrawer } from "../common/ProblemDrawer";
 import { UserAvatar } from "../common/UserAvatar";
 import { SignOutConfirmModal } from "../auth/SignOutConfirmModal";
+import { OverlayLoadingFallback } from "../common/OverlayLoadingFallback";
+import { RouteErrorBoundary } from "../common/RouteErrorBoundary";
+import { LazyProblemDrawer, preloadRoute } from "../../routes/routeRegistry";
 import { IconButton } from "../ui";
 import styles from "./AppLayout.module.css";
 import type { ViewTab } from "../../types/tracker";
@@ -41,6 +43,8 @@ export const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children })
     progressError,
     retryProgressFetch,
     triggerQuickGuide,
+    selectedProblemId,
+    setSelectedProblemId,
   } = useTracker();
   const { user, profile, signOut, showAuthPrompt } = useAuth();
   const [showSignOutConfirm, setShowSignOutConfirm] = useState(false);
@@ -196,6 +200,8 @@ export const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children })
               type="button"
               className={`${styles.mobileNavItem} ${activeTab === item.id ? styles.active : ""}`}
               onClick={() => setActiveTab(item.id)}
+              onMouseEnter={() => preloadRoute(item.id)}
+              onFocus={() => preloadRoute(item.id)}
               aria-current={activeTab === item.id ? "page" : undefined}
               data-tour-id={item.tourId}
             >
@@ -212,7 +218,25 @@ export const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children })
       </div>
 
       {/* Slide-out problem inspector drawer */}
-      <ProblemDrawer />
+      {selectedProblemId && (
+        <RouteErrorBoundary
+          resetKey={selectedProblemId}
+          compact
+          onDismiss={() => setSelectedProblemId(null)}
+        >
+          <Suspense
+            fallback={
+              <OverlayLoadingFallback
+                variant="drawer"
+                label="Loading problem details…"
+                onCancel={() => setSelectedProblemId(null)}
+              />
+            }
+          >
+            <LazyProblemDrawer />
+          </Suspense>
+        </RouteErrorBoundary>
+      )}
 
       {/* Confirmation modal before signing out */}
       <SignOutConfirmModal
