@@ -75,19 +75,24 @@ export function reconcileFieldMutationResult<K extends ProgressField>(options: {
  * clobber newer field values on the server.
  */
 export function createKeyedWriteQueue(): {
-  enqueue: (key: string, task: () => Promise<void>) => Promise<void>;
+  enqueue: <T = void>(key: string, task: () => Promise<T>) => Promise<T>;
   clear: () => void;
 } {
   const queues = new Map<string, Promise<void>>();
   return {
-    enqueue(key: string, task: () => Promise<void>): Promise<void> {
+    enqueue<T = void>(key: string, task: () => Promise<T>): Promise<T> {
       const prev = queues.get(key) ?? Promise.resolve();
       const run = prev.catch(() => undefined).then(task);
-      const tracked = run.finally(() => {
-        if (queues.get(key) === tracked) {
-          queues.delete(key);
-        }
-      });
+      const tracked = run
+        .then(
+          () => undefined,
+          () => undefined
+        )
+        .finally(() => {
+          if (queues.get(key) === tracked) {
+            queues.delete(key);
+          }
+        });
       queues.set(key, tracked);
       return run;
     },

@@ -20,7 +20,7 @@ interface ProblemRowProps {
   prioritizedTopic?: string | null;
   onStatusChange: (problemId: string, status: ProblemStatus) => void;
   onToggleRevision: (problemId: string) => void;
-  onSaveNotes: (problemId: string, notes: string) => void;
+  onSaveNotes: (problemId: string, notes: string) => Promise<{ ok: boolean; error?: string } | void> | void;
   onSelectProblem: (problemId: string) => void;
   onSelectTopicFilter: (topic: string) => void;
   onSelectLabFilter: (labDate: string) => void;
@@ -93,12 +93,13 @@ const ProblemRowImpl: React.FC<ProblemRowProps> = ({
   }, [isAuthenticated, onShowAuthPrompt, onToggleRevision, problem.id]);
 
   const handleSaveNotes = useCallback(
-    (newNotes: string) => {
+    async (newNotes: string) => {
       if (!isAuthenticated) {
         onShowAuthPrompt();
-        return;
+        return { ok: false, error: "Sign in required to save personal notes." };
       }
-      onSaveNotes(problem.id, newNotes);
+      const res = await onSaveNotes(problem.id, newNotes);
+      return res ?? { ok: true };
     },
     [isAuthenticated, onShowAuthPrompt, onSaveNotes, problem.id]
   );
@@ -276,7 +277,7 @@ const ProblemRowImpl: React.FC<ProblemRowProps> = ({
             }
           >
             <LazyNotesModal
-              key={`${problem.id}:${progress.updatedAt ?? "never"}:open`}
+              key={problem.id}
               problemTitle={problem.title}
               initialNotes={progress.notes}
               isOpen={isNotesOpen}
