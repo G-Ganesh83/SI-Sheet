@@ -1,7 +1,5 @@
 import React, { Suspense, useState, useCallback, useMemo } from "react";
-import type { Problem, ProblemStatus } from "../../types/tracker";
-import { useTracker } from "../../context/useTracker";
-import { useAuth } from "../../context/useAuth";
+import type { Problem, ProblemStatus, UserProblemState } from "../../types/tracker";
 import { StatusBadge } from "../common/StatusBadge";
 import { RevisionBookmark } from "../common/RevisionBookmark";
 import { ChevronDown, ChevronUp, ExternalLink, FileEdit, FileText, Pencil } from "lucide-react";
@@ -13,33 +11,39 @@ import tableStyles from "./ProblemTable.module.css";
 
 interface ProblemRowProps {
   problem: Problem;
+  progress: UserProblemState;
+  isAuthenticated: boolean;
+  isAdmin: boolean;
   isTourTarget?: boolean;
   isTopicsExpanded?: boolean;
   onToggleTopics?: (problemId: string) => void;
   prioritizedTopic?: string | null;
+  onStatusChange: (problemId: string, status: ProblemStatus) => void;
+  onToggleRevision: (problemId: string) => void;
+  onSaveNotes: (problemId: string, notes: string) => void;
+  onSelectProblem: (problemId: string) => void;
+  onSelectTopicFilter: (topic: string) => void;
+  onSelectLabFilter: (labDate: string) => void;
+  onShowAuthPrompt: () => void;
 }
 
-export const ProblemRow: React.FC<ProblemRowProps> = ({
+const ProblemRowImpl: React.FC<ProblemRowProps> = ({
   problem,
+  progress,
+  isAuthenticated,
+  isAdmin,
   isTourTarget = false,
   isTopicsExpanded,
   onToggleTopics,
   prioritizedTopic,
+  onStatusChange,
+  onToggleRevision,
+  onSaveNotes,
+  onSelectProblem,
+  onSelectTopicFilter,
+  onSelectLabFilter,
+  onShowAuthPrompt,
 }) => {
-  const {
-    activeTab,
-    filters,
-    getProgress,
-    updateStatus,
-    toggleRevision,
-    saveNotes,
-    setSelectedProblemId,
-    selectTopicFilter,
-    selectLabFilter,
-  } = useTracker();
-  const { user, profile, showAuthPrompt } = useAuth();
-  const isAdmin = profile?.role === "admin";
-
   const [isNotesOpen, setIsNotesOpen] = useState(false);
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [localTopicsExpanded, setLocalTopicsExpanded] = useState(false);
@@ -52,11 +56,8 @@ export const ProblemRow: React.FC<ProblemRowProps> = ({
     }
   }, [onToggleTopics, problem.id]);
 
-  const progress = getProgress(problem.id);
   const hasNotes = Boolean(progress.notes && progress.notes.trim().length > 0);
-  const activeTopicFilter =
-    prioritizedTopic ??
-    (activeTab === "problems" && filters.topic !== "all" ? filters.topic : null);
+  const activeTopicFilter = prioritizedTopic ?? null;
 
   const orderedTopics = useMemo(() => {
     if (!activeTopicFilter || !problem.topics.includes(activeTopicFilter)) {
@@ -72,17 +73,34 @@ export const ProblemRow: React.FC<ProblemRowProps> = ({
   const visibleTopics =
     topicsExpanded || hiddenTopicCount === 0 ? orderedTopics : orderedTopics.slice(0, 2);
 
-  /** Wrap personal action handlers to prompt sign-in when anonymous */
-  const requireAuth = useCallback(
-    <T extends unknown[]>(fn: (...args: T) => void) =>
-      (...args: T) => {
-        if (!user) {
-          showAuthPrompt();
-          return;
-        }
-        fn(...args);
-      },
-    [user, showAuthPrompt]
+  const handleStatusChange = useCallback(
+    (s: ProblemStatus) => {
+      if (!isAuthenticated) {
+        onShowAuthPrompt();
+        return;
+      }
+      onStatusChange(problem.id, s);
+    },
+    [isAuthenticated, onShowAuthPrompt, onStatusChange, problem.id]
+  );
+
+  const handleRevisionToggle = useCallback(() => {
+    if (!isAuthenticated) {
+      onShowAuthPrompt();
+      return;
+    }
+    onToggleRevision(problem.id);
+  }, [isAuthenticated, onShowAuthPrompt, onToggleRevision, problem.id]);
+
+  const handleSaveNotes = useCallback(
+    (newNotes: string) => {
+      if (!isAuthenticated) {
+        onShowAuthPrompt();
+        return;
+      }
+      onSaveNotes(problem.id, newNotes);
+    },
+    [isAuthenticated, onShowAuthPrompt, onSaveNotes, problem.id]
   );
 
   return (
@@ -92,7 +110,7 @@ export const ProblemRow: React.FC<ProblemRowProps> = ({
         <td className={tableStyles.cellStatus} data-tour-id={isTourTarget ? "progress-controls" : undefined}>
           <StatusBadge
             status={progress.status}
-            onChange={requireAuth((s: ProblemStatus) => updateStatus(problem.id, s))}
+            onChange={handleStatusChange}
           />
         </td>
 
@@ -102,7 +120,7 @@ export const ProblemRow: React.FC<ProblemRowProps> = ({
             <button
               type="button"
               className={tableStyles.problemTitleLink}
-              onClick={() => setSelectedProblemId(problem.id)}
+              onClick={() => onSelectProblem(problem.id)}
               title="View problem details and notes"
               aria-label={`View details and notes for ${problem.title}`}
             >
@@ -120,7 +138,7 @@ export const ProblemRow: React.FC<ProblemRowProps> = ({
                 key={t}
                 type="button"
                 className="topic-tag"
-                onClick={() => selectTopicFilter(t)}
+                onClick={() => onSelectTopicFilter(t)}
                 title={`Filter by ${t}`}
               >
                 {t}
@@ -163,7 +181,7 @@ export const ProblemRow: React.FC<ProblemRowProps> = ({
                   key={date}
                   type="button"
                   className="lab-date-tag"
-                  onClick={() => selectLabFilter(date)}
+                  onClick={() => onSelectLabFilter(date)}
                   title={`Filter by lab date: ${date}`}
                 >
                   {date}
@@ -179,7 +197,7 @@ export const ProblemRow: React.FC<ProblemRowProps> = ({
         <td className={tableStyles.cellRevision} style={{ textAlign: "center" }}>
           <RevisionBookmark
             checked={progress.revision}
-            onChange={requireAuth(() => toggleRevision(problem.id))}
+            onChange={handleRevisionToggle}
             compact={true}
           />
         </td>
@@ -195,8 +213,8 @@ export const ProblemRow: React.FC<ProblemRowProps> = ({
               type="button"
               className={`btn-notes-icon ${hasNotes ? "has-notes" : ""}`}
               onClick={() => {
-                if (!user) {
-                  showAuthPrompt();
+                if (!isAuthenticated) {
+                  onShowAuthPrompt();
                   return;
                 }
                 setIsNotesOpen(true);
@@ -263,7 +281,7 @@ export const ProblemRow: React.FC<ProblemRowProps> = ({
               initialNotes={progress.notes}
               isOpen={isNotesOpen}
               onClose={() => setIsNotesOpen(false)}
-              onSave={requireAuth((newNotes) => saveNotes(problem.id, newNotes))}
+              onSave={handleSaveNotes}
             />
           </Suspense>
         </RouteErrorBoundary>
@@ -297,3 +315,5 @@ export const ProblemRow: React.FC<ProblemRowProps> = ({
     </>
   );
 };
+
+export const ProblemRow = React.memo(ProblemRowImpl);

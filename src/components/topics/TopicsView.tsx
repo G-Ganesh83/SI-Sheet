@@ -1,5 +1,6 @@
 import React, { useState, useMemo, useCallback } from "react";
 import { useTracker } from "../../context/useTracker";
+import { usePreferences } from "../../context/usePreferences";
 import { useAuth } from "../../context/useAuth";
 import { ProblemRow } from "../problems/ProblemRow";
 import { ProblemTableColgroup, ProblemTableHead } from "../problems/ProblemTableStructure";
@@ -17,12 +18,20 @@ export const TopicsView: React.FC = () => {
     topicStats,
     problems,
     selectTopicFilter,
+    selectLabFilter,
     selectedTopic,
     setSelectedTopic,
-    tableDensity,
     isLoadingCatalog,
+    getProgress,
+    updateStatus,
+    toggleRevision,
+    saveNotes,
+    setSelectedProblemId,
   } = useTracker();
-  const { user } = useAuth();
+  const { tableDensity } = usePreferences();
+  const { user, profile, showAuthPrompt } = useAuth();
+  const isAuthenticated = Boolean(user);
+  const isAdmin = profile?.role === "admin";
 
   const [topicSearch, setTopicSearch] = useState("");
   const [showAllTopics, setShowAllTopics] = useState(false);
@@ -198,9 +207,8 @@ export const TopicsView: React.FC = () => {
               {topicProblems.length > 0 ? (
                 <div className={tableStyles.problemTableContainer}>
                   <table
-                    className={`${tableStyles.problemTable} ${
-                      tableDensity === "compact" ? tableStyles.densityCompact : ""
-                    }`}
+                    className={`${tableStyles.problemTable} ${tableDensity === "compact" ? tableStyles.densityCompact : ""
+                      }`}
                   >
                     <ProblemTableColgroup />
                     <ProblemTableHead />
@@ -209,9 +217,19 @@ export const TopicsView: React.FC = () => {
                         <ProblemRow
                           key={problem.id}
                           problem={problem}
+                          progress={getProgress(problem.id)}
+                          isAuthenticated={isAuthenticated}
+                          isAdmin={isAdmin}
                           prioritizedTopic={activeTopic}
                           isTopicsExpanded={expandedTopicIds.has(problem.id)}
                           onToggleTopics={handleToggleProblemTopics}
+                          onStatusChange={updateStatus}
+                          onToggleRevision={toggleRevision}
+                          onSaveNotes={saveNotes}
+                          onSelectProblem={setSelectedProblemId}
+                          onSelectTopicFilter={selectTopicFilter}
+                          onSelectLabFilter={selectLabFilter}
+                          onShowAuthPrompt={showAuthPrompt}
                         />
                       ))}
                     </tbody>

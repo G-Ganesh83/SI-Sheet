@@ -113,6 +113,7 @@ export function useContests() {
   // Lightweight shared timer for countdown & IST week rollover, plus instant visibility recalc
   useEffect(() => {
     const intervalId = window.setInterval(() => {
+      if (document.visibilityState === "hidden") return;
       setNowMs(Date.now());
     }, COUNTDOWN_TICK_MS);
 

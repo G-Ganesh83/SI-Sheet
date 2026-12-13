@@ -2,6 +2,7 @@ import React, { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } f
 import { createPortal } from "react-dom";
 import { ArrowUpDown, Rows3, Rows4, SlidersHorizontal, X } from "lucide-react";
 import { useTracker } from "../../context/useTracker";
+import { usePreferences } from "../../context/usePreferences";
 import { SearchInput } from "../common/SearchInput";
 import { IconButton } from "../ui";
 import { ToolbarDropdown, type DropdownOption } from "./ToolbarDropdown";
@@ -42,9 +43,8 @@ export const FilterBar: React.FC = () => {
     allTopics,
     allLabDates,
     allPlatforms,
-    tableDensity,
-    setTableDensity,
   } = useTracker();
+  const { tableDensity, setTableDensity } = usePreferences();
   const searchInputRef = useRef<HTMLInputElement>(null);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const mobileFilterTriggerRef = useRef<HTMLButtonElement | null>(null);

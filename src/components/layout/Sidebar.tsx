@@ -1,5 +1,6 @@
 import React from "react";
 import { useTracker } from "../../context/useTracker";
+import { usePreferences } from "../../context/usePreferences";
 import { useAuth } from "../../context/useAuth";
 import type { ViewTab } from "../../types/tracker";
 import {
@@ -38,14 +39,11 @@ export const Sidebar: React.FC<SidebarProps> = ({ onRequestSignOut }) => {
   const {
     activeTab,
     setActiveTab,
-    theme,
-    toggleTheme,
-    sidebarCollapsed,
-    toggleSidebar,
     totalProblems,
     revisionCount,
     triggerQuickGuide,
   } = useTracker();
+  const { theme, toggleTheme, sidebarCollapsed, toggleSidebar } = usePreferences();
   const { user, profile, signOut, showAuthPrompt } = useAuth();
 
   const isAdmin = profile?.role === "admin";
@@ -67,7 +65,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ onRequestSignOut }) => {
           onMouseEnter={() => preloadRoute(item.id)}
           onFocus={() => preloadRoute(item.id)}
           aria-current={isActive ? "page" : undefined}
-          aria-label={item.label}
+          aria-label={sidebarCollapsed ? item.label : undefined}
           data-tour-id={tourId}
         >
           <span className={styles.dualIconCell}>{item.icon}</span>
@@ -203,7 +201,11 @@ export const Sidebar: React.FC<SidebarProps> = ({ onRequestSignOut }) => {
             type="button"
             className={styles.dualNavRow}
             onClick={toggleTheme}
-            aria-label={`Switch to ${themeActionLabel}`}
+            aria-label={
+              sidebarCollapsed
+                ? `Switch to ${themeActionLabel}`
+                : `Theme ${themeValueLabel}, switch to ${themeActionLabel.toLowerCase()}`
+            }
           >
             <span className={styles.dualIconCell}>
               {theme === "dark" ? (

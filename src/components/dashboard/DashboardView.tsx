@@ -1,4 +1,4 @@
-import React, { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
   ArrowRight,
@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "../../context/useAuth";
 import { useTracker } from "../../context/useTracker";
+import { usePreferences } from "../../context/usePreferences";
 import { useContests } from "../../hooks/useContests";
 import type { ProblemStatus } from "../../types/tracker";
 import {
@@ -131,24 +132,24 @@ export const DashboardView: React.FC = () => {
     allTopics,
     allLabDates,
     isLoadingCatalog,
-    dashboardLayout,
-    setDashboardLayout,
-    resetDashboardLayout,
   } = useTracker();
+  const { dashboardLayout, setDashboardLayout, resetDashboardLayout } = usePreferences();
 
   const contestStore = useContests();
 
-  // Drag & Keyboard reorder state
+  // Drag & Keyboard reorder state (pointer movement updates overlay DOM via rAF without React re-renders)
   const [activeDrag, setActiveDrag] = useState<{
     widgetId: DashboardWidgetId;
-    pointerX: number;
-    pointerY: number;
+    initialX: number;
+    initialY: number;
     offsetX: number;
     offsetY: number;
     width: number;
     height: number;
     cloneHtml: string;
   } | null>(null);
+  const dragOverlayRef = useRef<HTMLDivElement | null>(null);
+  const dragPointerRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
   const [previewLayout, setPreviewLayout] = useState<DashboardLayoutConfig | null>(null);
   const [resizingWidgetId, setResizingWidgetId] = useState<DashboardWidgetId | null>(null);
   const [keyboardPickedUp, setKeyboardPickedUp] = useState<DashboardWidgetId | null>(null);
@@ -164,6 +165,14 @@ export const DashboardView: React.FC = () => {
   const prevRectsRef = useRef<Record<string, DOMRect>>({});
   const preDragLayoutRef = useRef<DashboardLayoutConfig>(dashboardLayout);
   const previewLayoutRef = useRef<DashboardLayoutConfig | null>(null);
+  const activeInteractionCleanupRef = useRef<(() => void) | null>(null);
+
+  useEffect(() => {
+    return () => {
+      activeInteractionCleanupRef.current?.();
+      activeInteractionCleanupRef.current = null;
+    };
+  }, []);
 
   const effectiveLayout = previewLayout ?? dashboardLayout;
   const orderedWidgets = useMemo(
@@ -326,6 +335,7 @@ export const DashboardView: React.FC = () => {
       const offsetY = startY - rect.top;
       let draggingStarted = false;
       let rafAutoScroll: number | null = null;
+      let rafMove: number | null = null;
       let lastClientY = startY;
 
       const stepAutoScroll = () => {
@@ -343,6 +353,8 @@ export const DashboardView: React.FC = () => {
 
       const cleanup = () => {
         if (rafAutoScroll !== null) window.cancelAnimationFrame(rafAutoScroll);
+        if (rafMove !== null) window.cancelAnimationFrame(rafMove);
+        activeInteractionCleanupRef.current = null;
         document.body.style.cursor = "";
         document.body.style.userSelect = "";
         window.removeEventListener("pointermove", handleMove);
@@ -369,37 +381,15 @@ export const DashboardView: React.FC = () => {
         }
       };
 
-      const handleMove = (ev: PointerEvent) => {
-        lastClientY = ev.clientY;
-        const dist = Math.hypot(ev.clientX - startX, ev.clientY - startY);
-        if (!draggingStarted) {
-          if (dist < 6) return;
-          draggingStarted = true;
-          preDragLayoutRef.current = dashboardLayout;
-          previewLayoutRef.current = dashboardLayout;
-          document.body.style.cursor = "grabbing";
-          document.body.style.userSelect = "none";
-          setActiveDrag({
-            widgetId,
-            pointerX: ev.clientX,
-            pointerY: ev.clientY,
-            offsetX,
-            offsetY,
-            width: rect.width,
-            height: rect.height,
-            cloneHtml: sectionEl.innerHTML,
-          });
-          setPreviewLayout(dashboardLayout);
-          rafAutoScroll = window.requestAnimationFrame(stepAutoScroll);
-          setAnnouncement(`Dragging ${DASHBOARD_WIDGET_LABELS[widgetId]}.`);
-        } else {
-          setActiveDrag((prev) =>
-            prev ? { ...prev, pointerX: ev.clientX, pointerY: ev.clientY } : prev
-          );
+      const applyDragFrame = () => {
+        rafMove = null;
+        const { x: px, y: py } = dragPointerRef.current;
+        if (dragOverlayRef.current) {
+          dragOverlayRef.current.style.transform = `translate3d(${px - offsetX}px, ${py - offsetY}px, 0)`;
         }
 
         const baseLayout = previewLayoutRef.current ?? dashboardLayout;
-        const placement = computeDropPlacement(widgetId, ev.clientX, ev.clientY, baseLayout);
+        const placement = computeDropPlacement(widgetId, px, py, baseLayout);
         if (placement === null) {
           if (
             previewLayoutRef.current &&
@@ -421,16 +411,51 @@ export const DashboardView: React.FC = () => {
         }
       };
 
+      const handleMove = (ev: PointerEvent) => {
+        lastClientY = ev.clientY;
+        dragPointerRef.current.x = ev.clientX;
+        dragPointerRef.current.y = ev.clientY;
+
+        if (!draggingStarted) {
+          const dist = Math.hypot(ev.clientX - startX, ev.clientY - startY);
+          if (dist < 6) return;
+          draggingStarted = true;
+          preDragLayoutRef.current = dashboardLayout;
+          previewLayoutRef.current = dashboardLayout;
+          document.body.style.cursor = "grabbing";
+          document.body.style.userSelect = "none";
+          setActiveDrag({
+            widgetId,
+            initialX: ev.clientX,
+            initialY: ev.clientY,
+            offsetX,
+            offsetY,
+            width: rect.width,
+            height: rect.height,
+            cloneHtml: sectionEl.innerHTML,
+          });
+          setPreviewLayout(dashboardLayout);
+          rafAutoScroll = window.requestAnimationFrame(stepAutoScroll);
+          setAnnouncement(`Dragging ${DASHBOARD_WIDGET_LABELS[widgetId]}.`);
+          applyDragFrame();
+        } else if (rafMove === null) {
+          rafMove = window.requestAnimationFrame(applyDragFrame);
+        }
+      };
+
       const handleUp = (ev: PointerEvent) => {
         cleanup();
         if (!draggingStarted) return;
-        const finalCandidate = previewLayoutRef.current;
+        const baseForDrop = previewLayoutRef.current ?? dashboardLayout;
         const placement = computeDropPlacement(
           widgetId,
           ev.clientX,
           ev.clientY,
-          finalCandidate ?? dashboardLayout
+          baseForDrop
         );
+        const finalCandidate = placement
+          ? moveDashboardWidget(baseForDrop, widgetId, placement)
+          : previewLayoutRef.current;
         if (placement !== null && finalCandidate) {
           setDashboardLayout(finalCandidate);
           setAnnouncement(`Moved ${DASHBOARD_WIDGET_LABELS[widgetId]}. Layout saved.`);
@@ -443,6 +468,7 @@ export const DashboardView: React.FC = () => {
         setActiveDrag(null);
       };
 
+      activeInteractionCleanupRef.current = cleanup;
       window.addEventListener("pointermove", handleMove);
       window.addEventListener("pointerup", handleUp);
       window.addEventListener("pointercancel", handleCancel);
@@ -559,50 +585,80 @@ export const DashboardView: React.FC = () => {
       setResizingWidgetId(widgetId);
       setPreviewLayout(startLayout);
 
-      const onPointerMove = (moveEvt: PointerEvent) => {
-        const dx = moveEvt.clientX - startX;
-        let next: DashboardLayoutConfig;
+      let latestClientX = startX;
+      let rafResize: number | null = null;
+
+      const computeNextResizeLayout = (clientX: number): DashboardLayoutConfig => {
+        const dx = clientX - startX;
         if (isFull) {
           const deltaPct = (dx / canvasWidth) * 100;
-          next = setDashboardFullWidthPct(startLayout, widgetId, startPct + deltaPct);
-        } else {
-          const deltaRatio = dx / canvasWidth;
-          // Moving the divider right increases the left column's fraction
-          const leftIsSecondary =
-            startLayout.contestsFullWidth
-              ? true
-              : startLayout.contestsSide === "right";
-          const nextSplit = leftIsSecondary
-            ? startLayout.splitRatio + deltaRatio
-            : startLayout.splitRatio - deltaRatio;
-          next = setDashboardSplitRatio(startLayout, nextSplit);
+          return setDashboardFullWidthPct(startLayout, widgetId, startPct + deltaPct);
         }
-        previewLayoutRef.current = next;
-        setPreviewLayout(next);
+        const deltaRatio = dx / canvasWidth;
+        // Moving the divider right increases the left column's fraction
+        const leftIsSecondary =
+          startLayout.contestsFullWidth
+            ? true
+            : startLayout.contestsSide === "right";
+        const nextSplit = leftIsSecondary
+          ? startLayout.splitRatio + deltaRatio
+          : startLayout.splitRatio - deltaRatio;
+        return setDashboardSplitRatio(startLayout, nextSplit);
+      };
+
+      const applyResizeFrame = () => {
+        rafResize = null;
+        const next = computeNextResizeLayout(latestClientX);
+        const current = previewLayoutRef.current ?? startLayout;
+        if (!areDashboardLayoutsEqual(next, current)) {
+          previewLayoutRef.current = next;
+          setPreviewLayout(next);
+        }
+      };
+
+      const onPointerMove = (moveEvt: PointerEvent) => {
+        latestClientX = moveEvt.clientX;
+        if (rafResize === null) {
+          rafResize = window.requestAnimationFrame(applyResizeFrame);
+        }
       };
 
       let cancelled = false;
       const cleanup = () => {
+        if (rafResize !== null) {
+          window.cancelAnimationFrame(rafResize);
+          rafResize = null;
+        }
+        activeInteractionCleanupRef.current = null;
         window.removeEventListener("pointermove", onPointerMove);
         window.removeEventListener("pointerup", onPointerUp);
+        window.removeEventListener("pointercancel", onPointerCancel);
         window.removeEventListener("keydown", onKeyDown);
+      };
+
+      const cancelResize = () => {
+        cancelled = true;
+        cleanup();
+        previewLayoutRef.current = null;
+        setPreviewLayout(null);
+        setResizingWidgetId(null);
+        setAnnouncement(`Cancelled resizing ${DASHBOARD_WIDGET_LABELS[widgetId]}.`);
+      };
+
+      const onPointerCancel = () => {
+        cancelResize();
       };
 
       const onKeyDown = (keyEvt: KeyboardEvent) => {
         if (keyEvt.key === "Escape") {
-          cancelled = true;
-          cleanup();
-          previewLayoutRef.current = null;
-          setPreviewLayout(null);
-          setResizingWidgetId(null);
-          setAnnouncement(`Cancelled resizing ${DASHBOARD_WIDGET_LABELS[widgetId]}.`);
+          cancelResize();
         }
       };
 
-      const onPointerUp = () => {
+      const onPointerUp = (upEvt: PointerEvent) => {
         cleanup();
         if (cancelled) return;
-        const finalLayout = previewLayoutRef.current ?? startLayout;
+        const finalLayout = computeNextResizeLayout(upEvt.clientX);
         previewLayoutRef.current = null;
         setPreviewLayout(null);
         setResizingWidgetId(null);
@@ -612,8 +668,10 @@ export const DashboardView: React.FC = () => {
         }
       };
 
+      activeInteractionCleanupRef.current = cleanup;
       window.addEventListener("pointermove", onPointerMove);
       window.addEventListener("pointerup", onPointerUp);
+      window.addEventListener("pointercancel", onPointerCancel);
       window.addEventListener("keydown", onKeyDown);
       void edge;
     },
@@ -1283,13 +1341,14 @@ export const DashboardView: React.FC = () => {
         {activeDrag &&
           createPortal(
             <div
+              ref={dragOverlayRef}
               className={styles.dashDragOverlay}
               aria-hidden="true"
               style={{
                 width: activeDrag.width,
                 height: activeDrag.height,
-                transform: `translate3d(${activeDrag.pointerX - activeDrag.offsetX}px, ${
-                  activeDrag.pointerY - activeDrag.offsetY
+                transform: `translate3d(${activeDrag.initialX - activeDrag.offsetX}px, ${
+                  activeDrag.initialY - activeDrag.offsetY
                 }px, 0)`,
               }}
               dangerouslySetInnerHTML={{ __html: activeDrag.cloneHtml }}

@@ -1,5 +1,7 @@
 import React, { useMemo, useState, useCallback } from "react";
 import { useTracker } from "../../context/useTracker";
+import { usePreferences } from "../../context/usePreferences";
+import { useAuth } from "../../context/useAuth";
 import { FilterBar } from "./FilterBar";
 import { ProblemRow } from "./ProblemRow";
 import { ProblemTableColgroup, ProblemTableHead } from "./ProblemTableStructure";
@@ -17,9 +19,19 @@ export const ProblemsView: React.FC = () => {
     totalProblems,
     completedCount,
     allLabDates,
-    tableDensity,
     isLoadingCatalog,
+    updateStatus,
+    toggleRevision,
+    saveNotes,
+    setSelectedProblemId,
+    selectTopicFilter,
+    selectLabFilter,
   } = useTracker();
+  const { tableDensity } = usePreferences();
+  const { user, profile, showAuthPrompt } = useAuth();
+  const isAuthenticated = Boolean(user);
+  const isAdmin = profile?.role === "admin";
+  const activeTopicFilter = filters.topic !== "all" ? filters.topic : null;
   const [expandedTopicIds, setExpandedTopicIds] = useState<Set<string>>(() => new Set());
 
   const handleToggleTopics = useCallback((problemId: string) => {
@@ -34,20 +46,36 @@ export const ProblemsView: React.FC = () => {
     });
   }, []);
 
+  const searchIndex = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const p of problems) {
+      map.set(
+        p.id,
+        `${p.title}\0${p.topics.join("\0")}\0${p.platform}\0${p.labDates.join("\0")}`.toLowerCase()
+      );
+    }
+    return map;
+  }, [problems]);
+
+  const labDateRankMap = useMemo(() => {
+    const map = new Map<string, number>();
+    for (let i = 0; i < allLabDates.length; i++) {
+      map.set(allLabDates[i], i);
+    }
+    return map;
+  }, [allLabDates]);
+
   // Filter and sort problems
   const filteredProblems = useMemo(() => {
+    const q = filters.search.toLowerCase().trim();
     return problems
       .filter((p) => {
         const progress = getProgress(p.id);
 
         // 1. Search Query filter (matches title, topics, platform, lab dates)
-        if (filters.search.trim()) {
-          const q = filters.search.toLowerCase().trim();
-          const matchTitle = p.title.toLowerCase().includes(q);
-          const matchTopic = p.topics.some((t) => t.toLowerCase().includes(q));
-          const matchPlatform = p.platform.toLowerCase().includes(q);
-          const matchLab = p.labDates.some((d) => d.toLowerCase().includes(q));
-          if (!matchTitle && !matchTopic && !matchPlatform && !matchLab) {
+        if (q) {
+          const haystack = searchIndex.get(p.id) ?? "";
+          if (!haystack.includes(q)) {
             return false;
           }
         }
@@ -90,8 +118,8 @@ export const ProblemsView: React.FC = () => {
           case "name-desc":
             return b.title.localeCompare(a.title);
           case "date-desc": {
-            const dateAIdx = allLabDates.indexOf(a.labDates[0] || "");
-            const dateBIdx = allLabDates.indexOf(b.labDates[0] || "");
+            const dateAIdx = labDateRankMap.get(a.labDates[0] || "") ?? -1;
+            const dateBIdx = labDateRankMap.get(b.labDates[0] || "") ?? -1;
             if (dateAIdx !== dateBIdx) return dateBIdx - dateAIdx;
             return a.title.localeCompare(b.title);
           }
@@ -107,16 +135,14 @@ export const ProblemsView: React.FC = () => {
             return a.platform.localeCompare(b.platform);
           case "date-asc":
           default: {
-            const rawA = allLabDates.indexOf(a.labDates[0] || "");
-            const rawB = allLabDates.indexOf(b.labDates[0] || "");
-            const dateAIdx = rawA === -1 ? Number.MAX_SAFE_INTEGER : rawA;
-            const dateBIdx = rawB === -1 ? Number.MAX_SAFE_INTEGER : rawB;
+            const dateAIdx = labDateRankMap.get(a.labDates[0] || "") ?? Number.MAX_SAFE_INTEGER;
+            const dateBIdx = labDateRankMap.get(b.labDates[0] || "") ?? Number.MAX_SAFE_INTEGER;
             if (dateAIdx !== dateBIdx) return dateAIdx - dateBIdx;
             return a.title.localeCompare(b.title);
           }
         }
       });
-  }, [problems, getProgress, filters, allLabDates]);
+  }, [problems, getProgress, filters, searchIndex, labDateRankMap]);
 
   const isFiltered = filteredProblems.length !== totalProblems;
   const countLabel = isFiltered
@@ -188,9 +214,20 @@ export const ProblemsView: React.FC = () => {
                 <ProblemRow
                   key={problem.id}
                   problem={problem}
+                  progress={getProgress(problem.id)}
+                  isAuthenticated={isAuthenticated}
+                  isAdmin={isAdmin}
+                  prioritizedTopic={activeTopicFilter}
                   isTourTarget={index === 0}
                   isTopicsExpanded={expandedTopicIds.has(problem.id)}
                   onToggleTopics={handleToggleTopics}
+                  onStatusChange={updateStatus}
+                  onToggleRevision={toggleRevision}
+                  onSaveNotes={saveNotes}
+                  onSelectProblem={setSelectedProblemId}
+                  onSelectTopicFilter={selectTopicFilter}
+                  onSelectLabFilter={selectLabFilter}
+                  onShowAuthPrompt={showAuthPrompt}
                 />
               ))}
             </tbody>
